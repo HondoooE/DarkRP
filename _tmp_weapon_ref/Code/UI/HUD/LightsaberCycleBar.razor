@@ -1,0 +1,112 @@
+@using Sandbox;
+@using Sandbox.UI;
+@inherits PanelComponent
+@namespace Sandbox.UI
+
+<root>
+	@if ( isVisible )
+	{
+		<div class="cycle-stack">
+			<div class="cycle-bar">
+				@foreach ( var ability in abilities )
+				{
+					var slotClass = ability.IsSelected ? "slot selected" : ( ability.Cooldown > 0.01f ? "slot on-cooldown" : "slot" );
+					string bgRgba, borderRgba;
+					if ( ability.IsSelected )
+					{
+						bgRgba = $"rgba( {ColorToRgba( ability.ColorHex, 0.30f )} )";
+						borderRgba = $"rgba( {ColorToRgba( ability.ColorHex, 0.55f )} )";
+					}
+					else if ( ability.Cooldown > 0.01f )
+					{
+						bgRgba = "rgba( 255, 255, 255, 0.02 )";
+						borderRgba = "rgba( 255, 255, 255, 0.05 )";
+					}
+					else
+					{
+						bgRgba = "rgba( 255, 255, 255, 0.04 )";
+						borderRgba = "rgba( 255, 255, 255, 0.05 )";
+					}
+					var bgStyle = $"background-color: {bgRgba}; border-color: {borderRgba};";
+					<div class="@slotClass" style="@bgStyle">
+						<label class="slot-icon" style="color: @(ability.IsSelected ? ability.ColorHex : "#bbb");">@ability.Icon</label>
+						<label class="slot-abbrev" style="color: @(ability.IsSelected ? ability.ColorHex : "#888");">@ability.Abbrev</label>
+						@if ( ability.Cooldown > 0.01f )
+						{
+							<label class="slot-cooldown">@($"{ability.Cooldown:F0}")</label>
+						}
+					</div>
+				}
+			</div>
+			<label class="cycle-hint">[C]  CYCLE ABILITY</label>
+		</div>
+	}
+</root>
+
+@code
+{
+	bool isVisible;
+	float fadeAlpha;
+	IReadOnlyList<LightsaberWeapon.AbilityState> abilities = Array.Empty<LightsaberWeapon.AbilityState>();
+
+	protected override void OnUpdate()
+	{
+		var isHidden = MainMenu.IsOpen || SpawnMenuHost.IsOpen || StaffMenu.IsOpen || PocketInventory.IsOpen
+			|| ShelfOwnerMenu.IsOpen || ShelfCustomerMenu.IsOpen || PlayerObserver.IsLocalDead
+			|| TvScreenControl.IsOpen || TheaterScreenControl.IsOpen || PoliceArmoryMenu.IsOpen
+			|| PoliceContextMenu.IsOpen || JailCellMenu.IsOpen || EmoteMenu.IsOpen;
+
+		var player = Player.FindLocalPlayer();
+		if ( player == null || player.WantsHideHud || isHidden )
+		{
+			isVisible = false;
+			Panel.Style.Opacity = 0f;
+			return;
+		}
+
+		var w = LightsaberWeapon.LocalActive;
+		if ( w.IsValid() && LightsaberWeapon.LocalTimeSinceCycle < LightsaberWeapon.AbilityCycleBarVisibleSeconds )
+		{
+			isVisible = true;
+			abilities = w.GetAllAbilityStates();
+
+			var t = (float)LightsaberWeapon.LocalTimeSinceCycle;
+			var fadeStart = LightsaberWeapon.AbilityCycleBarVisibleSeconds - 0.6f;
+			fadeAlpha = t < fadeStart
+				? 1f
+				: Math.Clamp( 1f - ( t - fadeStart ) / 0.6f, 0f, 1f );
+
+			Panel.Style.Opacity = fadeAlpha;
+		}
+		else
+		{
+			isVisible = false;
+			Panel.Style.Opacity = 0f;
+		}
+	}
+
+	static string ColorToRgba( string hex, float alpha )
+	{
+		if ( string.IsNullOrEmpty( hex ) || hex.Length < 7 ) return $"255, 255, 255, {alpha:F2}";
+		var r = Convert.ToInt32( hex.Substring( 1, 2 ), 16 );
+		var g = Convert.ToInt32( hex.Substring( 3, 2 ), 16 );
+		var b = Convert.ToInt32( hex.Substring( 5, 2 ), 16 );
+		return $"{r}, {g}, {b}, {alpha:F2}";
+	}
+
+	// `a.Cooldown > 0.01f` is included so the transition from a tiny non-zero
+	// cooldown to "effectively zero" always flips the hash. Without it,
+	// `(int)(a.Cooldown * 10f)` quantizes to 0 once cooldown drops below 0.1s
+	// and stays at 0 forever — the body would freeze showing "0" on the slot
+	// and never re-render to clear the cooldown label.
+	protected override int BuildHash()
+	{
+		var hash = HashCode.Combine( isVisible, abilities?.Count ?? 0, (int)( fadeAlpha * 100f ) );
+		if ( abilities != null )
+		{
+			foreach ( var a in abilities )
+				hash = HashCode.Combine( hash, a.Id, a.IsSelected, (int)( a.Cooldown * 10f ), a.Cooldown > 0.01f );
+		}
+		return hash;
+	}
+}

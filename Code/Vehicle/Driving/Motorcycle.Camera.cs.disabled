@@ -1,0 +1,93 @@
+using System;
+
+namespace Sandbox.Driving;
+
+/// <summary>
+/// Third-person camera for the motorcycle. Follows the bike with
+/// lean-aware roll, speed-based FOV, and smooth auto-centering
+/// behind the direction of travel.
+/// </summary>
+public sealed partial class Motorcycle
+{
+	[Property] public Vector3 OffsetCamera { get; set; } = new Vector3( 0, 0f, 30f );
+
+	public float cameraFOVExternal = 85f;
+
+	public Angles EyeAngles => new( cameraPitch, cameraYaw, cameraRoll );
+
+	private float cameraYaw;
+	private float cameraPitch;
+	private float cameraRoll;
+	private TimeSince timeSinceLastInput;
+	private float centerStrength;
+	private float currentFOV = 80f;
+
+	public override Transform? CameraUpdate( PlayerController controller )
+	{
+		UpdateCameraAngles();
+
+		float speed = Controller.Velocity.Length;
+		DoCameraEffects( Time.Delta, speed );
+
+		return CameraSetup( controller );
+	}
+
+	private void UpdateCameraAngles()
+	{
+		Angles input = Sandbox.Input.AnalogLook;
+		bool hasInput = input.yaw != 0f || input.pitch != 0f;
+
+		if ( hasInput )
+		{
+			timeSinceLastInput = 0f;
+			centerStrength = 0;
+			cameraYaw += input.yaw * 0.25f;
+			cameraYaw %= 360f;
+			cameraPitch += input.pitch * 0.25f;
+			cameraPitch = Math.Clamp( cameraPitch, -25f, 60f );
+		}
+	}
+
+	private Transform CameraSetup( PlayerController controller )
+	{
+		float decay = Math.Clamp( (Controller.TotalSpeed - 155) * 0.002f, 0, 1 ) * 2.25f * centerStrength;
+
+		if ( timeSinceLastInput > 1.2f )
+			centerStrength = CamExpDecay( centerStrength, 1, 2, Time.Delta );
+
+		var ang = Vector3.VectorAngle( Controller.Velocity );
+		cameraPitch = CamExpDecayAngle( cameraPitch, ang.pitch, decay, Time.Delta );
+		cameraYaw = CamExpDecayAngle( cameraYaw, ang.yaw, decay, Time.Delta );
+
+		// Subtle lean-aware roll for immersion
+		float leanRoll = Controller.CurrentLeanAngle * 0.15f;
+		cameraRoll = CamExpDecayAngle( cameraRoll, leanRoll, 4f, Time.Delta );
+
+		Angles finalAngles = new( cameraPitch, cameraYaw, cameraRoll );
+		Rotation totalRotation = Rotation.From( finalAngles );
+
+		var pos = WorldPosition
+			+ totalRotation.Up * OffsetCamera.z
+			+ totalRotation.Forward * OffsetCamera.x;
+
+		controller.EyeAngles = controller.WorldTransform.RotationToLocal( totalRotation );
+		Scene.Camera.FieldOfView = currentFOV;
+		return new( pos, totalRotation );
+	}
+
+	private void DoCameraEffects( float dt, float speed )
+	{
+		speed -= 300;
+		float targetFOV = cameraFOVExternal + Math.Clamp( speed * 0.012f, 0, 12 );
+		currentFOV = CamExpDecay( currentFOV, targetFOV, 2, dt );
+	}
+
+	private static float CamExpDecay( float a, float b, float decay, float dt )
+		=> b + (a - b) * MathF.Exp( -decay * dt );
+
+	private static float CamAngleDifference( float a, float b )
+		=> ((((b - a) % 360) + 540) % 360) - 180;
+
+	private static float CamExpDecayAngle( float a, float b, float decay, float dt )
+		=> CamExpDecay( a, a + CamAngleDifference( a, b ), decay, dt );
+}

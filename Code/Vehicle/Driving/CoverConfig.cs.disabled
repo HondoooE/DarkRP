@@ -1,0 +1,24 @@
+using Sandbox.Database.Dto;
+
+namespace Sandbox.Driving;
+
+/// <summary>
+/// Central configuration for the cover system: cover type properties.
+/// </summary>
+public static class CoverConfig
+{
+	public record CoverInfo( string DisplayName, ulong Price, float CleanMult);
+
+	private static readonly Dictionary<CoverType, CoverInfo> Covers = new()
+	{
+		[CoverType.Default] = new( "Default Cover", 0, 1f),
+		[CoverType.Standart] = new( "Standard Cover", 50000, 0.5f),
+		[CoverType.Enhanced] = new( "Enhanced Cover", 100000, 0.25f),
+		[CoverType.DirtShield] = new( "DirtBgone", 500000, 0.01f),
+	};
+
+	public static CoverInfo Get( CoverType type ) =>
+		Covers.TryGetValue( type, out var info ) ? info : Covers[CoverType.Default];
+
+	public static IReadOnlyDictionary<CoverType, CoverInfo> All => Covers;
+}

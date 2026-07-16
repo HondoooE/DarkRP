@@ -1,0 +1,231 @@
+@using Sandbox
+@using Sandbox.UI
+@namespace Sandbox.UI
+@inherits PanelComponent
+
+<root onclick=@Close>
+	<div class="container" onclick=@( e => e.StopPropagation() )>
+		@if ( buyer.IsValid() )
+		{
+			<div class="header">
+				<label class="header-title">Street Buyer</label>
+				<label class="header-balance">$@localBalance.ToString( "n0" )</label>
+			</div>
+
+			<div class="price-card @PriceTrendClass">
+				<label class="price-label">Current Price</label>
+				<div class="price-row">
+					<label class="price-value">$@CurrentPrice.ToString( "n0" )</label>
+					<label class="price-suffix">/ bag</label>
+				</div>
+				<div class="trend-row">
+					<label class="trend-icon">@TrendIcon</label>
+					<label class="trend-text">@TrendText</label>
+				</div>
+				<div class="price-bar-track">
+					<div class="price-bar-fill" style="width: @(PriceBarPercent)%;"></div>
+					<div class="price-bar-base-marker" style="left: @(BasePercent)%;"></div>
+				</div>
+				<div class="bar-legend">
+					<label>$@MinPriceInt min</label>
+					<label>base $@BasePriceInt</label>
+					<label>max $@MaxPriceInt</label>
+				</div>
+			</div>
+
+			<div class="stats-row">
+				<div class="stat-card">
+					<label class="stat-label">Bags</label>
+					<label class="stat-value">@bagCount</label>
+				</div>
+				<div class="stat-card highlight">
+					<label class="stat-label">Payout</label>
+					<label class="stat-value">$@TotalPayout.ToString( "n0" )</label>
+				</div>
+			</div>
+
+			<div class="actions">
+				<div class="cancel-btn" onclick=@Close>
+					<label>Close</label>
+				</div>
+				<div class="sell-btn @(CanSell ? "" : "disabled")" onclick=@SellOne>
+					<label>Sell 1</label>
+				</div>
+				<div class="sell-btn @(CanSell ? "" : "disabled")" onclick=@SellAll>
+					<label>@SellButtonText</label>
+				</div>
+			</div>
+		}
+	</div>
+</root>
+
+@code {
+	public static bool IsOpen { get; private set; }
+	public static WeedDealerMenu Instance { get; private set; }
+
+	bool isOpen;
+	WeedBuyerNpcComponent buyer;
+	int localBalance;
+	int bagCount;
+	int previousPrice;
+	int trendDirection;
+	private RealTimeSince timeSinceLastTrendChange = 999f;
+
+	int CurrentPrice => buyer.IsValid()
+		? WeedDealerManager.GetClientPriceForBuyer( buyer.GameObject.Id )
+		: (int)WeedDealerSettings.BasePrice;
+	int TotalPayout => bagCount * CurrentPrice;
+	bool CanSell => bagCount > 0;
+	int MinPriceInt => (int)WeedDealerSettings.MinPrice;
+	int MaxPriceInt => (int)WeedDealerSettings.MaxPrice;
+	int BasePriceInt => (int)WeedDealerSettings.BasePrice;
+
+	int PriceBarPercent
+	{
+		get
+		{
+			var range = WeedDealerSettings.MaxPrice - WeedDealerSettings.MinPrice;
+			if ( range <= 0f ) return 50;
+			return (int)Math.Clamp( (CurrentPrice - WeedDealerSettings.MinPrice) / range * 100f, 0f, 100f );
+		}
+	}
+
+	int BasePercent
+	{
+		get
+		{
+			var range = WeedDealerSettings.MaxPrice - WeedDealerSettings.MinPrice;
+			if ( range <= 0f ) return 50;
+			return (int)Math.Clamp( (WeedDealerSettings.BasePrice - WeedDealerSettings.MinPrice) / range * 100f, 0f, 100f );
+		}
+	}
+
+	string PriceTrendClass => CurrentPrice switch
+	{
+		var price when price >= BasePriceInt + 10 => "high",
+		var price when price <= BasePriceInt - 10 => "low",
+		_ => "neutral"
+	};
+
+	string TrendIcon => trendDirection switch
+	{
+		> 0 => "trending_up",
+		< 0 => "trending_down",
+		_ => "trending_flat"
+	};
+
+	string TrendText => trendDirection switch
+	{
+		> 0 => "Demand rising",
+		< 0 => "Saturated market",
+		_ => "Stable"
+	};
+
+	string SellButtonText => bagCount > 0 ? $"Sell All ({bagCount})" : "No bags";
+
+	protected override void OnStart()
+	{
+		Instance = this;
+		previousPrice = CurrentPrice;
+	}
+
+	public static WeedDealerMenu Ensure( Scene scene )
+	{
+		if ( Instance.IsValid() )
+			return Instance;
+
+		var hud = scene.GetAllComponents<ScreenPanel>().FirstOrDefault()?.GameObject;
+		if ( !hud.IsValid() )
+			return null;
+
+		var go = new GameObject( true, "Weed Dealer Menu" );
+		go.Flags = GameObjectFlags.NotSaved | GameObjectFlags.NotNetworked;
+		go.SetParent( hud );
+		return go.AddComponent<WeedDealerMenu>();
+	}
+
+	public static void Open( WeedBuyerNpcComponent b )
+	{
+		var instance = Instance ?? Ensure( Game.ActiveScene );
+		if ( !instance.IsValid() )
+			return;
+
+		instance.buyer = b;
+		instance.isOpen = true;
+		IsOpen = true;
+		instance.RefreshState();
+		instance.SetClass( "open", true );
+		instance.StateHasChanged();
+	}
+
+	void Close()
+	{
+		isOpen = false;
+		IsOpen = false;
+		buyer = null;
+		SetClass( "open", false );
+	}
+
+	void RefreshState()
+	{
+		bagCount = WeedBuyerNpcComponent.GetLocalWeedBagCountPublic();
+		localBalance = Player.FindLocalPlayer()?.Money ?? 0;
+	}
+
+	void SellAll()
+	{
+		if ( !buyer.IsValid() || bagCount <= 0 )
+			return;
+
+		WeedBuyerNpcComponent.RequestSellWeed( buyer.GameObject.Id );
+	}
+
+	void SellOne()
+	{
+		if ( !buyer.IsValid() || bagCount <= 0 )
+			return;
+
+		WeedBuyerNpcComponent.RequestSellOneWeed( buyer.GameObject.Id );
+	}
+
+	protected override void OnUpdate()
+	{
+		SetClass( "open", isOpen );
+		if ( !isOpen )
+			return;
+
+		var localPlayer = Player.FindLocalPlayer();
+		if ( !localPlayer.IsValid() || !buyer.IsValid() )
+		{
+			Close();
+			return;
+		}
+
+		if ( localPlayer.WorldPosition.Distance( buyer.WorldPosition ) > 200f )
+		{
+			Close();
+			return;
+		}
+
+		RefreshState();
+
+		if ( previousPrice != CurrentPrice )
+		{
+			trendDirection = CurrentPrice > previousPrice ? 1 : -1;
+			previousPrice = CurrentPrice;
+			timeSinceLastTrendChange = 0f;
+		}
+		else if ( (float)timeSinceLastTrendChange > 4f )
+		{
+			trendDirection = 0;
+		}
+	}
+
+	protected override int BuildHash() => HashCode.Combine(
+		isOpen,
+		bagCount,
+		CurrentPrice,
+		localBalance,
+		trendDirection
+	);
+}

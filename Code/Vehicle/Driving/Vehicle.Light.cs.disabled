@@ -1,0 +1,282 @@
+using System.Text.Json.Serialization;
+
+namespace Sandbox.Driving;
+
+
+public abstract partial class Vehicle
+{
+	[Property, FeatureEnabled( "Light", Icon = "light_mode", Description = "Light controls. Used to toggle headlights, manage reverse lights & brake lights." )]
+	public bool HasLight { get; set; } = false;
+	[Property, Feature( "Light" )] public List<Light> Frontlights { get; set; }
+	[Property, Feature( "Light" )] public List<Light> Reverselights { get; set; }
+	[Property, Feature( "Light" )] public List<Light> Brakelights { get; set; }
+
+	[MenuEditable, JsonIgnore, Sync, Property( Title = "Auto Lights" )] public bool AutoHeadlightsEnabled { get; set; } = true;
+
+	[MenuEditable, JsonIgnore, Sync, Change( nameof( OnHeadlightStateChanged ) ), Property( Title = "Lights" ), HideIf( nameof( AutoHeadlightsEnabled ), true )]
+	public LightState CurrentHeadlightState { get; set; } = LightState.Off;
+
+	[MenuEditable, JsonIgnore, Sync, Property( Title = "Lights Cover" ), Range( 0, 1 ), Step( 0.1f ), ShowIf( nameof( _hasLightControllers ), true )]
+	public float CurrentLightCover { get; set; }
+
+	public LightState LastHeadlightState { get; set; } = LightState.Off;
+	[MenuEditable, JsonIgnore, Sync] public BlinkersState Blinkers { get; set; }
+	[Property] public float AutoHeadlightsThreshold { get; set; } = 0.1f; // Порог высоты солнца для автоматического включения
+
+	protected bool _hasLightControllers => !AutoHeadlightsEnabled && _lightControllers != null && _lightControllers.Count > 0;
+	private IReadOnlyList<LightController> _lightControllers;
+	private List<Renderer> _cachedBodyRenderers;
+	private List<List<Renderer>> _cachedLightControllerRenderers;
+	private List<SpotLight> _cachedFrontSpotLights;
+
+	public enum LightState
+	{
+		Off,
+		Park,
+		Low,
+		High
+	}
+
+	[Flags]
+	public enum BlinkersState
+	{
+		Off = 0 >> 0,
+		Left = 1 >> 0,
+		Right = 2 >> 0,
+		Both = Left | Right,
+	}
+
+	protected void InitLights()
+	{
+		_lightControllers = Components.GetAll<LightController>( FindMode.EverythingInDescendants ).ToList();
+
+		// Cache renderer lists to avoid per-frame GetAll allocations
+		var body = BodyRenderer;
+		if ( body.IsValid() )
+			_cachedBodyRenderers = body.Components.GetAll<Renderer>( FindMode.EnabledInSelfAndDescendants ).ToList();
+
+		// Cache front SpotLights to avoid per-frame LINQ Cast<> allocation
+		if ( Frontlights != null )
+		{
+			_cachedFrontSpotLights = new List<SpotLight>( Frontlights.Count );
+			for ( int i = 0; i < Frontlights.Count; i++ )
+			{
+				if ( Frontlights[i] is SpotLight spot )
+					_cachedFrontSpotLights.Add( spot );
+			}
+		}
+		if ( _lightControllers != null )
+		{
+			_cachedLightControllerRenderers = new List<List<Renderer>>( _lightControllers.Count );
+			for ( int i = 0; i < _lightControllers.Count; i++ )
+				_cachedLightControllerRenderers.Add( _lightControllers[i].LightObject.Components.GetAll<Renderer>( FindMode.EnabledInSelfAndDescendants ).ToList() );
+		}
+	}
+
+	private void UpdateLights()
+	{
+		var renderer = BodyRenderer;
+		if ( renderer.IsValid() && _cachedBodyRenderers != null )
+		{
+			float backLight = PhysicsBase.Transmission.Gear < 0 ? 100.0f : 0.0f;
+			float brakeLight = (CurrentHeadlightState != LightState.Off ? 0.1f : 0.0f) + Math.Sign( PhysicsBase.SwappedBrakes ) * 100.0f;
+			float leftSignal = Blinkers.HasFlag( BlinkersState.Left ) ? 100f : 0f;
+			float rightSignal = Blinkers.HasFlag( BlinkersState.Right ) ? 100f : 0f;
+			for ( int i = 0; i < _cachedBodyRenderers.Count; i++ )
+			{
+				var item = _cachedBodyRenderers[i];
+				if ( !item.IsValid() ) continue;
+				item.Attributes.Set( "BackLight", backLight );
+				item.Attributes.Set( "BrakeLight", brakeLight );
+				item.Attributes.Set( "LeftSignal", leftSignal );
+				item.Attributes.Set( "RightSignal", rightSignal );
+			}
+		}
+
+		if ( AutoHeadlightsEnabled )
+		{
+			UpdateAutoHeadlights();
+		}
+
+		// Управление передними фарами с учётом готовности всех контроллеров
+		bool wantLightsOn = LastHeadlightState != LightState.Off;
+		bool needsControllers = CurrentHeadlightState == LightState.Low || CurrentHeadlightState == LightState.High;
+		bool allControllersReady = true;
+		if ( needsControllers && _lightControllers != null && _lightControllers.Count > 0 )
+		{
+			for ( int i = 0; i < _lightControllers.Count; i++ )
+			{
+				var lc = _lightControllers[i];
+				if ( CurrentHeadlightState != LightState.Off ? lc.Progress <= 0.45f : lc.Progress < 1.0f )
+				{
+					allControllersReady = false;
+					break;
+				}
+			}
+		}
+		//if ( wantLightsOn )
+		//	CurrentLightCover = _lightControllers.First()?.Progress ?? 0;
+		SetLightsEnabled( wantLightsOn && allControllersReady );
+	}
+	private void SetLightsEnabled( bool enabled )
+	{
+		if ( _cachedFrontSpotLights == null ) return;
+
+		for ( int i = 0; i < _cachedFrontSpotLights.Count; i++ )
+		{
+			var light = _cachedFrontSpotLights[i];
+			light.Enabled = enabled && (CurrentHeadlightState == LightState.Low || CurrentHeadlightState == LightState.High);
+			if ( CurrentHeadlightState == LightState.Low )
+			{
+				light.LightColor = Color.White * 5;
+				light.LocalRotation = light.LocalRotation.Angles().WithPitch( 15 );
+				light.Radius = 2500;
+				light.Attenuation = 0.1f;
+			}
+			else if ( CurrentHeadlightState == LightState.High )
+			{
+				light.LightColor = Color.White * 9;
+				light.LocalRotation = light.LocalRotation.Angles().WithPitch( 5 );
+				light.Radius = 5500;
+				light.Attenuation = 0.1f;
+			}
+		}
+
+		float head = 0.0f;
+		float emissive = 0.0f;
+		if ( enabled )
+		{
+			if ( CurrentHeadlightState == LightState.Low )
+			{
+				head = 150f;
+				emissive = 50f;
+			}
+			else if ( CurrentHeadlightState == LightState.High )
+			{
+				head = 500f;
+				emissive = 50f;
+			}
+			else if ( CurrentHeadlightState == LightState.Park )
+			{
+				head = 0f;
+				emissive = 50f;
+			}
+		}
+
+		BodyRenderer.Attributes.Set( "Headlight", head );
+		BodyRenderer.Attributes.Set( "Emissive", emissive );
+
+		if ( _lightControllers != null && _cachedLightControllerRenderers != null )
+		{
+			for ( int lcIdx = 0; lcIdx < _lightControllers.Count; lcIdx++ )
+			{
+				if ( lcIdx >= _cachedLightControllerRenderers.Count ) break;
+				var renderers = _cachedLightControllerRenderers[lcIdx];
+				for ( int i = 0; i < renderers.Count; i++ )
+				{
+					var item = renderers[i];
+					if ( !item.IsValid() ) continue;
+					item.Attributes.Set( "Headlight", head );
+					item.Attributes.Set( "Emissive", emissive );
+				}
+			}
+		}
+	}
+
+	private void UpdateAutoHeadlights()
+	{
+		float sunAltitude = GetSunAltitude();
+
+		if ( sunAltitude < AutoHeadlightsThreshold )
+		{
+			CurrentHeadlightState = LightState.Low;
+		}
+		else
+		{
+			CurrentHeadlightState = Ignition ? LightState.Park : LightState.Off;
+		}
+	}
+
+	private static float GetSunAltitude()
+	{
+		var timeComponent = TimeComponent.Instance;
+		if ( timeComponent != null )
+			return timeComponent.SunAltitude;
+
+		return WorldTimeManager.CurrentTimeOfDay switch
+		{
+			TimeOfDay.Night => -0.2f,
+			TimeOfDay.Evening => 0.1f,
+			TimeOfDay.Morning => 0.1f,
+			TimeOfDay.Day => 0.3f,
+			_ => 0.3f
+		};
+	}
+
+	private void OnHeadlightStateChanged( LightState oldState, LightState newState )
+	{
+		UpdateHeadlightsState( newState );
+	}
+
+	private void UpdateHeadlightsState( LightState state )
+	{
+		if ( Frontlights == null ) return;
+		if ( LastHeadlightState == state ) return;
+		LastHeadlightState = state;
+		if ( state > LightState.Park )
+			CurrentLightCover = 1;
+		else if ( state == LightState.Off )
+			CurrentLightCover = 0;
+
+		// Если контроллеры есть, фары включаются только если все контроллеры On
+		bool needsControllers = state == LightState.Low || state == LightState.High;
+		if ( needsControllers && _lightControllers != null && _lightControllers.Count > 0 )
+		{
+			bool allControllersReady = true;
+			for ( int i = 0; i < _lightControllers.Count; i++ )
+			{
+				if ( _lightControllers[i].Progress < 1.0f )
+				{
+					allControllersReady = false;
+					break;
+				}
+			}
+			SetLightsEnabled( state != LightState.Off && allControllersReady );
+		}
+		else
+		{
+			SetLightsEnabled( state != LightState.Off );
+		}
+	}
+
+	public sealed class LightController : Component
+	{
+		[Property] public GameObject LightObject { get; private set; }
+		[Property] private Transform TransformOff { get; set; } = global::Transform.Zero;
+		[Property] private Transform TransformOn { get; set; } = global::Transform.Zero;
+		[Property] private float Speed { get; set; } = 1;
+		[Property] public float Upper { get; set; } = 0f;
+
+		private float _time;
+		private Vehicle Vehicle;
+
+		public float Progress => _time;
+
+		protected override void OnStart()
+		{
+			Vehicle = Components.Get<Vehicle>( FindMode.EverythingInSelfAndAncestors );
+		}
+
+		protected override void OnFixedUpdate()
+		{
+
+			if ( _time <= Vehicle.CurrentLightCover )
+				_time += Speed * Time.Delta;
+			else
+				_time -= Speed * Time.Delta;
+			_time = _time.Clamp( 0, 1 );
+			LightObject.LocalTransform = TransformOff.LerpTo( TransformOn, _time );
+
+		}
+	}
+}

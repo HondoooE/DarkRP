@@ -1,0 +1,245 @@
+using System;
+using System.Text.Json.Serialization;
+using VeloX.Audio;
+using static Sandbox.Driving.Car;
+using static VeloX.Differential;
+
+namespace Sandbox.Driving;
+
+public sealed partial class Car : Component.ICollisionListener
+{
+
+	public float yawSensitivity = 0.5f; // Reduced for smoother control
+	public float pitchSensitivity = 0.5f; // Reduced for smoother control
+	public float returnDelay = 1.5f; // Delay before returning to center
+
+	[Property] public Vector3 DefaultOffsetCamera { get; set; } = new Vector3( 0, 0f, 40f );
+	[Property] public Vector3 HoodOffsetCamera { get; set; } = new Vector3( 30, 0f, 18f );
+	[Property] public Vector3 FrontOffsetCamera { get; set; } = new Vector3( 90, 0f, 0f );
+
+	public Angles EyeAngles => new( cameraPitch, cameraYaw, cameraRoll );
+	private float cameraYaw;
+	private float cameraPitch;
+	private float cameraRoll;
+
+	public delegate Transform CameraSetup( PlayerController controller );
+
+	private Vector3 shakeOffset;
+	public float cameraFOVInternal = 100f;
+	public float cameraFOVExternal = 90f;
+	public float lookSensitivity = 1.0f;
+	public bool cameraInvertX = false;
+	public bool cameraInvertY = false;
+
+	private TimeSince timeSinceLastInput;
+
+
+	public float minCollisionForce = 50f;
+	public float maxCollisionForce = 1500f;
+	public float collisionPunchMultiplier = 0.1f;
+	public float collisionShakeDuration = 0.5f;
+	private TimeSince timeSinceCollision;
+	private float currentShakeIntensity;
+
+	public enum CameraMode
+	{
+		Default,
+		Hood,
+		Front
+	}
+	[JsonIgnore, Sync, Property( Title = "Camera Mode" )]
+	public CameraMode Mode
+	{
+		get => _cameraMode;
+		set
+		{
+			_cameraMode = value;
+			AssignCameraSetupDelegate();
+		}
+	}
+	private CameraMode _cameraMode;
+	void ICollisionListener.OnCollisionStart( Collision collision )
+	{
+		float normalizedForce = MathX.Remap( collision.Contact.NormalSpeed, minCollisionForce, maxCollisionForce, 0, 1 );
+
+		Vector3 localCollisionDir = WorldTransform.NormalToLocal( collision.Contact.Normal );
+		Vector3 localContactPoint = WorldTransform.PointToLocal( collision.Contact.Point );
+
+		ApplyCollisionEffects( normalizedForce, localCollisionDir, localContactPoint );
+	}
+
+	private void ApplyCollisionEffects( float force, Vector3 localDirection, Vector3 contactPoint )
+	{
+		// Сбрасываем таймер тряски
+		timeSinceCollision = 0;
+		currentShakeIntensity = force;
+
+		// Вычисляем интенсивность ViewPunch на основе силы и направления
+		float pitchForce = CalculatePitchForce( force, localDirection, contactPoint );
+
+		ViewPunch( pitchForce, 0, 0 );
+	}
+
+	private float CalculatePitchForce( float force, Vector3 localDirection, Vector3 contactPoint )
+	{
+		// Удар спереди/сзади вызывает кивание камеры
+		float frontBackInfluence = Math.Abs( localDirection.x );
+
+		// Удар снизу/сверху также влияет на pitch
+		float verticalInfluence = Math.Abs( localDirection.z ) * 0.5f;
+
+		// Определяем направление (вперед/назад)
+		float direction = Math.Sign( localDirection.x ) * -1; // Инвертируем для естественного эффекта
+
+		return force * (frontBackInfluence + verticalInfluence) * direction * 2f;
+	}
+
+	public CameraSetup CameraSetupDelegate;
+	private void AssignCameraSetupDelegate()
+	{
+		CameraSetupDelegate = _cameraMode switch
+		{
+			CameraMode.Default => CameraSetupDefault,
+			CameraMode.Hood => CameraSetupHood,
+			CameraMode.Front => CameraSetupFront,
+			_ => CameraSetupDefault,
+		};
+	}
+	public override Transform? CameraUpdate( PlayerController controller )
+	{
+		UpdateCameraAngles( controller );
+
+		float speed = Controller.Velocity.Length;
+		DoEffects( Time.Delta, speed );
+
+		return CameraSetupDelegate( controller );
+	}
+	private void UpdateCameraAngles( PlayerController controller )
+	{
+		Angles input = Sandbox.Input.AnalogLook;
+		bool hasInput = input.yaw != 0f || input.pitch != 0f;
+
+		if ( hasInput )
+		{
+			timeSinceLastInput = 0f;
+			centerStrength = 0;
+			cameraYaw += input.yaw * 0.25f;
+			cameraYaw %= 360f; // Wrap yaw to prevent overflow
+			cameraPitch += input.pitch * 0.25f;
+			cameraPitch = Math.Clamp( cameraPitch, -25f, 60f ); // Tighter pitch clamp for GTA-like feel
+		}
+
+	}
+
+	private float centerStrength;
+
+
+	private Transform CameraSetupDefault( PlayerController controller )
+	{
+		float decay = Math.Clamp( (Controller.TotalSpeed - 155) * 0.002f, 0, 1 ) * 2.25f * centerStrength;
+		if ( timeSinceLastInput > returnDelay )
+			centerStrength = ExpDecay( centerStrength, 1, 2, Time.Delta );
+		var ang = Vector3.VectorAngle( Controller.Velocity );
+		cameraPitch = ExpDecayAngle( cameraPitch, ang.pitch, decay, Time.Delta );
+		cameraYaw = ExpDecayAngle( cameraYaw, ang.yaw, decay, Time.Delta );
+		cameraRoll = ExpDecayAngle( cameraRoll, ang.roll, 8, Time.Delta );
+		Angles finalAngles = new(
+			cameraPitch + punchPitch,
+			cameraYaw + punchYaw,
+			cameraRoll + punchRoll
+		);
+
+		Rotation totalRotation = Rotation.From( finalAngles );
+		var pos = WorldPosition + totalRotation.Up * DefaultOffsetCamera.z +
+		  totalRotation.Right * shakeOffset.y +
+		  totalRotation.Forward * DefaultOffsetCamera.x +
+		  totalRotation.Up * shakeOffset.z;
+		Scene.Camera.FieldOfView = currentFOV;
+		return new( pos, totalRotation );
+	}
+	private Transform CameraSetupHood( PlayerController controller )
+	{
+		Rotation totalRotation = WorldRotation;
+		var pos = WorldPosition + totalRotation.Up * HoodOffsetCamera.z +
+		  totalRotation.Forward * HoodOffsetCamera.x;
+
+		Scene.Camera.FieldOfView = currentFOV;
+		return new( pos, WorldRotation );
+	}
+
+	private Transform CameraSetupFront( PlayerController controller )
+	{
+		Rotation totalRotation = WorldRotation;
+		var pos = WorldPosition + totalRotation.Up * FrontOffsetCamera.z +
+		  totalRotation.Forward * FrontOffsetCamera.x;
+		controller.EyeAngles = controller.WorldTransform.RotationToLocal( WorldRotation );
+		Scene.Camera.FieldOfView = currentFOV;
+		return new( pos, WorldRotation );
+	}
+
+	private float punchPitch;
+	private float punchYaw;
+	private float punchRoll;
+	private float punchVelPitch;
+	private float punchVelYaw;
+	private float punchVelRoll;
+
+	public void ViewPunch( float pitch, float yaw, float roll = 0f )
+	{
+
+		// Применяем только если новый импульс сильнее текущего
+		if ( MathF.Abs( pitch ) < MathF.Abs( punchVelPitch ) ) return;
+
+		punchVelPitch = pitch;
+		punchVelYaw = yaw;
+		punchVelRoll = roll;
+
+		// Сбрасываем текущий угол тряски
+		punchPitch = 0;
+		punchYaw = 0;
+		punchRoll = 0;
+	}
+
+
+
+	private float currentFOV = 80f;
+	private void DoEffects( float dt, float speed )
+	{
+
+		// Обновляем ViewPunch
+		punchPitch = ExpDecay( punchPitch, 0, 6, dt / 10 ) + punchVelPitch;
+		punchYaw = ExpDecay( punchYaw, 0, 6, dt / 10 ) + punchVelYaw;
+		punchRoll = ExpDecay( punchRoll, 0, 6, dt / 10 ) + punchVelRoll;
+
+		// Затухание скорости тряски
+		float decay = 10;
+		punchVelPitch = ExpDecay( punchVelPitch, 0, decay, dt );
+		punchVelYaw = ExpDecay( punchVelYaw, 0, decay, dt );
+		punchVelRoll = ExpDecay( punchVelRoll, 0, decay, dt );
+
+		speed -= 400;
+		float targetFOV = cameraFOVExternal + Math.Clamp( speed * 0.01f, 0, 10 );
+
+		currentFOV = ExpDecay( currentFOV, targetFOV, 2, dt );
+
+		float mult = Math.Clamp( speed * 0.0005f, 0, 1 ) * CameraSettings.CameraShakeStrength;
+
+		shakeOffset.y = MathF.Cos( Time.Now * 1.5f ) * 4 * mult;
+		shakeOffset.z = (MathF.Cos( Time.Now * 2 ) * 1.8f +
+					   MathF.Cos( Time.Now * 30 ) * 0.4f) * mult;
+	}
+
+	private static float AngleDifference( float a, float b )
+	{
+		return ((((b - a) % 360) + 540) % 360) - 180;
+	}
+	private static float ExpDecay( float a, float b, float decay, float dt )
+	{
+		return b + (a - b) * MathF.Exp( -decay * dt );
+	}
+
+	private static float ExpDecayAngle( float a, float b, float decay, float dt )
+	{
+		return ExpDecay( a, a + AngleDifference( a, b ), decay, dt );
+	}
+}

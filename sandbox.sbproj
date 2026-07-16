@@ -1,0 +1,36 @@
+{
+  "Title": "Vanto",
+  "Type": "game",
+  "Org": "nexuu",
+  "Ident": "vanto",
+  "Schema": 1,
+  "IncludeSourceFiles": false,
+  "Resources": "/fonts/*\n/UI/*.png\n/UI/silkroad/*\n/ui/*.png\n/ui/*\n/ui/silkroad/*\n/ui/weapons/melee/*",
+  "PackageReferences": [],
+  "EditorReferences": null,
+  "Mounts": [],
+  "IsStandaloneOnly": false,
+  "Metadata": {
+    "MaxPlayers": 64,
+    "MinPlayers": 1,
+    "TickRate": 50,
+    "GameNetworkType": "Multiplayer",
+    "MapSelect": "Unrestricted",
+    "MapList": [
+      "facepunch.flatgrass"
+    ],
+    "RankType": "None",
+    "PerMapRanking": false,
+    "LeaderboardType": "None",
+    "CsProjName": "",
+    "DedicatedServerStartupScene": "scenes/rp_downtown.scene",
+    "ControlModes": {
+      "Keyboard": true,
+      "VR": false,
+      "Gamepad": true
+    },
+    "LaunchMode": "Normal",
+    "StartupScene": "scenes/rp_downtown.scene",
+    "SystemScene": "scenes/system.scene"
+  }
+}

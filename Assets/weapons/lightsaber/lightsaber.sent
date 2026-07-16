@@ -1,0 +1,9 @@
+{
+  "Prefab": "weapons/lightsaber/lightsaber.prefab",
+  "Title": "Lightsaber",
+  "Description": null,
+  "Category": "Weapon",
+  "IncludeCode": false,
+  "__references": [],
+  "__version": 0
+}

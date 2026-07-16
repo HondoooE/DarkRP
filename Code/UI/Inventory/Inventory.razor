@@ -1,0 +1,162 @@
+﻿@using Sandbox;
+@using Sandbox.UI;
+@using Sandbox.Driving;
+@namespace Sandbox
+@inherits PanelComponent
+@implements Global.IPlayerEvents
+
+@if ( Player.IsValid() && Player.WantsHideHud )
+    return;
+
+@if ( !inventory.IsValid() )
+    return;
+
+<root>
+	@for (int i = 0; i < inventory.MaxSlots; i++)
+	{
+		<InventorySlot Index=@i Inventory=@inventory Active=@(activeSlot == i)></InventorySlot>
+	}
+	<HotbarPresetsButton Inventory=@inventory></HotbarPresetsButton>
+</root>
+
+@code
+{
+    [Property, Group("Sound")] public SoundEvent SwitchSound { get; set; }
+
+    Player Player => Player.FindLocalPlayer();
+
+    PlayerInventory inventory;
+    int activeSlot = -1;
+    BaseCarryable prev;
+    TimeSince _timeSinceWeaponInput = 999f;
+    const float WeaponHudVisibleSeconds = 2.5f;
+
+    protected override int BuildHash() => HashCode.Combine( inventory, activeSlot, Player?.WantsHideHud );
+
+    void Global.IPlayerEvents.OnPlayerPickup(PlayerPickupEvent e)
+    {
+        StateHasChanged();
+    }
+
+    bool IsSpawnMenuOpen()
+    {
+	    var host = Game.ActiveScene.Get<SpawnMenuHost>();
+	    return host?.Panel?.HasClass("open") ?? false;
+    }
+
+    protected override void OnUpdate()
+    {
+        inventory = Game.ActiveScene.GetAllComponents<PlayerInventory>().Where(x => x.Network.IsOwner).FirstOrDefault();
+        activeSlot = inventory?.ActiveWeapon?.InventorySlot ?? -1;
+
+        Panel.SetClass( "spawnmenu-open", IsSpawnMenuOpen() );
+        Panel.SetClass( "hidden", _timeSinceWeaponInput > WeaponHudVisibleSeconds );
+    }
+
+    public void HandleInput()
+    {
+        if (inventory is null)
+            return;
+
+        if ( IsLocalPlayerInVehicleSeat() )
+            return;
+
+        var mouseWheel = -(int)Input.MouseWheel.y;
+        var pressedInvPrev = Input.Pressed( "invprev" );
+        var pressedSlotNext = Input.Pressed( "SlotNext" );
+        var pressedSlotPrev = Input.Pressed( "SlotPrev" );
+        var pressedSlot1 = Input.Pressed( "Slot1" );
+        var pressedSlot2 = Input.Pressed( "Slot2" );
+        var pressedSlot3 = Input.Pressed( "Slot3" );
+        var pressedSlot4 = Input.Pressed( "Slot4" );
+        var pressedSlot5 = Input.Pressed( "Slot5" );
+        var pressedSlot6 = Input.Pressed( "Slot6" );
+        var pressedSlot7 = Input.Pressed( "Slot7" );
+        var pressedSlot8 = Input.Pressed( "Slot8" );
+        var pressedSlot9 = Input.Pressed( "Slot9" );
+
+        if ( mouseWheel != 0 || pressedInvPrev || pressedSlotNext || pressedSlotPrev || pressedSlot1 || pressedSlot2 || pressedSlot3 || pressedSlot4 || pressedSlot5 || pressedSlot6 || pressedSlot7 || pressedSlot8 || pressedSlot9 )
+            ShowWeaponHud();
+
+        MoveSlot( mouseWheel );
+
+        if ( pressedInvPrev && prev.IsValid() )
+        {
+            var weapon = prev;
+            prev = inventory.ActiveWeapon;
+            inventory.SwitchWeapon( weapon );
+        }
+
+        if ( pressedSlotNext ) MoveSlot(1);
+        if ( pressedSlotPrev ) MoveSlot(-1);
+
+        if ( pressedSlot1 ) SelectSlot(0);
+        if ( pressedSlot2 ) SelectSlot(1);
+        if ( pressedSlot3 ) SelectSlot(2);
+        if ( pressedSlot4 ) SelectSlot(3);
+        if ( pressedSlot5 ) SelectSlot(4);
+        if ( pressedSlot6 ) SelectSlot(5);
+        if ( pressedSlot7 ) SelectSlot(6);
+        if ( pressedSlot8 ) SelectSlot(7);
+        if ( pressedSlot9 ) SelectSlot(8);
+    }
+
+    void ShowWeaponHud()
+    {
+        _timeSinceWeaponInput = 0f;
+    }
+
+    /// <summary>
+    /// Pressing a number key directly switches to that slot's weapon.
+    /// If the slot is empty or already active, holsters the current weapon.
+    /// </summary>
+    public void SelectSlot( int slot )
+    {
+        var weapon = inventory.GetSlot( slot );
+
+        if ( weapon.IsValid() && !weapon.CanSwitch() )
+            return;
+
+        prev = inventory.ActiveWeapon;
+        inventory.SwitchWeapon( weapon, allowHolster: true );
+
+        Sound.Play( SwitchSound );
+    }
+
+    public void MoveSlot( int delta )
+    {
+        if ( delta == 0 )
+            return;
+
+        var weapons = inventory.Weapons.Where( x => x.CanSwitch() ).ToList();
+
+        if ( weapons.Count == 0 )
+            return;
+
+        // Find current position in the ordered weapon list
+        BaseCarryable current = inventory.ActiveWeapon ?? weapons.FirstOrDefault();
+
+        int currentIndex = weapons.IndexOf( current );
+        currentIndex += delta;
+        currentIndex %= weapons.Count;
+        if ( currentIndex < 0 )
+            currentIndex = weapons.Count + currentIndex;
+
+        var target = weapons[currentIndex];
+
+        prev = inventory.ActiveWeapon;
+        inventory.SwitchWeapon( target );
+
+        Sound.Play( SwitchSound );
+    }
+
+    bool IsLocalPlayerInVehicleSeat()
+    {
+        var player = Player;
+        if ( !player.IsValid() || !player.Controller.IsValid() )
+            return false;
+
+        return player.Controller.Components.Get<Seat>( FindMode.EverythingInAncestors ).IsValid()
+            || Game.ActiveScene.GetAllComponents<Seat>().Any( seat => seat.IsValid() && seat.Occupant == player.Controller );
+    }
+}

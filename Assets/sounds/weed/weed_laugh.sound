@@ -1,0 +1,18 @@
+{
+  "UI": false,
+  "Volume": "0.80,1.00,0",
+  "Pitch": "0.90,1.10,1",
+  "Decibels": 60,
+  "SelectionMode": "Random",
+  "Sounds": [
+    "sounds/weed/weed_laugh_1.mp3",
+    "sounds/weed/weed_laugh_2.mp3",
+    "sounds/weed/weed_laugh_3.mp3"
+  ],
+  "Occlusion": true,
+  "AirAbsorption": true,
+  "Transmission": true,
+  "OcclusionRadius": 64,
+  "DistanceAttenuation": true,
+  "MaximumDistance": 500
+}

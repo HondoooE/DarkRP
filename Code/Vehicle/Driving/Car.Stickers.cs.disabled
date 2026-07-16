@@ -1,0 +1,7 @@
+namespace Sandbox.Driving;
+
+// Stickers are now on Vehicle base.
+
+public sealed partial class Car
+{
+}

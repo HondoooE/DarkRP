@@ -1,0 +1,8 @@
+namespace Sandbox.Driving;
+
+/// <summary>
+/// Fuel system now lives on <see cref="Vehicle"/> (Vehicle.Fuel.cs).
+/// </summary>
+public sealed partial class Car
+{
+}

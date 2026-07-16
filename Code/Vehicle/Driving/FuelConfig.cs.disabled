@@ -1,0 +1,40 @@
+using Sandbox.Database.Dto;
+
+namespace Sandbox.Driving;
+
+/// <summary>
+/// Central configuration for the fuel system: fuel type properties and consumption rates.
+/// </summary>
+public static class FuelConfig
+{
+	public record FuelInfo( string DisplayName, ulong PricePerLiter, float PowerMult, float ConsumptionMult );
+
+	private static readonly Dictionary<FuelType, FuelInfo> Fuels = new()
+	{
+		[FuelType.Regular87] = new( "87 Regular", 0, 0.90f, 1.15f ),
+		[FuelType.Regular92] = new( "92 Standard", 2, 1.00f, 1.00f ),
+		[FuelType.Premium95] = new( "95 Premium", 5, 1.05f, 0.92f ),
+		[FuelType.Premium98] = new( "98 Super", 8, 1.10f, 0.85f ),
+		[FuelType.Racing100] = new( "100 Racing", 15, 1.18f, 1.10f ),
+	};
+
+	public static FuelInfo Get( FuelType type ) =>
+		Fuels.TryGetValue( type, out var info ) ? info : Fuels[FuelType.Regular92];
+
+	public static IReadOnlyDictionary<FuelType, FuelInfo> All => Fuels;
+
+	/// <summary>Base consumption (L/s) at maximum RPM.</summary>
+	public const float MaxConsumptionRate = 0.065f;
+
+	/// <summary>Consumption (L/s) at engine idle.</summary>
+	public const float IdleConsumptionRate = 0.008f;
+
+	/// <summary>
+	/// Calculates instantaneous fuel consumption in litres per second.
+	/// </summary>
+	public static float GetConsumption( float rpmPercent, FuelType fuelType )
+	{
+		var info = Get( fuelType );
+		return (IdleConsumptionRate + (MaxConsumptionRate - IdleConsumptionRate) * rpmPercent) * info.ConsumptionMult;
+	}
+}

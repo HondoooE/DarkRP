@@ -1,0 +1,267 @@
+@import "/UI/Theme.scss";
+
+GangMenu,
+.gang-menu-popup
+{
+	position: absolute;
+	left: 0px;
+	top: 0px;
+	right: 0px;
+	bottom: 0px;
+	pointer-events: none;
+	z-index: 10002;
+}
+
+GangMenu .gang-menu-panel,
+.gang-menu-popup .gang-menu-panel
+{
+	position: absolute;
+	left: 50%;
+	top: 80px;
+	transform: translateX( -50% );
+	width: 760px;
+	height: 540px;
+	padding: 16px;
+	background-color: $menu-panel-bg;
+	border-radius: 8px;
+	flex-direction: column;
+	gap: 14px;
+	pointer-events: all;
+	box-shadow: 0px 12px 32px #0008;
+	font-family: $body-font;
+}
+
+GangMenu .gang-header,
+.gang-menu-popup .gang-header
+{
+	flex-direction: row;
+	justify-content: space-between;
+	align-items: flex-start;
+}
+
+GangMenu .gang-title-wrap,
+.gang-menu-popup .gang-title-wrap,
+GangMenu .gang-section,
+.gang-menu-popup .gang-section,
+GangMenu .row-copy,
+.gang-menu-popup .row-copy
+{
+	flex-direction: column;
+}
+
+GangMenu .gang-title,
+.gang-menu-popup .gang-title
+{
+	font-size: 24px;
+	font-weight: 800;
+	color: $menu-text-strong;
+	height: 30px;
+}
+
+GangMenu .gang-subtitle,
+.gang-menu-popup .gang-subtitle
+{
+	font-size: 14px;
+	color: $menu-text;
+	height: 20px;
+}
+
+GangMenu .gang-close,
+.gang-menu-popup .gang-close
+{
+	width: 32px;
+	height: 32px;
+	border-radius: 6px;
+	background-color: transparent;
+	color: $menu-text-strong;
+	font-family: Material Icons;
+	font-size: 22px;
+	justify-content: center;
+	align-items: center;
+	cursor: pointer;
+}
+
+GangMenu .gang-close:hover,
+.gang-menu-popup .gang-close:hover
+{
+	background-color: rgba( $color-accent, 0.16 );
+	sound-in: ui.button.over;
+}
+
+GangMenu .gang-columns,
+.gang-menu-popup .gang-columns
+{
+	flex-direction: row;
+	gap: 10px;
+	flex-grow: 1;
+	min-height: 0;
+}
+
+GangMenu .gang-owned-layout,
+.gang-menu-popup .gang-owned-layout
+{
+	flex-direction: row;
+	gap: 10px;
+	flex-grow: 1;
+	min-height: 0;
+}
+
+GangMenu .gang-section,
+.gang-menu-popup .gang-section
+{
+	flex: 1 1 0;
+	min-width: 0;
+	padding: 12px;
+	gap: 10px;
+	background-color: $menu-surface-soft;
+	border-radius: 8px;
+}
+
+GangMenu .members-section,
+.gang-menu-popup .members-section
+{
+	flex: 1.15 1 0;
+}
+
+GangMenu .invite-players-section,
+.gang-menu-popup .invite-players-section
+{
+	flex: 0.85 1 0;
+}
+
+GangMenu .section-heading,
+.gang-menu-popup .section-heading
+{
+	flex-direction: row;
+	justify-content: space-between;
+	align-items: center;
+}
+
+GangMenu .section-title,
+.gang-menu-popup .section-title
+{
+	font-size: 16px;
+	font-weight: 800;
+	color: $menu-text-strong;
+	height: 22px;
+}
+
+GangMenu .section-copy,
+.gang-menu-popup .section-copy,
+GangMenu .empty,
+.gang-menu-popup .empty
+{
+	font-size: 13px;
+	color: $menu-text;
+}
+
+GangMenu .criteria-list,
+.gang-menu-popup .criteria-list
+{
+	flex-direction: column;
+	gap: 8px;
+}
+
+GangMenu .criteria-list label,
+.gang-menu-popup .criteria-list label
+{
+	font-size: 13px;
+	color: $menu-text;
+	min-height: 18px;
+}
+
+GangMenu .gang-name-input,
+.gang-menu-popup .gang-name-input
+{
+	height: 38px;
+	font-size: 15px;
+}
+
+GangMenu .gang-list,
+.gang-menu-popup .gang-list
+{
+	flex-direction: column;
+	gap: 8px;
+	flex-grow: 1;
+	min-height: 0;
+	overflow-y: scroll;
+}
+
+GangMenu .gang-row,
+.gang-menu-popup .gang-row
+{
+	flex-direction: row;
+	align-items: center;
+	gap: 8px;
+	min-height: 48px;
+	padding: 8px 10px;
+	border-radius: 6px;
+	background-color: #53698116;
+}
+
+GangMenu .gang-row:hover,
+.gang-menu-popup .gang-row:hover
+{
+	background-color: #53698128;
+}
+
+GangMenu .row-copy,
+.gang-menu-popup .row-copy
+{
+	flex-grow: 1;
+	min-width: 0;
+}
+
+GangMenu .row-title,
+.gang-menu-popup .row-title
+{
+	font-size: 15px;
+	font-weight: 700;
+	color: $menu-text-strong;
+	height: 20px;
+	white-space: nowrap;
+	overflow: hidden;
+}
+
+GangMenu .row-meta,
+.gang-menu-popup .row-meta
+{
+	font-size: 12px;
+	color: $menu-text;
+	height: 17px;
+	white-space: nowrap;
+	overflow: hidden;
+}
+
+GangMenu .member-count,
+.gang-menu-popup .member-count
+{
+	font-size: 13px;
+	font-weight: 800;
+	color: $menu-text-strong;
+	background-color: $menu-accent-soft;
+	border-radius: 6px;
+	padding: 4px 8px;
+}
+
+GangMenu .icon-action,
+.gang-menu-popup .icon-action
+{
+	width: 34px;
+	height: 34px;
+	padding: 0;
+}
+
+GangMenu .menu-action.danger,
+.gang-menu-popup .menu-action.danger
+{
+	border-color: #ff5c5c;
+	color: #fff;
+}
+
+GangMenu .menu-action.danger:hover,
+.gang-menu-popup .menu-action.danger:hover
+{
+	background-color: rgba( 255, 92, 92, 0.16 );
+	sound-in: ui.button.over;
+}

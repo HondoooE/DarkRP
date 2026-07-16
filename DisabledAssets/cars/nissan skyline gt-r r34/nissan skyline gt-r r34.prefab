@@ -1,0 +1,2665 @@
+{
+  "RootObject": {
+    "__guid": "27dae6bf-3866-4cb3-8d85-1b2b49f7825e",
+    "__version": 2,
+    "Flags": 0,
+    "Name": "nissan skyline gt-r r34",
+    "Position": "7.114326,-0,10.9077",
+    "Rotation": "0,0,0,1",
+    "Scale": "1,1,1",
+    "Tags": "",
+    "Enabled": true,
+    "NetworkMode": 1,
+    "NetworkFlags": 0,
+    "NetworkOrphaned": 0,
+    "NetworkTransmit": true,
+    "OwnerTransfer": 1,
+    "Components": [
+      {
+        "__type": "VeloX.VeloXCar",
+        "__guid": "6a21f54b-d2e7-41a2-8052-0835a02a9890",
+        "__enabled": true,
+        "Flags": 0,
+        "AngularDrag": "-0.1,-0.1,-3",
+        "Body": {
+          "_type": "component",
+          "component_id": "ebe759eb-5757-44bc-9dbc-3e1ff1dc7b57",
+          "go": "27dae6bf-3866-4cb3-8d85-1b2b49f7825e",
+          "component_type": "Rigidbody"
+        },
+        "Caster": 25,
+        "Clutch": {
+          "_type": "component",
+          "component_id": "ba454510-5485-41b4-8900-620b69d1130b",
+          "go": "de63ea68-3311-40de-94f3-f8eddb96951b",
+          "component_type": "Clutch"
+        },
+        "Collider": {
+          "_type": "component",
+          "component_id": "232bef3f-10d8-4d0d-a077-19a6cb439c60",
+          "go": "5a3b8386-fc76-4a93-9cbd-c72ff2e6d7b9",
+          "component_type": "ModelCollider"
+        },
+        "Differential": {
+          "_type": "component",
+          "component_id": "e66123ff-e997-473d-9bc7-f3a378a659cf",
+          "go": "9e888a6a-465c-458f-9063-12cc3d0921a8",
+          "component_type": "Differential"
+        },
+        "Dimensions": "4.600,1.785,1.360",
+        "DownforcePoints": [],
+        "Engine": {
+          "_type": "component",
+          "component_id": "78055b50-6bf7-421a-a06e-5b8075cac570",
+          "go": "5b7fa56b-cc9b-46a6-8c8a-a5a36a1856e8",
+          "component_type": "Engine"
+        },
+        "FrontalCd": 0.34,
+        "GripOffset": 0,
+        "HardCollisionSound": "sounds/collisions/car_heavy.sound",
+        "InertiaOffset": "1,1,1",
+        "Mass": 1540,
+        "MaxDownforceSpeed": 80,
+        "MaxSteerAngle": 45,
+        "MetalImpactEffect": {
+          "_type": "gameobject",
+          "prefab": "effects/metal_impact.prefab"
+        },
+        "MotorWheels": [
+          {
+            "_type": "component",
+            "component_id": "d72fa0d4-6328-42cb-96a9-a052c5e15a11",
+            "go": "5f5ee1a0-793e-4c09-af9b-aedd5db77215",
+            "component_type": "VeloXWheel"
+          },
+          {
+            "_type": "component",
+            "component_id": "6b26a06f-120d-4030-b2a7-3ab6502d96b1",
+            "go": "062302ad-d1d1-41ff-9305-3db9707c6791",
+            "component_type": "VeloXWheel"
+          },
+          {
+            "_type": "component",
+            "component_id": "59bac076-8e12-43f6-b43d-0bde9b9508d7",
+            "go": "fa9e491e-848b-4263-aa40-58740077b8dd",
+            "component_type": "VeloXWheel"
+          },
+          {
+            "_type": "component",
+            "component_id": "ae250325-daeb-4659-8319-e77f5f0e3132",
+            "go": "382bee6b-e5c8-468f-8114-edefca94bb12",
+            "component_type": "VeloXWheel"
+          }
+        ],
+        "OffsetMass": 1,
+        "OnComponentDestroy": null,
+        "OnComponentDisabled": null,
+        "OnComponentEnabled": null,
+        "OnComponentFixedUpdate": null,
+        "OnComponentStart": null,
+        "OnComponentUpdate": null,
+        "SideCd": 1,
+        "SoftCollisionSound": "sounds/collisions/car_light.sound",
+        "SteerAngleOffset": 0,
+        "SuspensionDownSound": "sounds/suspension/pneumatic_down.sound",
+        "SuspensionHeavySound": "sounds/suspension/compress_heavy.sound",
+        "SuspensionUpSound": "sounds/suspension/pneumatic_up.sound",
+        "Transmission": {
+          "_type": "component",
+          "component_id": "9123f0f9-5c86-4033-9262-b01ea9b81232",
+          "go": "c2a53ec8-6080-4c1a-8e3d-66b8033ead0c",
+          "component_type": "Transmission"
+        },
+        "VehicleScrapeSound": "sounds/collisions/metal_scrape.sound",
+        "WheelIgnoredTags": null,
+        "Wheels": [
+          {
+            "_type": "component",
+            "component_id": "d72fa0d4-6328-42cb-96a9-a052c5e15a11",
+            "go": "5f5ee1a0-793e-4c09-af9b-aedd5db77215",
+            "component_type": "VeloXWheel"
+          },
+          {
+            "_type": "component",
+            "component_id": "6b26a06f-120d-4030-b2a7-3ab6502d96b1",
+            "go": "062302ad-d1d1-41ff-9305-3db9707c6791",
+            "component_type": "VeloXWheel"
+          },
+          {
+            "_type": "component",
+            "component_id": "59bac076-8e12-43f6-b43d-0bde9b9508d7",
+            "go": "fa9e491e-848b-4263-aa40-58740077b8dd",
+            "component_type": "VeloXWheel"
+          },
+          {
+            "_type": "component",
+            "component_id": "ae250325-daeb-4659-8319-e77f5f0e3132",
+            "go": "382bee6b-e5c8-468f-8114-edefca94bb12",
+            "component_type": "VeloXWheel"
+          }
+        ]
+      },
+      {
+        "__type": "Sandbox.Rigidbody",
+        "__guid": "ebe759eb-5757-44bc-9dbc-3e1ff1dc7b57",
+        "__enabled": true,
+        "Flags": 0,
+        "AngularDamping": 0,
+        "EnableImpactDamage": true,
+        "EnhancedCcd": false,
+        "Gravity": true,
+        "GravityScale": 1,
+        "ImpactDamage": 0,
+        "LinearDamping": 0,
+        "Locking": {
+          "X": false,
+          "Y": false,
+          "Z": false,
+          "Pitch": false,
+          "Yaw": false,
+          "Roll": false
+        },
+        "MassCenterOverride": "5,0,10",
+        "MassOverride": 0,
+        "MinImpactDamageSpeed": 500,
+        "MotionEnabled": true,
+        "OnComponentDestroy": null,
+        "OnComponentDisabled": null,
+        "OnComponentEnabled": null,
+        "OnComponentFixedUpdate": null,
+        "OnComponentStart": null,
+        "OnComponentUpdate": null,
+        "OverrideMassCenter": true,
+        "RigidbodyFlags": 0,
+        "StartAsleep": false
+      },
+      {
+        "__type": "Sandbox.Driving.Car",
+        "__guid": "72753312-b3fa-4169-bf7a-2205d1f54a16",
+        "__enabled": true,
+        "Flags": 0,
+        "TankCapacity": 65,
+        "AutoHeadlights": true,
+        "AutoHeadlightsThreshold": 0.1,
+        "BasePayload": 50,
+        "Brakelights": [],
+        "Caster": 0,
+        "Controller": {
+          "_type": "component",
+          "component_id": "6a21f54b-d2e7-41a2-8052-0835a02a9890",
+          "go": "27dae6bf-3866-4cb3-8d85-1b2b49f7825e",
+          "component_type": "VeloXCar"
+        },
+        "CurrentHeadlightState": "Auto",
+        "DifferentialType": "Open",
+        "DirtAmount": 0,
+        "Frontlights": [
+          {
+            "_type": "component",
+            "component_id": "9d674138-effc-4984-bf6c-54d4b1210b76",
+            "go": "044cb552-c9b2-49e5-8003-dacef1898b50",
+            "component_type": "SpotLight"
+          },
+          {
+            "_type": "component",
+            "component_id": "b177d80d-3151-4b7c-bca8-719f563b4bd0",
+            "go": "ad4e1f57-c035-4290-937b-44cd190c468f",
+            "component_type": "SpotLight"
+          }
+        ],
+        "GlassTint": "0.02,0.02,0.02,0.7",
+        "GripOffset": 0,
+        "HasLight": true,
+        "HornSound": "sounds/horns/car_horn_med_9.vsnd",
+        "Mass": 0,
+        "MassCenterX": 0,
+        "MassCenterZ": 0,
+        "Material": "Metallic",
+        "MaxSteerAngle": 0,
+        "DefaultOffsetCamera": "0,0,40",
+        "FrontOffsetCamera": "87.0398941,0,7.83999348",
+        "HoodOffsetCamera": "30.5600548,0,24.3500099",
+        "OnComponentDestroy": null,
+        "OnComponentDisabled": null,
+        "OnComponentEnabled": null,
+        "OnComponentFixedUpdate": null,
+        "OnComponentStart": null,
+        "OnComponentUpdate": null,
+        "PayloadMult": 1,
+        "Reverselights": [],
+        "Seats": [
+          {
+            "_type": "component",
+            "component_id": "5da60224-b782-4b6d-87a1-5910fe0ba1ec",
+            "go": "4387d96b-af81-48e3-87c8-7f751c7b52fd",
+            "component_type": "Seat"
+          },
+          {
+            "_type": "component",
+            "component_id": "94a4606c-13a5-4a55-b1f3-5883320d71b9",
+            "go": "0a54218d-0d66-412e-b34d-5a327172293a",
+            "component_type": "Seat"
+          },
+          {
+            "_type": "component",
+            "component_id": "154b3473-1e05-4e9d-8d5a-08d6dc2f442f",
+            "go": "35cf3d71-abc9-4f49-998c-6e1ea0d696a7",
+            "component_type": "Seat"
+          },
+          {
+            "_type": "component",
+            "component_id": "9987c9bf-bcda-4c35-b917-fc40019898fc",
+            "go": "d6077039-8256-47f0-ab18-3d757b74996c",
+            "component_type": "Seat"
+          }
+        ],
+        "Stickers": [],
+        "SuspensionLength": 0,
+        "SuspensionOffset": 0,
+        "SuspensionStiffness": 1,
+        "Tint": "1,1,1,1",
+        "TuningLevels": {},
+        "TurboBoost": 0,
+        "EngineResource": "powertrain/engines/Nissan RB26DETT 2.6T.engine",
+        "TransmissionResource": "powertrain/transmissions/Getrag V160 R34 6MT.trans",
+        "DifferentialResource": "powertrain/differentials/Open Standard.diff",
+        "WheelsTint": "1,1,1,1"
+      },
+      {
+        "__type": "VeloX.AntiLockBrakes",
+        "__guid": "9393cf35-2f85-42bb-a23b-64908fa182fc",
+        "__enabled": true,
+        "Flags": 0,
+        "CycleRate": 14,
+        "Enabled": true,
+        "MinSpeed": 15,
+        "OnComponentDestroy": null,
+        "OnComponentDisabled": null,
+        "OnComponentEnabled": null,
+        "OnComponentFixedUpdate": null,
+        "OnComponentStart": null,
+        "OnComponentUpdate": null,
+        "ReleaseRetain": 0.12,
+        "SlipThreshold": 0.15
+      },
+      {
+        "__type": "VeloX.StabilityControl",
+        "__guid": "bcedca24-368e-49c6-ab69-f318af67bcb9",
+        "__enabled": true,
+        "Flags": 0,
+        "BaseDeadZone": 6,
+        "Enabled": true,
+        "BaseGain": 15,
+        "MaxTorque": 3000,
+        "MinSpeed": 60,
+        "OnComponentDestroy": null,
+        "OnComponentDisabled": null,
+        "OnComponentEnabled": null,
+        "OnComponentFixedUpdate": null,
+        "OnComponentStart": null,
+        "OnComponentUpdate": null,
+        "ThrottleCut": 0.2
+      },
+      {
+        "__type": "VeloX.TractionControl",
+        "__guid": "4223630c-f990-460b-ae20-5e427a361e00",
+        "__enabled": true,
+        "Flags": 0,
+        "MaxCut": 0.95,
+        "Enabled": true,
+        "MinSpeed": 20,
+        "OnComponentDestroy": null,
+        "OnComponentDisabled": null,
+        "OnComponentEnabled": null,
+        "OnComponentFixedUpdate": null,
+        "OnComponentStart": null,
+        "OnComponentUpdate": null,
+        "SlipThreshold": 0.12
+      }
+    ],
+    "Children": [
+      {
+        "__guid": "3a83b3c6-0206-4683-9430-1cb773763db1",
+        "__version": 2,
+        "Flags": 0,
+        "Name": "Visual",
+        "Position": "0,0,0",
+        "Rotation": "0,0,0,1",
+        "Scale": "1,1,1",
+        "Tags": "",
+        "Enabled": true,
+        "NetworkMode": 2,
+        "NetworkFlags": 0,
+        "NetworkOrphaned": 0,
+        "NetworkTransmit": true,
+        "OwnerTransfer": 1,
+        "Components": [],
+        "Children": [
+          {
+            "__guid": "5a3b8386-fc76-4a93-9cbd-c72ff2e6d7b9",
+            "__version": 2,
+            "Flags": 0,
+            "Name": "Body",
+            "Position": "0,0,0",
+            "Rotation": "0,0,0,1",
+            "Scale": "1,1,1",
+            "Tags": "",
+            "Enabled": true,
+            "NetworkMode": 2,
+            "NetworkFlags": 0,
+            "NetworkOrphaned": 0,
+            "NetworkTransmit": true,
+            "OwnerTransfer": 1,
+            "Components": [
+              {
+                "__type": "Sandbox.ModelRenderer",
+                "__guid": "f2fbd15a-37b6-4c6e-b1c8-8687aba00295",
+                "__enabled": true,
+                "Flags": 0,
+                "BodyGroups": 18446744073709551615,
+                "CreateAttachments": false,
+                "LodOverride": null,
+                "MaterialGroup": null,
+                "MaterialOverride": null,
+                "Materials": null,
+                "Model": "models/cars/gtr_r34/gtr_r34.vmdl",
+                "OnComponentDestroy": null,
+                "OnComponentDisabled": null,
+                "OnComponentEnabled": null,
+                "OnComponentFixedUpdate": null,
+                "OnComponentStart": null,
+                "OnComponentUpdate": null,
+                "RenderOptions": {
+                  "GameLayer": true,
+                  "OverlayLayer": false,
+                  "BloomLayer": false,
+                  "AfterUILayer": false
+                },
+                "RenderType": "On",
+                "Tint": "1,1,1,1"
+              },
+              {
+                "__type": "Sandbox.ModelCollider",
+                "__guid": "232bef3f-10d8-4d0d-a077-19a6cb439c60",
+                "__enabled": true,
+                "Flags": 0,
+                "ColliderFlags": 0,
+                "Elasticity": null,
+                "Friction": null,
+                "IsTrigger": false,
+                "Model": "models/cars/gtr_r34/gtr_r34.vmdl",
+                "OnComponentDestroy": null,
+                "OnComponentDisabled": null,
+                "OnComponentEnabled": null,
+                "OnComponentFixedUpdate": null,
+                "OnComponentStart": null,
+                "OnComponentUpdate": null,
+                "OnObjectTriggerEnter": null,
+                "OnObjectTriggerExit": null,
+                "OnTriggerEnter": null,
+                "OnTriggerExit": null,
+                "RollingResistance": null,
+                "Static": false,
+                "Surface": null,
+                "SurfaceVelocity": "0,0,0"
+              }
+            ],
+            "Children": []
+          },
+          {
+            "__guid": "1c5faff3-751e-4ba3-be43-0afbbe7d9f73",
+            "__version": 2,
+            "Flags": 0,
+            "Name": "Steering",
+            "Position": "11.63693,14.69949,16.10043",
+            "Rotation": "0,0.1478094,0,0.9890159",
+            "Scale": "1,1,1",
+            "Tags": "",
+            "Enabled": true,
+            "NetworkMode": 2,
+            "NetworkFlags": 0,
+            "NetworkOrphaned": 0,
+            "NetworkTransmit": true,
+            "OwnerTransfer": 1,
+            "Components": [
+              {
+                "__type": "Sandbox.Driving.SteeringWheel",
+                "__guid": "9ad929a4-9c46-4e6f-9349-4ebecd8ba853",
+                "__enabled": true,
+                "Flags": 0,
+                "Multiplayer": 1.5,
+                "OnComponentDestroy": null,
+                "OnComponentDisabled": null,
+                "OnComponentEnabled": null,
+                "OnComponentFixedUpdate": null,
+                "OnComponentStart": null,
+                "OnComponentUpdate": null,
+                "Vehicle": {
+                  "_type": "component",
+                  "component_id": "72753312-b3fa-4169-bf7a-2205d1f54a16",
+                  "go": "27dae6bf-3866-4cb3-8d85-1b2b49f7825e",
+                  "component_type": "Car"
+                },
+                "Wheel": {
+                  "_type": "gameobject",
+                  "go": "b8f381de-99bc-4bff-8315-c0d1fda7173d"
+                }
+              }
+            ],
+            "Children": [
+              {
+                "__guid": "b8f381de-99bc-4bff-8315-c0d1fda7173d",
+                "__version": 2,
+                "Flags": 0,
+                "Name": "Visual",
+                "Position": "-2.838999,-0.4956636,0.675809",
+                "Rotation": "0,0,0,1",
+                "Scale": "1,1,1",
+                "Tags": "",
+                "Enabled": true,
+                "NetworkMode": 2,
+                "NetworkFlags": 0,
+                "NetworkOrphaned": 0,
+                "NetworkTransmit": true,
+                "OwnerTransfer": 1,
+                "Components": [],
+                "Children": [
+                  {
+                    "__guid": "97fcc5cc-9ac1-4488-8680-6f2e2ab9ac98",
+                    "__version": 2,
+                    "Flags": 0,
+                    "Name": "Model",
+                    "Position": "3.555796,0.000002959344,-0.671344",
+                    "Rotation": "0,0,0,1",
+                    "Scale": "1,1,1",
+                    "Tags": "",
+                    "Enabled": true,
+                    "NetworkMode": 2,
+                    "NetworkFlags": 0,
+                    "NetworkOrphaned": 0,
+                    "NetworkTransmit": true,
+                    "OwnerTransfer": 1,
+                    "Components": [
+                      {
+                        "__type": "Sandbox.ModelRenderer",
+                        "__guid": "171d689c-a061-46e8-a746-b7af82d0c7cf",
+                        "__enabled": true,
+                        "Flags": 0,
+                        "BodyGroups": 18446744073709551615,
+                        "CreateAttachments": false,
+                        "LodOverride": null,
+                        "MaterialGroup": null,
+                        "MaterialOverride": null,
+                        "Materials": null,
+                        "Model": "models/cars/gtr_r34/steer.vmdl",
+                        "OnComponentDestroy": null,
+                        "OnComponentDisabled": null,
+                        "OnComponentEnabled": null,
+                        "OnComponentFixedUpdate": null,
+                        "OnComponentStart": null,
+                        "OnComponentUpdate": null,
+                        "RenderOptions": {
+                          "GameLayer": true,
+                          "OverlayLayer": false,
+                          "BloomLayer": false,
+                          "AfterUILayer": false
+                        },
+                        "RenderType": "On",
+                        "Tint": "1,1,1,1"
+                      }
+                    ],
+                    "Children": [
+                      {
+                        "__guid": "b1b08f29-e279-45d0-839b-fbe8fb98f2bf",
+                        "__version": 2,
+                        "Flags": 0,
+                        "Name": "Right Hand",
+                        "Position": "-9.427298,7.735853,-0.8504396",
+                        "Rotation": "0.6522639,-0.2730418,0.2730418,0.6522639",
+                        "Scale": "1,1,1",
+                        "Tags": "",
+                        "Enabled": true,
+                        "NetworkMode": 2,
+                        "NetworkFlags": 0,
+                        "NetworkOrphaned": 0,
+                        "NetworkTransmit": true,
+                        "OwnerTransfer": 1,
+                        "Components": [],
+                        "Children": []
+                      },
+                      {
+                        "__guid": "f0b1e04e-009a-4e1e-8dc1-47f8a6b353c1",
+                        "__version": 2,
+                        "Flags": 0,
+                        "Name": "Left Hand",
+                        "Position": "-9.427298,-7.736,-0.8504396",
+                        "Rotation": "0.6522636,-0.2730424,0.2730423,0.6522638",
+                        "Scale": "1,1,1",
+                        "Tags": "",
+                        "Enabled": true,
+                        "NetworkMode": 2,
+                        "NetworkFlags": 0,
+                        "NetworkOrphaned": 0,
+                        "NetworkTransmit": true,
+                        "OwnerTransfer": 1,
+                        "Components": [],
+                        "Children": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "__guid": "5f5ee1a0-793e-4c09-af9b-aedd5db77215",
+        "__version": 2,
+        "Flags": 0,
+        "Name": "Wheel FL",
+        "Position": "47.72071,29.2,1.414663",
+        "Rotation": "0,0,0,1",
+        "Scale": "1,1,1",
+        "Tags": "",
+        "Enabled": true,
+        "NetworkMode": 2,
+        "NetworkFlags": 0,
+        "NetworkOrphaned": 0,
+        "NetworkTransmit": true,
+        "OwnerTransfer": 1,
+        "Components": [
+          {
+            "__type": "VeloX.VeloXWheel",
+            "__guid": "d72fa0d4-6328-42cb-96a9-a052c5e15a11",
+            "__enabled": true,
+            "Flags": 0,
+            "CompressionStiffness": 4400,
+            "GripMult": 1,
+            "GripOffset": 1,
+            "Inertia": 1.5,
+            "IsFront": true,
+            "LoadRating": 4400,
+            "Mass": 5,
+            "OnComponentDestroy": null,
+            "OnComponentDisabled": null,
+            "OnComponentEnabled": null,
+            "OnComponentFixedUpdate": null,
+            "OnComponentStart": null,
+            "OnComponentUpdate": null,
+            "Radius": 0.3,
+            "ReboundStiffness": 4200,
+            "RestLength": 0.17,
+            "RollingResistanceTorque": 30,
+            "SpringStiffness": 35000,
+            "SteerMultiplier": 1,
+            "SurfaceGrip": 1,
+            "SurfaceResistance": 0.05,
+            "Tire": "frictions/sport.tire",
+            "Width": 0.15
+          }
+        ],
+        "Children": [
+          {
+            "__guid": "3a77291a-9461-4d1a-b539-708773c30bc2",
+            "__version": 2,
+            "Flags": 0,
+            "Name": "Wheel Model",
+            "Position": "0,0,0",
+            "Rotation": "0,0,1,-0.00000004371139",
+            "Scale": "1,1,1",
+            "Tags": "",
+            "Enabled": true,
+            "NetworkMode": 2,
+            "NetworkFlags": 0,
+            "NetworkOrphaned": 0,
+            "NetworkTransmit": true,
+            "OwnerTransfer": 1,
+            "Components": [
+              {
+                "__type": "Sandbox.ModelRenderer",
+                "__guid": "51e563ed-8fe3-4e7a-9967-a3af8745bab9",
+                "__enabled": true,
+                "Flags": 0,
+                "BodyGroups": 18446744073709551615,
+                "CreateAttachments": false,
+                "LodOverride": null,
+                "MaterialGroup": null,
+                "MaterialOverride": null,
+                "Materials": null,
+                "Model": "models/cars/gtr_r34/wheel.vmdl",
+                "OnComponentDestroy": null,
+                "OnComponentDisabled": null,
+                "OnComponentEnabled": null,
+                "OnComponentFixedUpdate": null,
+                "OnComponentStart": null,
+                "OnComponentUpdate": null,
+                "RenderOptions": {
+                  "GameLayer": true,
+                  "OverlayLayer": false,
+                  "BloomLayer": false,
+                  "AfterUILayer": false
+                },
+                "RenderType": "On",
+                "Tint": "1,1,1,1"
+              }
+            ],
+            "Children": []
+          }
+        ]
+      },
+      {
+        "__guid": "062302ad-d1d1-41ff-9305-3db9707c6791",
+        "__version": 2,
+        "Flags": 0,
+        "Name": "Wheel FR",
+        "Position": "47.72033,-29.2,1.414663",
+        "Rotation": "0,0,0,1",
+        "Scale": "1,1,1",
+        "Tags": "",
+        "Enabled": true,
+        "NetworkMode": 2,
+        "NetworkFlags": 0,
+        "NetworkOrphaned": 0,
+        "NetworkTransmit": true,
+        "OwnerTransfer": 1,
+        "Components": [
+          {
+            "__type": "VeloX.VeloXWheel",
+            "__guid": "6b26a06f-120d-4030-b2a7-3ab6502d96b1",
+            "__enabled": true,
+            "Flags": 0,
+            "CompressionStiffness": 4400,
+            "GripMult": 1,
+            "GripOffset": 1,
+            "Inertia": 1.5,
+            "IsFront": true,
+            "LoadRating": 4400,
+            "Mass": 5,
+            "OnComponentDestroy": null,
+            "OnComponentDisabled": null,
+            "OnComponentEnabled": null,
+            "OnComponentFixedUpdate": null,
+            "OnComponentStart": null,
+            "OnComponentUpdate": null,
+            "Radius": 0.3,
+            "ReboundStiffness": 4200,
+            "RestLength": 0.17,
+            "RollingResistanceTorque": 30,
+            "SpringStiffness": 35000,
+            "SteerMultiplier": 1,
+            "SurfaceGrip": 1,
+            "SurfaceResistance": 0.05,
+            "Tire": "frictions/sport.tire",
+            "Width": 0.15
+          }
+        ],
+        "Children": [
+          {
+            "__guid": "fe85cee7-5305-491f-b53d-0e0545269b2e",
+            "__version": 2,
+            "Flags": 0,
+            "Name": "Wheel Model",
+            "Position": "0,0,0",
+            "Rotation": "0,0,0,1",
+            "Scale": "1,1,1",
+            "Tags": "",
+            "Enabled": true,
+            "NetworkMode": 2,
+            "NetworkFlags": 0,
+            "NetworkOrphaned": 0,
+            "NetworkTransmit": true,
+            "OwnerTransfer": 1,
+            "Components": [
+              {
+                "__type": "Sandbox.ModelRenderer",
+                "__guid": "9adc973b-2bb4-4da0-8616-f08efe2d0237",
+                "__enabled": true,
+                "Flags": 0,
+                "BodyGroups": 18446744073709551615,
+                "CreateAttachments": false,
+                "LodOverride": null,
+                "MaterialGroup": null,
+                "MaterialOverride": null,
+                "Materials": null,
+                "Model": "models/cars/gtr_r34/wheel.vmdl",
+                "OnComponentDestroy": null,
+                "OnComponentDisabled": null,
+                "OnComponentEnabled": null,
+                "OnComponentFixedUpdate": null,
+                "OnComponentStart": null,
+                "OnComponentUpdate": null,
+                "RenderOptions": {
+                  "GameLayer": true,
+                  "OverlayLayer": false,
+                  "BloomLayer": false,
+                  "AfterUILayer": false
+                },
+                "RenderType": "On",
+                "Tint": "1,1,1,1"
+              }
+            ],
+            "Children": []
+          }
+        ]
+      },
+      {
+        "__guid": "fa9e491e-848b-4263-aa40-58740077b8dd",
+        "__version": 2,
+        "Flags": 0,
+        "Name": "Wheel RL",
+        "Position": "-57.59823,29.8,2.310666",
+        "Rotation": "0,0,0,1",
+        "Scale": "1,1,1",
+        "Tags": "",
+        "Enabled": true,
+        "NetworkMode": 2,
+        "NetworkFlags": 0,
+        "NetworkOrphaned": 0,
+        "NetworkTransmit": true,
+        "OwnerTransfer": 1,
+        "Components": [
+          {
+            "__type": "VeloX.VeloXWheel",
+            "__guid": "59bac076-8e12-43f6-b43d-0bde9b9508d7",
+            "__enabled": true,
+            "Flags": 0,
+            "CompressionStiffness": 4400,
+            "GripMult": 1,
+            "GripOffset": 1,
+            "Inertia": 1.5,
+            "IsFront": false,
+            "LoadRating": 4400,
+            "Mass": 5,
+            "OnComponentDestroy": null,
+            "OnComponentDisabled": null,
+            "OnComponentEnabled": null,
+            "OnComponentFixedUpdate": null,
+            "OnComponentStart": null,
+            "OnComponentUpdate": null,
+            "Radius": 0.3,
+            "ReboundStiffness": 4200,
+            "RestLength": 0.17,
+            "RollingResistanceTorque": 30,
+            "SpringStiffness": 35000,
+            "SteerMultiplier": 0,
+            "SurfaceGrip": 1,
+            "SurfaceResistance": 0.05,
+            "Tire": "frictions/sport.tire",
+            "Width": 0.15
+          }
+        ],
+        "Children": [
+          {
+            "__guid": "4f3a9ccc-8e1f-4ae9-8898-8c1e69036432",
+            "__version": 2,
+            "Flags": 0,
+            "Name": "Wheel Model",
+            "Position": "0,0,0",
+            "Rotation": "0,0,1,-0.00000004371139",
+            "Scale": "1,1,1",
+            "Tags": "",
+            "Enabled": true,
+            "NetworkMode": 2,
+            "NetworkFlags": 0,
+            "NetworkOrphaned": 0,
+            "NetworkTransmit": true,
+            "OwnerTransfer": 1,
+            "Components": [
+              {
+                "__type": "Sandbox.ModelRenderer",
+                "__guid": "a486da3b-1029-41e2-b99d-04743424138d",
+                "__enabled": true,
+                "Flags": 0,
+                "BodyGroups": 18446744073709551615,
+                "CreateAttachments": false,
+                "LodOverride": null,
+                "MaterialGroup": null,
+                "MaterialOverride": null,
+                "Materials": null,
+                "Model": "models/cars/gtr_r34/wheel.vmdl",
+                "OnComponentDestroy": null,
+                "OnComponentDisabled": null,
+                "OnComponentEnabled": null,
+                "OnComponentFixedUpdate": null,
+                "OnComponentStart": null,
+                "OnComponentUpdate": null,
+                "RenderOptions": {
+                  "GameLayer": true,
+                  "OverlayLayer": false,
+                  "BloomLayer": false,
+                  "AfterUILayer": false
+                },
+                "RenderType": "On",
+                "Tint": "1,1,1,1"
+              }
+            ],
+            "Children": []
+          }
+        ]
+      },
+      {
+        "__guid": "382bee6b-e5c8-468f-8114-edefca94bb12",
+        "__version": 2,
+        "Flags": 0,
+        "Name": "Wheel RR",
+        "Position": "-57.59829,-29.8,2.310666",
+        "Rotation": "0,0,0,1",
+        "Scale": "1,1,1",
+        "Tags": "",
+        "Enabled": true,
+        "NetworkMode": 2,
+        "NetworkFlags": 0,
+        "NetworkOrphaned": 0,
+        "NetworkTransmit": true,
+        "OwnerTransfer": 1,
+        "Components": [
+          {
+            "__type": "VeloX.VeloXWheel",
+            "__guid": "ae250325-daeb-4659-8319-e77f5f0e3132",
+            "__enabled": true,
+            "Flags": 0,
+            "CompressionStiffness": 4400,
+            "GripMult": 1,
+            "GripOffset": 1,
+            "Inertia": 1.5,
+            "IsFront": false,
+            "LoadRating": 4400,
+            "Mass": 5,
+            "OnComponentDestroy": null,
+            "OnComponentDisabled": null,
+            "OnComponentEnabled": null,
+            "OnComponentFixedUpdate": null,
+            "OnComponentStart": null,
+            "OnComponentUpdate": null,
+            "Radius": 0.3,
+            "ReboundStiffness": 4200,
+            "RestLength": 0.17,
+            "RollingResistanceTorque": 30,
+            "SpringStiffness": 35000,
+            "SteerMultiplier": 0,
+            "SurfaceGrip": 1,
+            "SurfaceResistance": 0.05,
+            "Tire": "frictions/sport.tire",
+            "Width": 0.15
+          }
+        ],
+        "Children": [
+          {
+            "__guid": "4f568b0a-afea-4b5a-ac2f-b23cc09c47b9",
+            "__version": 2,
+            "Flags": 0,
+            "Name": "Wheel Model",
+            "Position": "0,0,0",
+            "Rotation": "0,0,0,1",
+            "Scale": "1,1,1",
+            "Tags": "",
+            "Enabled": true,
+            "NetworkMode": 2,
+            "NetworkFlags": 0,
+            "NetworkOrphaned": 0,
+            "NetworkTransmit": true,
+            "OwnerTransfer": 1,
+            "Components": [
+              {
+                "__type": "Sandbox.ModelRenderer",
+                "__guid": "96e04e55-330b-48ab-82e4-dac2aa1af4f1",
+                "__enabled": true,
+                "Flags": 0,
+                "BodyGroups": 18446744073709551615,
+                "CreateAttachments": false,
+                "LodOverride": null,
+                "MaterialGroup": null,
+                "MaterialOverride": null,
+                "Materials": null,
+                "Model": "models/cars/gtr_r34/wheel.vmdl",
+                "OnComponentDestroy": null,
+                "OnComponentDisabled": null,
+                "OnComponentEnabled": null,
+                "OnComponentFixedUpdate": null,
+                "OnComponentStart": null,
+                "OnComponentUpdate": null,
+                "RenderOptions": {
+                  "GameLayer": true,
+                  "OverlayLayer": false,
+                  "BloomLayer": false,
+                  "AfterUILayer": false
+                },
+                "RenderType": "On",
+                "Tint": "1,1,1,1"
+              }
+            ],
+            "Children": []
+          }
+        ]
+      },
+      {
+        "__guid": "c4b8acaf-5cb7-442e-81e3-dccb13660530",
+        "__version": 2,
+        "Flags": 0,
+        "Name": "Seats",
+        "Position": "0,0,0",
+        "Rotation": "0,0,0,1",
+        "Scale": "1,1,1",
+        "Tags": "",
+        "Enabled": true,
+        "NetworkMode": 2,
+        "NetworkFlags": 0,
+        "NetworkOrphaned": 0,
+        "NetworkTransmit": true,
+        "OwnerTransfer": 1,
+        "Components": [],
+        "Children": [
+          {
+            "__guid": "4387d96b-af81-48e3-87c8-7f751c7b52fd",
+            "__version": 2,
+            "Flags": 0,
+            "Name": "Driver Seat",
+            "Position": "-0.7944436,15.25831,-15.5459",
+            "Rotation": "0.0000006891787,-0.1020748,0.0000001341105,0.9947767",
+            "Scale": "1,1,1",
+            "Tags": "",
+            "Enabled": true,
+            "NetworkMode": 2,
+            "NetworkFlags": 0,
+            "NetworkOrphaned": 0,
+            "NetworkTransmit": true,
+            "OwnerTransfer": 1,
+            "Components": [
+              {
+                "__type": "Seat",
+                "__guid": "5da60224-b782-4b6d-87a1-5910fe0ba1ec",
+                "__enabled": true,
+                "Flags": 0,
+                "ExitPoints": [],
+                "EyePosition": {
+                  "_type": "gameobject",
+                  "go": "de01186e-09b9-4c21-8d13-f4944f512bf4"
+                },
+                "IsDriver": true,
+                "LeftFoot": {
+                  "_type": "gameobject",
+                  "go": "a563f4cd-e668-4132-a33f-0d161be0b7a0"
+                },
+                "LeftHand": {
+                  "_type": "gameobject",
+                  "go": "b1b08f29-e279-45d0-839b-fbe8fb98f2bf"
+                },
+                "OnComponentDestroy": null,
+                "OnComponentDisabled": null,
+                "OnComponentEnabled": null,
+                "OnComponentFixedUpdate": null,
+                "OnComponentStart": null,
+                "OnComponentUpdate": null,
+                "PitchRange": "-90,70",
+                "RightFoot": {
+                  "_type": "gameobject",
+                  "go": "e3ea8ba6-e6ae-47a4-83bd-55ee5c5e12a0"
+                },
+                "RightHand": {
+                  "_type": "gameobject",
+                  "go": "f0b1e04e-009a-4e1e-8dc1-47f8a6b353c1"
+                },
+                "SeatPosition": null,
+                "SitHeight": 0,
+                "SitPose": "Chair",
+                "TooltipDescription": "",
+                "TooltipIcon": "airline_seat_recline_normal",
+                "TooltipTitle": "Sit",
+                "YawRange": "-120,120"
+              }
+            ],
+            "Children": [
+              {
+                "__guid": "e3ea8ba6-e6ae-47a4-83bd-55ee5c5e12a0",
+                "__version": 2,
+                "Flags": 0,
+                "Name": "Right Foot",
+                "Position": "17.7137,-5.577202,12.9268",
+                "Rotation": "0.7965356,-0.1136001,0.08905553,0.587108",
+                "Scale": "1,1,1",
+                "Tags": "",
+                "Enabled": true,
+                "NetworkMode": 2,
+                "NetworkFlags": 0,
+                "NetworkOrphaned": 0,
+                "NetworkTransmit": true,
+                "OwnerTransfer": 1,
+                "Components": [],
+                "Children": []
+              },
+              {
+                "__guid": "a563f4cd-e668-4132-a33f-0d161be0b7a0",
+                "__version": 2,
+                "Flags": 0,
+                "Name": "Left Foot",
+                "Position": "17.99545,5.4392,13.66273",
+                "Rotation": "0.7769421,0.02264089,0.1030111,0.6206752",
+                "Scale": "1,1,1",
+                "Tags": "",
+                "Enabled": true,
+                "NetworkMode": 2,
+                "NetworkFlags": 0,
+                "NetworkOrphaned": 0,
+                "NetworkTransmit": true,
+                "OwnerTransfer": 1,
+                "Components": [],
+                "Children": []
+              },
+              {
+                "__guid": "de01186e-09b9-4c21-8d13-f4944f512bf4",
+                "__version": 2,
+                "Flags": 0,
+                "Name": "Eye Position",
+                "Position": "-9.288,0,45.3",
+                "Rotation": "0,0,0,1",
+                "Scale": "1,1,1",
+                "Tags": "",
+                "Enabled": true,
+                "NetworkMode": 2,
+                "NetworkFlags": 0,
+                "NetworkOrphaned": 0,
+                "NetworkTransmit": true,
+                "OwnerTransfer": 1,
+                "Components": [],
+                "Children": []
+              }
+            ]
+          },
+          {
+            "__guid": "35cf3d71-abc9-4f49-998c-6e1ea0d696a7",
+            "__version": 2,
+            "Flags": 0,
+            "Name": "Passenger Seat",
+            "Position": "-30.70782,15.25831,-15.5459",
+            "Rotation": "0.0000006891787,-0.1020748,0.0000001341105,0.9947767",
+            "Scale": "1,1,1",
+            "Tags": "",
+            "Enabled": true,
+            "NetworkMode": 2,
+            "NetworkFlags": 0,
+            "NetworkOrphaned": 0,
+            "NetworkTransmit": true,
+            "OwnerTransfer": 1,
+            "Components": [
+              {
+                "__type": "Seat",
+                "__guid": "154b3473-1e05-4e9d-8d5a-08d6dc2f442f",
+                "__enabled": true,
+                "Flags": 0,
+                "ExitPoints": [],
+                "EyePosition": {
+                  "_type": "gameobject",
+                  "go": "3f594904-37d6-4a65-9004-6b60d148e87b"
+                },
+                "IsDriver": false,
+                "LeftFoot": {
+                  "_type": "gameobject",
+                  "go": "6cde0a92-35b2-43bf-8b25-07e2336bcdfc"
+                },
+                "LeftHand": null,
+                "OnComponentDestroy": null,
+                "OnComponentDisabled": null,
+                "OnComponentEnabled": null,
+                "OnComponentFixedUpdate": null,
+                "OnComponentStart": null,
+                "OnComponentUpdate": null,
+                "PitchRange": "-90,70",
+                "RightFoot": {
+                  "_type": "gameobject",
+                  "go": "e14d5ba0-11e7-482c-9816-d948e99b8432"
+                },
+                "RightHand": null,
+                "SeatPosition": null,
+                "SitHeight": 0,
+                "SitPose": "Chair",
+                "TooltipDescription": "",
+                "TooltipIcon": "airline_seat_recline_normal",
+                "TooltipTitle": "Sit",
+                "YawRange": "-120,120"
+              }
+            ],
+            "Children": [
+              {
+                "__guid": "e14d5ba0-11e7-482c-9816-d948e99b8432",
+                "__version": 2,
+                "Flags": 0,
+                "Name": "Right Foot",
+                "Position": "17.7137,-5.577202,12.9268",
+                "Rotation": "0.7965356,-0.1136001,0.08905553,0.587108",
+                "Scale": "1,1,1",
+                "Tags": "",
+                "Enabled": true,
+                "NetworkMode": 2,
+                "NetworkFlags": 0,
+                "NetworkOrphaned": 0,
+                "NetworkTransmit": true,
+                "OwnerTransfer": 1,
+                "Components": [],
+                "Children": []
+              },
+              {
+                "__guid": "6cde0a92-35b2-43bf-8b25-07e2336bcdfc",
+                "__version": 2,
+                "Flags": 0,
+                "Name": "Left Foot",
+                "Position": "17.99545,5.4392,13.66273",
+                "Rotation": "0.7769421,0.02264089,0.1030111,0.6206752",
+                "Scale": "1,1,1",
+                "Tags": "",
+                "Enabled": true,
+                "NetworkMode": 2,
+                "NetworkFlags": 0,
+                "NetworkOrphaned": 0,
+                "NetworkTransmit": true,
+                "OwnerTransfer": 1,
+                "Components": [],
+                "Children": []
+              },
+              {
+                "__guid": "3f594904-37d6-4a65-9004-6b60d148e87b",
+                "__version": 2,
+                "Flags": 0,
+                "Name": "Eye Position",
+                "Position": "-9.288,0,45.3",
+                "Rotation": "0,0,0,1",
+                "Scale": "1,1,1",
+                "Tags": "",
+                "Enabled": true,
+                "NetworkMode": 2,
+                "NetworkFlags": 0,
+                "NetworkOrphaned": 0,
+                "NetworkTransmit": true,
+                "OwnerTransfer": 1,
+                "Components": [],
+                "Children": []
+              }
+            ]
+          },
+          {
+            "__guid": "d6077039-8256-47f0-ab18-3d757b74996c",
+            "__version": 2,
+            "Flags": 0,
+            "Name": "Passenger Seat",
+            "Position": "-30.70782,-15.25831,-15.5459",
+            "Rotation": "0.0000006891787,-0.1020748,0.0000001341105,0.9947767",
+            "Scale": "1,1,1",
+            "Tags": "",
+            "Enabled": true,
+            "NetworkMode": 2,
+            "NetworkFlags": 0,
+            "NetworkOrphaned": 0,
+            "NetworkTransmit": true,
+            "OwnerTransfer": 1,
+            "Components": [
+              {
+                "__type": "Seat",
+                "__guid": "9987c9bf-bcda-4c35-b917-fc40019898fc",
+                "__enabled": true,
+                "Flags": 0,
+                "ExitPoints": [],
+                "EyePosition": {
+                  "_type": "gameobject",
+                  "go": "a228d422-e7f4-4b93-9f5c-e3cf495fbb53"
+                },
+                "IsDriver": false,
+                "LeftFoot": {
+                  "_type": "gameobject",
+                  "go": "f4bac043-a186-4702-baf0-8dfdd6caca18"
+                },
+                "LeftHand": null,
+                "OnComponentDestroy": null,
+                "OnComponentDisabled": null,
+                "OnComponentEnabled": null,
+                "OnComponentFixedUpdate": null,
+                "OnComponentStart": null,
+                "OnComponentUpdate": null,
+                "PitchRange": "-90,70",
+                "RightFoot": {
+                  "_type": "gameobject",
+                  "go": "2094496b-ab6b-46c3-9010-e043df90276b"
+                },
+                "RightHand": null,
+                "SeatPosition": null,
+                "SitHeight": 0,
+                "SitPose": "Chair",
+                "TooltipDescription": "",
+                "TooltipIcon": "airline_seat_recline_normal",
+                "TooltipTitle": "Sit",
+                "YawRange": "-120,120"
+              }
+            ],
+            "Children": [
+              {
+                "__guid": "2094496b-ab6b-46c3-9010-e043df90276b",
+                "__version": 2,
+                "Flags": 0,
+                "Name": "Right Foot",
+                "Position": "17.7137,-5.577202,12.9268",
+                "Rotation": "0.7965356,-0.1136001,0.08905553,0.587108",
+                "Scale": "1,1,1",
+                "Tags": "",
+                "Enabled": true,
+                "NetworkMode": 2,
+                "NetworkFlags": 0,
+                "NetworkOrphaned": 0,
+                "NetworkTransmit": true,
+                "OwnerTransfer": 1,
+                "Components": [],
+                "Children": []
+              },
+              {
+                "__guid": "f4bac043-a186-4702-baf0-8dfdd6caca18",
+                "__version": 2,
+                "Flags": 0,
+                "Name": "Left Foot",
+                "Position": "17.99545,5.4392,13.66273",
+                "Rotation": "0.7769421,0.02264089,0.1030111,0.6206752",
+                "Scale": "1,1,1",
+                "Tags": "",
+                "Enabled": true,
+                "NetworkMode": 2,
+                "NetworkFlags": 0,
+                "NetworkOrphaned": 0,
+                "NetworkTransmit": true,
+                "OwnerTransfer": 1,
+                "Components": [],
+                "Children": []
+              },
+              {
+                "__guid": "a228d422-e7f4-4b93-9f5c-e3cf495fbb53",
+                "__version": 2,
+                "Flags": 0,
+                "Name": "Eye Position",
+                "Position": "-9.288,0,45.3",
+                "Rotation": "0,0,0,1",
+                "Scale": "1,1,1",
+                "Tags": "",
+                "Enabled": true,
+                "NetworkMode": 2,
+                "NetworkFlags": 0,
+                "NetworkOrphaned": 0,
+                "NetworkTransmit": true,
+                "OwnerTransfer": 1,
+                "Components": [],
+                "Children": []
+              }
+            ]
+          },
+          {
+            "__guid": "0a54218d-0d66-412e-b34d-5a327172293a",
+            "__version": 2,
+            "Flags": 0,
+            "Name": "Passenger Seat",
+            "Position": "-0.7944436,-15.25831,-15.5459",
+            "Rotation": "0.0000006891787,-0.1020748,0.0000001341105,0.9947767",
+            "Scale": "1,1,1",
+            "Tags": "",
+            "Enabled": true,
+            "NetworkMode": 2,
+            "NetworkFlags": 0,
+            "NetworkOrphaned": 0,
+            "NetworkTransmit": true,
+            "OwnerTransfer": 1,
+            "Components": [
+              {
+                "__type": "Seat",
+                "__guid": "94a4606c-13a5-4a55-b1f3-5883320d71b9",
+                "__enabled": true,
+                "Flags": 0,
+                "ExitPoints": [],
+                "EyePosition": {
+                  "_type": "gameobject",
+                  "go": "6c60c459-cfa0-4e57-8335-7a96283ea1ae"
+                },
+                "IsDriver": false,
+                "LeftFoot": {
+                  "_type": "gameobject",
+                  "go": "3aa2a3bf-4928-4f27-b152-e8abda093f60"
+                },
+                "LeftHand": null,
+                "OnComponentDestroy": null,
+                "OnComponentDisabled": null,
+                "OnComponentEnabled": null,
+                "OnComponentFixedUpdate": null,
+                "OnComponentStart": null,
+                "OnComponentUpdate": null,
+                "PitchRange": "-90,70",
+                "RightFoot": {
+                  "_type": "gameobject",
+                  "go": "d3bf6071-df69-4e9e-9133-014b136839bd"
+                },
+                "RightHand": null,
+                "SeatPosition": null,
+                "SitHeight": 0,
+                "SitPose": "Chair",
+                "TooltipDescription": "",
+                "TooltipIcon": "airline_seat_recline_normal",
+                "TooltipTitle": "Sit",
+                "YawRange": "-120,120"
+              }
+            ],
+            "Children": [
+              {
+                "__guid": "d3bf6071-df69-4e9e-9133-014b136839bd",
+                "__version": 2,
+                "Flags": 0,
+                "Name": "Right Foot",
+                "Position": "17.7137,-5.577202,12.9268",
+                "Rotation": "0.7965356,-0.1136001,0.08905553,0.587108",
+                "Scale": "1,1,1",
+                "Tags": "",
+                "Enabled": true,
+                "NetworkMode": 2,
+                "NetworkFlags": 0,
+                "NetworkOrphaned": 0,
+                "NetworkTransmit": true,
+                "OwnerTransfer": 1,
+                "Components": [],
+                "Children": []
+              },
+              {
+                "__guid": "3aa2a3bf-4928-4f27-b152-e8abda093f60",
+                "__version": 2,
+                "Flags": 0,
+                "Name": "Left Foot",
+                "Position": "17.99545,5.4392,13.66273",
+                "Rotation": "0.7769421,0.02264089,0.1030111,0.6206752",
+                "Scale": "1,1,1",
+                "Tags": "",
+                "Enabled": true,
+                "NetworkMode": 2,
+                "NetworkFlags": 0,
+                "NetworkOrphaned": 0,
+                "NetworkTransmit": true,
+                "OwnerTransfer": 1,
+                "Components": [],
+                "Children": []
+              },
+              {
+                "__guid": "6c60c459-cfa0-4e57-8335-7a96283ea1ae",
+                "__version": 2,
+                "Flags": 0,
+                "Name": "Eye Position",
+                "Position": "-9.288,0,45.3",
+                "Rotation": "0,0,0,1",
+                "Scale": "1,1,1",
+                "Tags": "",
+                "Enabled": true,
+                "NetworkMode": 2,
+                "NetworkFlags": 0,
+                "NetworkOrphaned": 0,
+                "NetworkTransmit": true,
+                "OwnerTransfer": 1,
+                "Components": [],
+                "Children": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "__guid": "98bd3efe-d956-46c9-b533-fe5e0ba79588",
+        "__version": 2,
+        "Flags": 0,
+        "Name": "Plates",
+        "Position": "0,0,125.2376",
+        "Rotation": "0,0,0,1",
+        "Scale": "1,1,1",
+        "Tags": "",
+        "Enabled": true,
+        "NetworkMode": 2,
+        "NetworkFlags": 0,
+        "NetworkOrphaned": 0,
+        "NetworkTransmit": true,
+        "OwnerTransfer": 1,
+        "Components": [],
+        "Children": [
+          {
+            "__guid": "c5baefaf-ce36-4f9e-9cff-1125a573facd",
+            "__version": 2,
+            "__Prefab": "prefabs/plate.prefab",
+            "__PrefabInstancePatch": {
+              "AddedObjects": [],
+              "RemovedObjects": [],
+              "PropertyOverrides": [
+                {
+                  "Target": {
+                    "Type": "GameObject",
+                    "IdValue": "2c905d27-5f17-436c-a539-c17f8b3e0514"
+                  },
+                  "Property": "Position",
+                  "Value": "-93.55405,0,-120.127"
+                },
+                {
+                  "Target": {
+                    "Type": "GameObject",
+                    "IdValue": "2c905d27-5f17-436c-a539-c17f8b3e0514"
+                  },
+                  "Property": "Rotation",
+                  "Value": "0.0606206,0.00000000264981,0.998161,-0.000000043631"
+                }
+              ],
+              "MovedObjects": []
+            },
+            "__PrefabIdToInstanceId": {
+              "2c905d27-5f17-436c-a539-c17f8b3e0514": "c5baefaf-ce36-4f9e-9cff-1125a573facd",
+              "984073f4-3726-4f1e-8f97-34d0c3ae30fb": "a5cea72c-eef9-4aa2-ac98-42a896cf29b7",
+              "6125f8ff-f941-41c1-a6b0-2be2796e3009": "f9bddaea-dc57-49ce-b53b-769350d6085e",
+              "ce64e58b-8a30-4b49-a175-81c85aac667a": "3f9784d5-8d6e-498e-9b91-a1b38c8059f3",
+              "3e2b2301-80d3-4a8b-8829-fa1286160fa2": "b2615b16-78b9-4d62-8f67-656a6a53c994",
+              "0002ea25-4371-410c-b308-c11ea0b87a99": "49e38ead-2f0a-4e22-b0cc-626bc8aacf5d",
+              "e92d4f67-43ee-4c3f-be18-427961a38c14": "640176c2-b1e2-4681-8257-49bfcb25469e",
+              "e418e4cd-588e-48e1-a8c3-0c8983a9b635": "64219b4d-e56a-4412-bf10-8873731d6a76",
+              "1fb40e7f-8a26-4172-88b1-85f8b21eb411": "5abafe03-fffe-4e1b-9dcc-4cefa9e29fbb"
+            }
+          },
+          {
+            "__guid": "efab7804-2aa4-47cc-898c-ad19525c151b",
+            "__version": 2,
+            "__Prefab": "prefabs/plate.prefab",
+            "__PrefabInstancePatch": {
+              "AddedObjects": [],
+              "RemovedObjects": [],
+              "PropertyOverrides": [
+                {
+                  "Target": {
+                    "Type": "GameObject",
+                    "IdValue": "2c905d27-5f17-436c-a539-c17f8b3e0514"
+                  },
+                  "Property": "Name",
+                  "Value": "plate (1)"
+                },
+                {
+                  "Target": {
+                    "Type": "GameObject",
+                    "IdValue": "2c905d27-5f17-436c-a539-c17f8b3e0514"
+                  },
+                  "Property": "Position",
+                  "Value": "85.54197,-0.000001803041,-122.5554"
+                }
+              ],
+              "MovedObjects": []
+            },
+            "__PrefabIdToInstanceId": {
+              "2c905d27-5f17-436c-a539-c17f8b3e0514": "efab7804-2aa4-47cc-898c-ad19525c151b",
+              "984073f4-3726-4f1e-8f97-34d0c3ae30fb": "b4dd592b-63c5-45c5-99de-6c9c24cee070",
+              "6125f8ff-f941-41c1-a6b0-2be2796e3009": "196c190d-abfd-46e1-a851-b6d090342019",
+              "ce64e58b-8a30-4b49-a175-81c85aac667a": "867e7ea9-14fd-48a2-a0d2-95103a2ae6fd",
+              "3e2b2301-80d3-4a8b-8829-fa1286160fa2": "31b68753-3ef3-4a84-8466-43e25afeee75",
+              "0002ea25-4371-410c-b308-c11ea0b87a99": "18c774a2-85ca-441a-ab78-58365e7837d3",
+              "e92d4f67-43ee-4c3f-be18-427961a38c14": "ddce15ed-cc08-4b17-9ead-2b0f5ce23cfe",
+              "e418e4cd-588e-48e1-a8c3-0c8983a9b635": "2062c6ca-b8ff-4b65-a3be-c58afe4f457b",
+              "1fb40e7f-8a26-4172-88b1-85f8b21eb411": "380dae14-80c5-41d6-a46b-cf8eee0ebfe3"
+            }
+          }
+        ]
+      },
+      {
+        "__guid": "2086836f-3fb4-4ab7-a3f6-295286f1d764",
+        "__version": 2,
+        "Flags": 0,
+        "Name": "Powertrain",
+        "Position": "0,0,0",
+        "Rotation": "0,0,0,1",
+        "Scale": "1,1,1",
+        "Tags": "",
+        "Enabled": true,
+        "NetworkMode": 2,
+        "NetworkFlags": 0,
+        "NetworkOrphaned": 0,
+        "NetworkTransmit": true,
+        "OwnerTransfer": 1,
+        "Components": [],
+        "Children": [
+          {
+            "__guid": "5b7fa56b-cc9b-46a6-8c8a-a5a36a1856e8",
+            "__version": 2,
+            "Flags": 0,
+            "Name": "Engine",
+            "Position": "0,0,0",
+            "Rotation": "0,0,0,1",
+            "Scale": "1,1,1",
+            "Tags": "",
+            "Enabled": true,
+            "NetworkMode": 2,
+            "NetworkFlags": 0,
+            "NetworkOrphaned": 0,
+            "NetworkTransmit": true,
+            "OwnerTransfer": 1,
+            "Components": [
+              {
+                "__type": "VeloX.Engine",
+                "__guid": "78055b50-6bf7-421a-a06e-5b8075cac570",
+                "__enabled": true,
+                "Flags": 0,
+                "AutoStartOnThrottle": true,
+                "Clipboard": null,
+                "Controller": {
+                  "_type": "component",
+                  "component_id": "6a21f54b-d2e7-41a2-8052-0835a02a9890",
+                  "go": "27dae6bf-3866-4cb3-8d85-1b2b49f7825e",
+                  "component_type": "VeloXCar"
+                },
+                "EngineLossPercent": 0.8,
+                "EstimatedPeakPower": 0,
+                "EstimatedPeakPowerRPM": 0,
+                "EstimatedPeakTorque": 0,
+                "EstimatedPeakTorqueRPM": 0,
+                "FlyingStartEnabled": false,
+                "IdleRPM": 800,
+                "Ignition": false,
+                "Inertia": 0.22,
+                "Input": null,
+                "IsActive": false,
+                "IsRunning": false,
+                "MaxPower": 280,
+                "Name": null,
+                "OnComponentDestroy": null,
+                "OnComponentDisabled": null,
+                "OnComponentEnabled": null,
+                "OnComponentFixedUpdate": null,
+                "OnComponentStart": null,
+                "OnComponentUpdate": null,
+                "Output": {
+                  "_type": "component",
+                  "component_id": "ba454510-5485-41b4-8900-620b69d1130b",
+                  "go": "de63ea68-3311-40de-94f3-f8eddb96951b",
+                  "component_type": "Clutch"
+                },
+                "PowerCurve": [
+                  {
+                    "x": 0,
+                    "y": 0.4,
+                    "in": 0,
+                    "out": 0,
+                    "mode": "Mirrored"
+                  },
+                  {
+                    "x": 0.16,
+                    "y": 0.65,
+                    "in": 0,
+                    "out": 0,
+                    "mode": "Mirrored"
+                  },
+                  {
+                    "x": 0.32,
+                    "y": 0.85,
+                    "in": 0,
+                    "out": 0,
+                    "mode": "Mirrored"
+                  },
+                  {
+                    "x": 0.64,
+                    "y": 1,
+                    "in": 0,
+                    "out": 0,
+                    "mode": "Mirrored"
+                  },
+                  {
+                    "x": 0.8,
+                    "y": 0.9,
+                    "in": 0,
+                    "out": 0,
+                    "mode": "Mirrored"
+                  },
+                  {
+                    "x": 0.9,
+                    "y": 0.6,
+                    "in": 0,
+                    "out": 0,
+                    "mode": "Mirrored"
+                  },
+                  {
+                    "x": 1,
+                    "y": 0.2,
+                    "in": 0,
+                    "out": 0,
+                    "mode": "Mirrored"
+                  }
+                ],
+                "RevLimiterCutoffDuration": 0.12,
+                "RevLimiterRPM": 7200,
+                "RevLimiterRPMBoost": 7200,
+                "RPMPercent": 0,
+                "StartDuration": 0.5,
+                "StarterActive": false,
+                "Stream": "engine_presets/i6_r33/i6_r33.engstr",
+                "ThrottlePosition": 0,
+                "Type": "ICE"
+              }
+            ],
+            "Children": [
+              {
+                "__guid": "de63ea68-3311-40de-94f3-f8eddb96951b",
+                "__version": 2,
+                "Flags": 0,
+                "Name": "Clutch",
+                "Position": "0,0,0",
+                "Rotation": "0,0,0,1",
+                "Scale": "1,1,1",
+                "Tags": "",
+                "Enabled": true,
+                "NetworkMode": 2,
+                "NetworkFlags": 0,
+                "NetworkOrphaned": 0,
+                "NetworkTransmit": true,
+                "OwnerTransfer": 1,
+                "Components": [
+                  {
+                    "__type": "VeloX.Clutch",
+                    "__guid": "ba454510-5485-41b4-8900-620b69d1130b",
+                    "__enabled": true,
+                    "Flags": 0,
+                    "ClutchInput": 0,
+                    "Controller": {
+                      "_type": "component",
+                      "component_id": "6a21f54b-d2e7-41a2-8052-0835a02a9890",
+                      "go": "27dae6bf-3866-4cb3-8d85-1b2b49f7825e",
+                      "component_type": "VeloXCar"
+                    },
+                    "CreepSpeedLimit": 1,
+                    "CreepTorque": 0,
+                    "Engagement": 0,
+                    "EngagementCurve": [
+                      {
+                        "x": 0,
+                        "y": 0,
+                        "in": 0,
+                        "out": 0,
+                        "mode": "Mirrored"
+                      },
+                      {
+                        "x": 1,
+                        "y": 1,
+                        "in": 0,
+                        "out": 0,
+                        "mode": "Mirrored"
+                      }
+                    ],
+                    "EngagementRange": 400,
+                    "EngagementRPM": 1200,
+                    "Inertia": 0.02,
+                    "Input": {
+                      "_type": "component",
+                      "component_id": "78055b50-6bf7-421a-a06e-5b8075cac570",
+                      "go": "5b7fa56b-cc9b-46a6-8c8a-a5a36a1856e8",
+                      "component_type": "Engine"
+                    },
+                    "Name": null,
+                    "OnComponentDestroy": null,
+                    "OnComponentDisabled": null,
+                    "OnComponentEnabled": null,
+                    "OnComponentFixedUpdate": null,
+                    "OnComponentStart": null,
+                    "OnComponentUpdate": null,
+                    "Output": {
+                      "_type": "component",
+                      "component_id": "9123f0f9-5c86-4033-9262-b01ea9b81232",
+                      "go": "c2a53ec8-6080-4c1a-8e3d-66b8033ead0c",
+                      "component_type": "Transmission"
+                    },
+                    "A?A?ontrolType": "Automatic"
+                  }
+                ],
+                "Children": [
+                  {
+                    "__guid": "c2a53ec8-6080-4c1a-8e3d-66b8033ead0c",
+                    "__version": 2,
+                    "Flags": 0,
+                    "Name": "Transmission",
+                    "Position": "0,0,0",
+                    "Rotation": "0,0,0,1",
+                    "Scale": "1,1,1",
+                    "Tags": "",
+                    "Enabled": true,
+                    "NetworkMode": 2,
+                    "NetworkFlags": 0,
+                    "NetworkOrphaned": 0,
+                    "NetworkTransmit": true,
+                    "OwnerTransfer": 1,
+                    "Components": [
+                      {
+                        "__type": "VeloX.Transmission",
+                        "__guid": "9123f0f9-5c86-4033-9262-b01ea9b81232",
+                        "__enabled": true,
+                        "Flags": 0,
+                        "AllowDownshiftGearSkipping": true,
+                        "AllowUpshiftGearSkipping": false,
+                        "ClutchInputShiftThreshold": 1,
+                        "Controller": {
+                          "_type": "component",
+                          "component_id": "6a21f54b-d2e7-41a2-8052-0835a02a9890",
+                          "go": "27dae6bf-3866-4cb3-8d85-1b2b49f7825e",
+                          "component_type": "VeloXCar"
+                        },
+                        "DNRShiftType": "Auto",
+                        "DnrSpeedThreshold": 0.4,
+                        "DownshiftRPM": 3000,
+                        "FinalGearRatio": 3.545,
+                        "GearingProfile": {
+                          "ForwardGears": [
+                            3.827,
+                            2.36,
+                            1.685,
+                            1.312,
+                            1,
+                            0.793
+                          ],
+                          "ReverseGears": [
+                            -3.416
+                          ]
+                        },
+                        "HoldToKeepInGear": false,
+                        "InclineEffectCoeff": 0,
+                        "Inertia": 0.01,
+                        "Input": {
+                          "_type": "component",
+                          "component_id": "ba454510-5485-41b4-8900-620b69d1130b",
+                          "go": "de63ea68-3311-40de-94f3-f8eddb96951b",
+                          "component_type": "Clutch"
+                        },
+                        "IsSequential": false,
+                        "Name": null,
+                        "OnComponentDestroy": null,
+                        "OnComponentDisabled": null,
+                        "OnComponentEnabled": null,
+                        "OnComponentFixedUpdate": null,
+                        "OnComponentStart": null,
+                        "OnComponentUpdate": null,
+                        "Output": {
+                          "_type": "component",
+                          "component_id": "e66123ff-e997-473d-9bc7-f3a378a659cf",
+                          "go": "9e888a6a-465c-458f-9063-12cc3d0921a8",
+                          "component_type": "Differential"
+                        },
+                        "PostShiftBan": 0.5,
+                        "ShiftDuration": 0.1,
+                        "TransmissionType": "Automatic",
+                        "UpshiftRPM": 5800,
+                        "VariableShiftIntensity": 0.3,
+                        "VariableShiftPoint": true
+                      }
+                    ],
+                    "Children": [
+                      {
+                        "__guid": "9e888a6a-465c-458f-9063-12cc3d0921a8",
+                        "__version": 2,
+                        "Flags": 0,
+                        "Name": "Differential",
+                        "Position": "0,0,0",
+                        "Rotation": "0,0,0,1",
+                        "Scale": "1,1,1",
+                        "Tags": "",
+                        "Enabled": true,
+                        "NetworkMode": 2,
+                        "NetworkFlags": 0,
+                        "NetworkOrphaned": 0,
+                        "NetworkTransmit": true,
+                        "OwnerTransfer": 1,
+                        "Components": [
+                          {
+                            "__type": "VeloX.Differential",
+                            "__guid": "e66123ff-e997-473d-9bc7-f3a378a659cf",
+                            "__enabled": true,
+                            "Flags": 0,
+                            "BiasAB": 0.5,
+                            "CoastRamp": 0.5,
+                            "Controller": {
+                              "_type": "component",
+                              "component_id": "6a21f54b-d2e7-41a2-8052-0835a02a9890",
+                              "go": "27dae6bf-3866-4cb3-8d85-1b2b49f7825e",
+                              "component_type": "VeloXCar"
+                            },
+                            "Inertia": 0.1,
+                            "Input": {
+                              "_type": "component",
+                              "component_id": "9123f0f9-5c86-4033-9262-b01ea9b81232",
+                              "go": "c2a53ec8-6080-4c1a-8e3d-66b8033ead0c",
+                              "component_type": "Transmission"
+                            },
+                            "Name": null,
+                            "OnComponentDestroy": null,
+                            "OnComponentDisabled": null,
+                            "OnComponentEnabled": null,
+                            "OnComponentFixedUpdate": null,
+                            "OnComponentStart": null,
+                            "OnComponentUpdate": null,
+                            "Output": {
+                              "_type": "component",
+                              "component_id": "d7c05f62-33e9-4c8d-89f8-2aeaed44f150",
+                              "go": "91227899-ad36-4466-8619-73ee67885407",
+                              "component_type": "Differential"
+                            },
+                            "OutputB": {
+                              "_type": "component",
+                              "component_id": "3e94f5c0-2688-4d4d-86d5-86b44c71bbdb",
+                              "go": "24e2311a-c9ab-46ab-9b7e-82552e8ef55e",
+                              "component_type": "Differential"
+                            },
+                            "PowerRamp": 1,
+                            "SlipTorque": 400,
+                            "Stiffness": 0.5,
+                            "Type": "Open"
+                          }
+                        ],
+                        "Children": [
+                          {
+                            "__guid": "91227899-ad36-4466-8619-73ee67885407",
+                            "__version": 2,
+                            "Flags": 0,
+                            "Name": "Differential",
+                            "Position": "0,0,0",
+                            "Rotation": "0,0,0,1",
+                            "Scale": "1,1,1",
+                            "Tags": "",
+                            "Enabled": true,
+                            "NetworkMode": 2,
+                            "NetworkFlags": 0,
+                            "NetworkOrphaned": 0,
+                            "NetworkTransmit": true,
+                            "OwnerTransfer": 1,
+                            "Components": [
+                              {
+                                "__type": "VeloX.Differential",
+                                "__guid": "d7c05f62-33e9-4c8d-89f8-2aeaed44f150",
+                                "__enabled": true,
+                                "Flags": 0,
+                                "BiasAB": 0.5,
+                                "CoastRamp": 0.5,
+                                "Controller": {
+                                  "_type": "component",
+                                  "component_id": "6a21f54b-d2e7-41a2-8052-0835a02a9890",
+                                  "go": "27dae6bf-3866-4cb3-8d85-1b2b49f7825e",
+                                  "component_type": "VeloXCar"
+                                },
+                                "Inertia": 0.1,
+                                "Input": {
+                                  "_type": "component",
+                                  "component_id": "e66123ff-e997-473d-9bc7-f3a378a659cf",
+                                  "go": "9e888a6a-465c-458f-9063-12cc3d0921a8",
+                                  "component_type": "Differential"
+                                },
+                                "Name": null,
+                                "OnComponentDestroy": null,
+                                "OnComponentDisabled": null,
+                                "OnComponentEnabled": null,
+                                "OnComponentFixedUpdate": null,
+                                "OnComponentStart": null,
+                                "OnComponentUpdate": null,
+                                "Output": {
+                                  "_type": "component",
+                                  "component_id": "e666aa8a-c625-434d-b584-8ff7f9e5d8e5",
+                                  "go": "bfe1ab78-b306-4259-8378-b958402e9802",
+                                  "component_type": "WheelPowertrain"
+                                },
+                                "OutputB": {
+                                  "_type": "component",
+                                  "component_id": "6acbb746-94d1-4480-b221-bed989468441",
+                                  "go": "d83e2d43-b068-46b2-8a11-56b6583d9a22",
+                                  "component_type": "WheelPowertrain"
+                                },
+                                "PowerRamp": 1,
+                                "SlipTorque": 400,
+                                "Stiffness": 0.5,
+                                "Type": "Open"
+                              }
+                            ],
+                            "Children": [
+                              {
+                                "__guid": "bfe1ab78-b306-4259-8378-b958402e9802",
+                                "__version": 2,
+                                "Flags": 0,
+                                "Name": "Wheel Powertrain",
+                                "Position": "0,0,0",
+                                "Rotation": "0,0,0,1",
+                                "Scale": "1,1,1",
+                                "Tags": "",
+                                "Enabled": true,
+                                "NetworkMode": 2,
+                                "NetworkFlags": 0,
+                                "NetworkOrphaned": 0,
+                                "NetworkTransmit": true,
+                                "OwnerTransfer": 1,
+                                "Components": [
+                                  {
+                                    "__type": "VeloX.WheelPowertrain",
+                                    "__guid": "e666aa8a-c625-434d-b584-8ff7f9e5d8e5",
+                                    "__enabled": true,
+                                    "Flags": 0,
+                                    "Controller": {
+                                      "_type": "component",
+                                      "component_id": "6a21f54b-d2e7-41a2-8052-0835a02a9890",
+                                      "go": "27dae6bf-3866-4cb3-8d85-1b2b49f7825e",
+                                      "component_type": "VeloXCar"
+                                    },
+                                    "Inertia": 0.01,
+                                    "Input": {
+                                      "_type": "component",
+                                      "component_id": "d7c05f62-33e9-4c8d-89f8-2aeaed44f150",
+                                      "go": "91227899-ad36-4466-8619-73ee67885407",
+                                      "component_type": "Differential"
+                                    },
+                                    "Name": null,
+                                    "OnComponentDestroy": null,
+                                    "OnComponentDisabled": null,
+                                    "OnComponentEnabled": null,
+                                    "OnComponentFixedUpdate": null,
+                                    "OnComponentStart": null,
+                                    "OnComponentUpdate": null,
+                                    "Output": null,
+                                    "Wheel": {
+                                      "_type": "component",
+                                      "component_id": "d72fa0d4-6328-42cb-96a9-a052c5e15a11",
+                                      "go": "5f5ee1a0-793e-4c09-af9b-aedd5db77215",
+                                      "component_type": "VeloXWheel"
+                                    }
+                                  }
+                                ],
+                                "Children": []
+                              },
+                              {
+                                "__guid": "d83e2d43-b068-46b2-8a11-56b6583d9a22",
+                                "__version": 2,
+                                "Flags": 0,
+                                "Name": "Wheel Powertrain",
+                                "Position": "0,0,0",
+                                "Rotation": "0,0,0,1",
+                                "Scale": "1,1,1",
+                                "Tags": "",
+                                "Enabled": true,
+                                "NetworkMode": 2,
+                                "NetworkFlags": 0,
+                                "NetworkOrphaned": 0,
+                                "NetworkTransmit": true,
+                                "OwnerTransfer": 1,
+                                "Components": [
+                                  {
+                                    "__type": "VeloX.WheelPowertrain",
+                                    "__guid": "6acbb746-94d1-4480-b221-bed989468441",
+                                    "__enabled": true,
+                                    "Flags": 0,
+                                    "Controller": {
+                                      "_type": "component",
+                                      "component_id": "6a21f54b-d2e7-41a2-8052-0835a02a9890",
+                                      "go": "27dae6bf-3866-4cb3-8d85-1b2b49f7825e",
+                                      "component_type": "VeloXCar"
+                                    },
+                                    "Inertia": 0.01,
+                                    "Input": {
+                                      "_type": "component",
+                                      "component_id": "d7c05f62-33e9-4c8d-89f8-2aeaed44f150",
+                                      "go": "91227899-ad36-4466-8619-73ee67885407",
+                                      "component_type": "Differential"
+                                    },
+                                    "Name": null,
+                                    "OnComponentDestroy": null,
+                                    "OnComponentDisabled": null,
+                                    "OnComponentEnabled": null,
+                                    "OnComponentFixedUpdate": null,
+                                    "OnComponentStart": null,
+                                    "OnComponentUpdate": null,
+                                    "Output": null,
+                                    "Wheel": {
+                                      "_type": "component",
+                                      "component_id": "6b26a06f-120d-4030-b2a7-3ab6502d96b1",
+                                      "go": "062302ad-d1d1-41ff-9305-3db9707c6791",
+                                      "component_type": "VeloXWheel"
+                                    }
+                                  }
+                                ],
+                                "Children": []
+                              }
+                            ]
+                          },
+                          {
+                            "__guid": "24e2311a-c9ab-46ab-9b7e-82552e8ef55e",
+                            "__version": 2,
+                            "Flags": 0,
+                            "Name": "Differential",
+                            "Position": "0,0,0",
+                            "Rotation": "0,0,0,1",
+                            "Scale": "1,1,1",
+                            "Tags": "",
+                            "Enabled": true,
+                            "NetworkMode": 2,
+                            "NetworkFlags": 0,
+                            "NetworkOrphaned": 0,
+                            "NetworkTransmit": true,
+                            "OwnerTransfer": 1,
+                            "Components": [
+                              {
+                                "__type": "VeloX.Differential",
+                                "__guid": "3e94f5c0-2688-4d4d-86d5-86b44c71bbdb",
+                                "__enabled": true,
+                                "Flags": 0,
+                                "BiasAB": 0.5,
+                                "CoastRamp": 0.5,
+                                "Controller": {
+                                  "_type": "component",
+                                  "component_id": "6a21f54b-d2e7-41a2-8052-0835a02a9890",
+                                  "go": "27dae6bf-3866-4cb3-8d85-1b2b49f7825e",
+                                  "component_type": "VeloXCar"
+                                },
+                                "Inertia": 0.1,
+                                "Input": {
+                                  "_type": "component",
+                                  "component_id": "e66123ff-e997-473d-9bc7-f3a378a659cf",
+                                  "go": "9e888a6a-465c-458f-9063-12cc3d0921a8",
+                                  "component_type": "Differential"
+                                },
+                                "Name": null,
+                                "OnComponentDestroy": null,
+                                "OnComponentDisabled": null,
+                                "OnComponentEnabled": null,
+                                "OnComponentFixedUpdate": null,
+                                "OnComponentStart": null,
+                                "OnComponentUpdate": null,
+                                "Output": {
+                                  "_type": "component",
+                                  "component_id": "27fbdbed-8f79-4709-90a7-8033ca1a0c61",
+                                  "go": "8c9594ed-92b1-4445-bf53-03c42433e705",
+                                  "component_type": "WheelPowertrain"
+                                },
+                                "OutputB": {
+                                  "_type": "component",
+                                  "component_id": "17d29a0f-7dcf-4fd8-9134-a956bcb27ba2",
+                                  "go": "7babf9fc-195e-424e-a0f9-72cc1ee9a167",
+                                  "component_type": "WheelPowertrain"
+                                },
+                                "PowerRamp": 1,
+                                "SlipTorque": 400,
+                                "Stiffness": 0.5,
+                                "Type": "Open"
+                              }
+                            ],
+                            "Children": [
+                              {
+                                "__guid": "8c9594ed-92b1-4445-bf53-03c42433e705",
+                                "__version": 2,
+                                "Flags": 0,
+                                "Name": "Wheel Powertrain",
+                                "Position": "0,0,0",
+                                "Rotation": "0,0,0,1",
+                                "Scale": "1,1,1",
+                                "Tags": "",
+                                "Enabled": true,
+                                "NetworkMode": 2,
+                                "NetworkFlags": 0,
+                                "NetworkOrphaned": 0,
+                                "NetworkTransmit": true,
+                                "OwnerTransfer": 1,
+                                "Components": [
+                                  {
+                                    "__type": "VeloX.WheelPowertrain",
+                                    "__guid": "27fbdbed-8f79-4709-90a7-8033ca1a0c61",
+                                    "__enabled": true,
+                                    "Flags": 0,
+                                    "Controller": {
+                                      "_type": "component",
+                                      "component_id": "6a21f54b-d2e7-41a2-8052-0835a02a9890",
+                                      "go": "27dae6bf-3866-4cb3-8d85-1b2b49f7825e",
+                                      "component_type": "VeloXCar"
+                                    },
+                                    "Inertia": 0.01,
+                                    "Input": {
+                                      "_type": "component",
+                                      "component_id": "3e94f5c0-2688-4d4d-86d5-86b44c71bbdb",
+                                      "go": "24e2311a-c9ab-46ab-9b7e-82552e8ef55e",
+                                      "component_type": "Differential"
+                                    },
+                                    "Name": null,
+                                    "OnComponentDestroy": null,
+                                    "OnComponentDisabled": null,
+                                    "OnComponentEnabled": null,
+                                    "OnComponentFixedUpdate": null,
+                                    "OnComponentStart": null,
+                                    "OnComponentUpdate": null,
+                                    "Output": null,
+                                    "Wheel": {
+                                      "_type": "component",
+                                      "component_id": "59bac076-8e12-43f6-b43d-0bde9b9508d7",
+                                      "go": "fa9e491e-848b-4263-aa40-58740077b8dd",
+                                      "component_type": "VeloXWheel"
+                                    }
+                                  }
+                                ],
+                                "Children": []
+                              },
+                              {
+                                "__guid": "7babf9fc-195e-424e-a0f9-72cc1ee9a167",
+                                "__version": 2,
+                                "Flags": 0,
+                                "Name": "Wheel Powertrain",
+                                "Position": "0,0,0",
+                                "Rotation": "0,0,0,1",
+                                "Scale": "1,1,1",
+                                "Tags": "",
+                                "Enabled": true,
+                                "NetworkMode": 2,
+                                "NetworkFlags": 0,
+                                "NetworkOrphaned": 0,
+                                "NetworkTransmit": true,
+                                "OwnerTransfer": 1,
+                                "Components": [
+                                  {
+                                    "__type": "VeloX.WheelPowertrain",
+                                    "__guid": "17d29a0f-7dcf-4fd8-9134-a956bcb27ba2",
+                                    "__enabled": true,
+                                    "Flags": 0,
+                                    "Controller": {
+                                      "_type": "component",
+                                      "component_id": "6a21f54b-d2e7-41a2-8052-0835a02a9890",
+                                      "go": "27dae6bf-3866-4cb3-8d85-1b2b49f7825e",
+                                      "component_type": "VeloXCar"
+                                    },
+                                    "Inertia": 0.01,
+                                    "Input": {
+                                      "_type": "component",
+                                      "component_id": "3e94f5c0-2688-4d4d-86d5-86b44c71bbdb",
+                                      "go": "24e2311a-c9ab-46ab-9b7e-82552e8ef55e",
+                                      "component_type": "Differential"
+                                    },
+                                    "Name": null,
+                                    "OnComponentDestroy": null,
+                                    "OnComponentDisabled": null,
+                                    "OnComponentEnabled": null,
+                                    "OnComponentFixedUpdate": null,
+                                    "OnComponentStart": null,
+                                    "OnComponentUpdate": null,
+                                    "Output": null,
+                                    "Wheel": {
+                                      "_type": "component",
+                                      "component_id": "ae250325-daeb-4659-8319-e77f5f0e3132",
+                                      "go": "382bee6b-e5c8-468f-8114-edefca94bb12",
+                                      "component_type": "VeloXWheel"
+                                    }
+                                  }
+                                ],
+                                "Children": []
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "__guid": "91feb052-f8c9-4b13-b9b3-50c454befbda",
+        "__version": 2,
+        "Flags": 0,
+        "Name": "Lights",
+        "Position": "0,0,0",
+        "Rotation": "0,0,0,1",
+        "Scale": "1,1,1",
+        "Tags": "",
+        "Enabled": true,
+        "NetworkMode": 2,
+        "NetworkFlags": 0,
+        "NetworkOrphaned": 0,
+        "NetworkTransmit": true,
+        "OwnerTransfer": 1,
+        "Components": [],
+        "Children": [
+          {
+            "__guid": "48768f1f-a035-458a-8e17-6d8d43654696",
+            "__version": 2,
+            "Flags": 0,
+            "Name": "Headlights",
+            "Position": "0,0,0",
+            "Rotation": "0,0,0,1",
+            "Scale": "1,1,1",
+            "Tags": "",
+            "Enabled": true,
+            "NetworkMode": 2,
+            "NetworkFlags": 0,
+            "NetworkOrphaned": 0,
+            "NetworkTransmit": true,
+            "OwnerTransfer": 1,
+            "Components": [],
+            "Children": [
+              {
+                "__guid": "044cb552-c9b2-49e5-8003-dacef1898b50",
+                "__version": 2,
+                "Flags": 0,
+                "Name": "Light",
+                "Position": "83.70786,-22.99967,11.55031",
+                "Rotation": "0,0.1305262,0,0.9914449",
+                "Scale": "1,1,1",
+                "Tags": "light_spot,light",
+                "Enabled": true,
+                "NetworkMode": 2,
+                "NetworkFlags": 0,
+                "NetworkOrphaned": 0,
+                "NetworkTransmit": true,
+                "OwnerTransfer": 1,
+                "Components": [
+                  {
+                    "__type": "Sandbox.SpotLight",
+                    "__guid": "9d674138-effc-4984-bf6c-54d4b1210b76",
+                    "__enabled": false,
+                    "Flags": 0,
+                    "Attenuation": 1,
+                    "ConeInner": 15,
+                    "ConeOuter": 30,
+                    "Cookie": null,
+                    "FogMode": "Enabled",
+                    "FogStrength": 1,
+                    "LightColor": "4.57,4.9,5,1",
+                    "OnComponentDestroy": null,
+                    "OnComponentDisabled": null,
+                    "OnComponentEnabled": null,
+                    "OnComponentFixedUpdate": null,
+                    "OnComponentStart": null,
+                    "OnComponentUpdate": null,
+                    "Radius": 750,
+                    "Shadows": false
+                  }
+                ],
+                "Children": []
+              },
+              {
+                "__guid": "ad4e1f57-c035-4290-937b-44cd190c468f",
+                "__version": 2,
+                "Flags": 0,
+                "Name": "Light",
+                "Position": "83.70786,23,11.55031",
+                "Rotation": "0,0.1305262,0,0.9914449",
+                "Scale": "1,1,1",
+                "Tags": "light_spot,light",
+                "Enabled": true,
+                "NetworkMode": 2,
+                "NetworkFlags": 0,
+                "NetworkOrphaned": 0,
+                "NetworkTransmit": true,
+                "OwnerTransfer": 1,
+                "Components": [
+                  {
+                    "__type": "Sandbox.SpotLight",
+                    "__guid": "b177d80d-3151-4b7c-bca8-719f563b4bd0",
+                    "__enabled": false,
+                    "Flags": 0,
+                    "Attenuation": 1,
+                    "ConeInner": 15,
+                    "ConeOuter": 30,
+                    "Cookie": null,
+                    "FogMode": "Enabled",
+                    "FogStrength": 1,
+                    "LightColor": "4.57,4.9,5,1",
+                    "OnComponentDestroy": null,
+                    "OnComponentDisabled": null,
+                    "OnComponentEnabled": null,
+                    "OnComponentFixedUpdate": null,
+                    "OnComponentStart": null,
+                    "OnComponentUpdate": null,
+                    "Radius": 750,
+                    "Shadows": false
+                  }
+                ],
+                "Children": []
+              }
+            ]
+          },
+          {
+            "__guid": "a4a47400-6b0e-4544-b353-b41fde1eab78",
+            "__version": 2,
+            "Flags": 0,
+            "Name": "Brakelights",
+            "Position": "0,0,0",
+            "Rotation": "0,0,0,1",
+            "Scale": "1,1,1",
+            "Tags": "",
+            "Enabled": false,
+            "NetworkMode": 2,
+            "NetworkFlags": 0,
+            "NetworkOrphaned": 0,
+            "NetworkTransmit": true,
+            "OwnerTransfer": 1,
+            "Components": [],
+            "Children": [
+              {
+                "__guid": "08e92085-c023-430b-ab59-b4cf83cebdf9",
+                "__version": 2,
+                "Flags": 0,
+                "Name": "Light",
+                "Position": "-84.30979,27.18046,0.4942646",
+                "Rotation": "-0,0,1,-0.00000004371139",
+                "Scale": "1,1,1",
+                "Tags": "light_spot,light",
+                "Enabled": true,
+                "NetworkMode": 2,
+                "NetworkFlags": 0,
+                "NetworkOrphaned": 0,
+                "NetworkTransmit": true,
+                "OwnerTransfer": 1,
+                "Components": [
+                  {
+                    "__type": "Sandbox.SpotLight",
+                    "__guid": "27583e40-14a2-487d-b1a7-cb1a8e84e3bd",
+                    "__enabled": false,
+                    "Flags": 0,
+                    "Attenuation": 10,
+                    "ConeInner": 0,
+                    "ConeOuter": 90,
+                    "Cookie": null,
+                    "FogMode": "Enabled",
+                    "FogStrength": 1,
+                    "LightColor": "5,0,0,1",
+                    "OnComponentDestroy": null,
+                    "OnComponentDisabled": null,
+                    "OnComponentEnabled": null,
+                    "OnComponentFixedUpdate": null,
+                    "OnComponentStart": null,
+                    "OnComponentUpdate": null,
+                    "Radius": 250,
+                    "Shadows": false
+                  }
+                ],
+                "Children": []
+              },
+              {
+                "__guid": "bc06732c-17c4-4785-b153-b655ed521538",
+                "__version": 2,
+                "Flags": 0,
+                "Name": "Light",
+                "Position": "-84.30979,-28.12544,0.4942646",
+                "Rotation": "0,0,1,-0.00000004371139",
+                "Scale": "1,1,1",
+                "Tags": "light_spot,light",
+                "Enabled": true,
+                "NetworkMode": 2,
+                "NetworkFlags": 0,
+                "NetworkOrphaned": 0,
+                "NetworkTransmit": true,
+                "OwnerTransfer": 1,
+                "Components": [
+                  {
+                    "__type": "Sandbox.SpotLight",
+                    "__guid": "45d6a5b4-ea56-44e4-9458-562662064aa7",
+                    "__enabled": false,
+                    "Flags": 0,
+                    "Attenuation": 10,
+                    "ConeInner": 0,
+                    "ConeOuter": 90,
+                    "Cookie": null,
+                    "FogMode": "Enabled",
+                    "FogStrength": 1,
+                    "LightColor": "5,0,0,1",
+                    "OnComponentDestroy": null,
+                    "OnComponentDisabled": null,
+                    "OnComponentEnabled": null,
+                    "OnComponentFixedUpdate": null,
+                    "OnComponentStart": null,
+                    "OnComponentUpdate": null,
+                    "Radius": 250,
+                    "Shadows": false
+                  }
+                ],
+                "Children": []
+              }
+            ]
+          },
+          {
+            "__guid": "bcaac5f4-0cbd-426f-8f90-fae5ded0f97f",
+            "__version": 2,
+            "Flags": 0,
+            "Name": "Lights",
+            "Position": "0,0,0",
+            "Rotation": "0,0,0,1",
+            "Scale": "1,1,1",
+            "Tags": "",
+            "Enabled": false,
+            "NetworkMode": 2,
+            "NetworkFlags": 0,
+            "NetworkOrphaned": 0,
+            "NetworkTransmit": true,
+            "OwnerTransfer": 1,
+            "Components": [],
+            "Children": [
+              {
+                "__guid": "bd49e7e1-263a-4a6a-bd25-3718a38ff1d4",
+                "__version": 2,
+                "Flags": 0,
+                "Name": "Light",
+                "Position": "-84.30979,-23,-1.960831",
+                "Rotation": "0,0,1,-0.00000004371139",
+                "Scale": "1,1,1",
+                "Tags": "light_spot,light",
+                "Enabled": true,
+                "NetworkMode": 2,
+                "NetworkFlags": 0,
+                "NetworkOrphaned": 0,
+                "NetworkTransmit": true,
+                "OwnerTransfer": 1,
+                "Components": [
+                  {
+                    "__type": "Sandbox.SpotLight",
+                    "__guid": "589c1c2c-de64-4500-9eb3-213bacfd05c2",
+                    "__enabled": false,
+                    "Flags": 0,
+                    "Attenuation": 1,
+                    "ConeInner": 90,
+                    "ConeOuter": 13.189655,
+                    "Cookie": null,
+                    "FogMode": "Enabled",
+                    "FogStrength": 1,
+                    "LightColor": "5,5,5,1",
+                    "OnComponentDestroy": null,
+                    "OnComponentDisabled": null,
+                    "OnComponentEnabled": null,
+                    "OnComponentFixedUpdate": null,
+                    "OnComponentStart": null,
+                    "OnComponentUpdate": null,
+                    "Radius": 200,
+                    "Shadows": false
+                  }
+                ],
+                "Children": []
+              },
+              {
+                "__guid": "6f105684-985f-4eac-95ce-286f67731c13",
+                "__version": 2,
+                "Flags": 0,
+                "Name": "Light",
+                "Position": "-84.30979,23,-1.960831",
+                "Rotation": "0,0,1,-0.00000004371139",
+                "Scale": "1,1,1",
+                "Tags": "light_spot,light",
+                "Enabled": true,
+                "NetworkMode": 2,
+                "NetworkFlags": 0,
+                "NetworkOrphaned": 0,
+                "NetworkTransmit": true,
+                "OwnerTransfer": 1,
+                "Components": [
+                  {
+                    "__type": "Sandbox.SpotLight",
+                    "__guid": "25e0f116-3956-45b2-b32f-b1cd3b35474e",
+                    "__enabled": false,
+                    "Flags": 0,
+                    "Attenuation": 1,
+                    "ConeInner": 90,
+                    "ConeOuter": 13.189655,
+                    "Cookie": null,
+                    "FogMode": "Enabled",
+                    "FogStrength": 1,
+                    "LightColor": "5,5,5,1",
+                    "OnComponentDestroy": null,
+                    "OnComponentDisabled": null,
+                    "OnComponentEnabled": null,
+                    "OnComponentFixedUpdate": null,
+                    "OnComponentStart": null,
+                    "OnComponentUpdate": null,
+                    "Radius": 200,
+                    "Shadows": false
+                  }
+                ],
+                "Children": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "__guid": "9fedc7f6-556d-4819-9803-6fb6739b3c06",
+        "__version": 2,
+        "Flags": 0,
+        "Name": "Exhaust",
+        "Position": "0,0,95.20264",
+        "Rotation": "0,0,0,1",
+        "Scale": "1,1,1",
+        "Tags": "",
+        "Enabled": true,
+        "NetworkMode": 2,
+        "NetworkFlags": 0,
+        "NetworkOrphaned": 0,
+        "NetworkTransmit": true,
+        "OwnerTransfer": 1,
+        "Components": [
+          {
+            "__type": "Sandbox.ExhaustComponent",
+            "__guid": "0808232e-5dbc-41c1-b75f-b3a6531808a2",
+            "__enabled": true,
+            "Flags": 0,
+            "BackFireEvent": "sounds/back_fire_pops/back_fire.sound",
+            "Color": "0.5,0.5,0.5,1",
+            "Controller": {
+              "_type": "component",
+              "component_id": "6a21f54b-d2e7-41a2-8052-0835a02a9890",
+              "go": "27dae6bf-3866-4cb3-8d85-1b2b49f7825e",
+              "component_type": "VeloXCar"
+            },
+            "OnComponentDestroy": null,
+            "OnComponentDisabled": null,
+            "OnComponentEnabled": null,
+            "OnComponentFixedUpdate": null,
+            "OnComponentStart": null,
+            "OnComponentUpdate": null,
+            "UseBackfire": false
+          }
+        ],
+        "Children": [
+          {
+            "__guid": "3cdaeb19-40c1-43d7-8947-de842b2f7f20",
+            "__version": 2,
+            "__Prefab": "prefabs/exhaust.prefab",
+            "__PrefabInstancePatch": {
+              "AddedObjects": [],
+              "RemovedObjects": [],
+              "PropertyOverrides": [
+                {
+                  "Target": {
+                    "Type": "GameObject",
+                    "IdValue": "185828bc-d167-4cbc-a749-728c0510c9cd"
+                  },
+                  "Property": "Name",
+                  "Value": "exhaust (1)"
+                },
+                {
+                  "Target": {
+                    "Type": "GameObject",
+                    "IdValue": "185828bc-d167-4cbc-a749-728c0510c9cd"
+                  },
+                  "Property": "Position",
+                  "Value": "-93.02822,17.4225,-97.41424"
+                },
+                {
+                  "Target": {
+                    "Type": "GameObject",
+                    "IdValue": "185828bc-d167-4cbc-a749-728c0510c9cd"
+                  },
+                  "Property": "Rotation",
+                  "Value": "0.00000000000003176313,-0.0000001631328,-1,0.0000001947072"
+                }
+              ],
+              "MovedObjects": []
+            },
+            "__PrefabIdToInstanceId": {
+              "185828bc-d167-4cbc-a749-728c0510c9cd": "3cdaeb19-40c1-43d7-8947-de842b2f7f20",
+              "7f60455d-0e59-4bcf-b9c7-ea55ea0670a1": "ced0d465-2d4b-4186-9ec3-82d3af3d6693",
+              "43857608-33bc-49e0-840f-ddf321386c6d": "7259a41f-e6ce-4ddd-869a-358bff539125",
+              "50876353-cef1-4de7-9133-a96e49a065fd": "b6a5a2ca-fe14-4010-a0ab-b2c831b11353",
+              "d1eb9c6a-1c7c-40ae-b40d-887381c18dc0": "3560da0c-9b0c-4d39-93d5-8bbea648ab84"
+            }
+          },
+          {
+            "__guid": "630b1a93-8a83-434c-b9b3-f5902a084b81",
+            "__version": 2,
+            "__Prefab": "prefabs/exhaust.prefab",
+            "__PrefabInstancePatch": {
+              "AddedObjects": [],
+              "RemovedObjects": [],
+              "PropertyOverrides": [
+                {
+                  "Target": {
+                    "Type": "GameObject",
+                    "IdValue": "185828bc-d167-4cbc-a749-728c0510c9cd"
+                  },
+                  "Property": "Name",
+                  "Value": "exhaust (1)"
+                },
+                {
+                  "Target": {
+                    "Type": "GameObject",
+                    "IdValue": "185828bc-d167-4cbc-a749-728c0510c9cd"
+                  },
+                  "Property": "Position",
+                  "Value": "-93.02822,14.24315,-97.41424"
+                },
+                {
+                  "Target": {
+                    "Type": "GameObject",
+                    "IdValue": "185828bc-d167-4cbc-a749-728c0510c9cd"
+                  },
+                  "Property": "Rotation",
+                  "Value": "0.00000000000003176313,-0.0000001631328,-1,0.0000001947072"
+                }
+              ],
+              "MovedObjects": []
+            },
+            "__PrefabIdToInstanceId": {
+              "185828bc-d167-4cbc-a749-728c0510c9cd": "630b1a93-8a83-434c-b9b3-f5902a084b81",
+              "7f60455d-0e59-4bcf-b9c7-ea55ea0670a1": "139062a0-0c94-431d-bd8b-c9773afe641f",
+              "43857608-33bc-49e0-840f-ddf321386c6d": "d188a44d-1325-4c55-ae16-10530592830b",
+              "50876353-cef1-4de7-9133-a96e49a065fd": "068b6367-cea9-4729-b0bf-98c93ebca3b9",
+              "d1eb9c6a-1c7c-40ae-b40d-887381c18dc0": "a0ce74ab-40de-4338-b5ae-4ae6b2b4e3dc"
+            }
+          }
+        ]
+      }
+    ],
+    "__properties": {
+      "NetworkInterpolation": true,
+      "TimeScale": 1,
+      "WantsSystemScene": true,
+      "Metadata": {},
+      "NavMesh": {
+        "Enabled": false,
+        "IncludeStaticBodies": true,
+        "IncludeKeyframedBodies": true,
+        "EditorAutoUpdate": false,
+        "AgentHeight": 64,
+        "AgentRadius": 16,
+        "AgentStepSize": 18,
+        "AgentMaxSlope": 40,
+        "ExcludedBodies": "",
+        "IncludedBodies": "",
+        "CustomBounds": false
+      }
+    },
+    "__variables": []
+  },
+  "ResourceVersion": 2,
+  "ShowInMenu": false,
+  "MenuPath": null,
+  "MenuIcon": null,
+  "DontBreakAsTemplate": false,
+  "__references": [],
+  "__version": 2
+}

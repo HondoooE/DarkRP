@@ -1,0 +1,290 @@
+using Sandbox.VR;
+using VeloX;
+using VeloX.Audio;
+
+namespace Sandbox.Driving;
+
+/// <summary>
+/// Abstract base for all gameplay vehicles. Provides the seating system,
+/// ownership model, enter/exit events, and a link to the physics controller.
+/// Shared systems (tuning, colors, stickers, dirt, fuel) live in partial files.
+/// </summary>
+public abstract partial class Vehicle : Component
+{
+	[Property] public List<Seat> Seats { get; set; } = [];
+	[MenuEditable, Sync] public bool DoorsLocked { get; set; }
+
+	public abstract VehicleController VehicleCtrl { get; }
+
+	/// <summary>
+	/// Optional per-vehicle camera override used by <see cref="Seat.CalculateEyeTransform"/>.
+	/// Return <c>null</c> to fall back to the default seat eye transform.
+	/// </summary>
+	public virtual Transform? CameraUpdate( PlayerController controller ) => null;
+
+	/// <summary>
+	/// Convenience accessor for the shared wheeled-vehicle physics base.
+	/// Returns <c>null</c> when the controller is not a <see cref="VeloXBase"/>.
+	/// </summary>
+	public VeloXBase PhysicsBase => VehicleCtrl as VeloXBase;
+
+	/// <summary>
+	/// Resolves the prefab resource path from the engine.
+	/// </summary>
+	public string PrefabPath => GameObject.PrefabInstanceSource;
+
+	/// <summary>
+	/// The <see cref="CarResource"/> asset for this vehicle, resolved at runtime from the prefab path.
+	/// </summary>
+	public CarResource Resource => VehicleManager.FindResource( PrefabPath );
+
+	public string Name => Resource?.Name ?? "";
+	public int Price => Resource?.Price ?? 0;
+	public int Horsepower => Resource?.Horsepower ?? 0;
+	public bool IsNew => Resource?.IsNew ?? false;
+
+	[MenuEditable]
+	public bool Ignition
+	{
+		get => VehicleCtrl.EngineIgnition;
+		set => VehicleCtrl.EngineIgnition = value;
+	}
+
+	public ulong OwnerSteamID => Owner?.SteamId ?? 0L;
+	public string OwnerName => Owner?.DisplayName ?? "";
+	public bool IsOwner => !IsProxy;
+
+	[System.Text.Json.Serialization.JsonIgnore]
+	public Connection Owner => Connection.Find( PlayerId );
+	[Property] public Guid PlayerId { get; set; }
+
+	/// <summary>
+	/// The inventory item ID linking this vehicle to the owner's inventory.
+	/// <see cref="Guid.Empty"/> means the vehicle is not tied to any inventory entry.
+	/// </summary>
+	[Property] public Guid InventoryId { get; set; }
+
+	/// <summary>
+	/// Whether this vehicle is a purchased vehicle tied to the local player's inventory.
+	/// </summary>
+	public bool IsOwnedVehicle => InventoryId != Guid.Empty && IsOwner;
+
+	[Saved, Sync] public CarLicense License { get; set; }
+
+	public BBox Bounds => BodyRenderer.LocalBounds.AddBBox( WheelsRenderers[0].LocalBounds );
+
+	[Rpc.Broadcast( NetFlags.OwnerOnly )]
+	public void TagsAdd( string tag )
+	{
+		Tags.Add( tag );
+	}
+
+	[Rpc.Broadcast( NetFlags.OwnerOnly )]
+	public void TagsRemove( string tag )
+	{
+		Tags.Remove( tag );
+	}
+
+	[Rpc.Broadcast( NetFlags.OwnerOnly )]
+	public void Hide()
+	{
+		GameObject.Enabled = false;
+	}
+
+	[Rpc.Broadcast( NetFlags.OwnerOnly )]
+	public void Unhide()
+	{
+		GameObject.Enabled = true;
+	}
+
+	// --- Renderers ---
+
+	private ModelRenderer _cachedBodyRenderer;
+	public ModelRenderer BodyRenderer => _cachedBodyRenderer ??= VehicleCtrl?.Collider?.Components.Get<ModelRenderer>( FindMode.EverythingInSelf );
+
+	private List<ModelRenderer> _cachedWheelsRenderers;
+	public IReadOnlyList<ModelRenderer> WheelsRenderers
+	{
+		get
+		{
+			if ( _cachedWheelsRenderers is null )
+			{
+				var pb = PhysicsBase;
+				if ( pb is null ) return [];
+				_cachedWheelsRenderers = new List<ModelRenderer>( pb.Wheels.Count );
+				for ( int i = 0; i < pb.Wheels.Count; i++ )
+					_cachedWheelsRenderers.Add( pb.Wheels[i].Components.Get<ModelRenderer>( FindMode.EverythingInSelfAndDescendants ) );
+			}
+			return _cachedWheelsRenderers;
+		}
+	}
+
+
+
+	private List<ExhaustComponent> _cachedExhaustComponents;
+	public IReadOnlyList<ExhaustComponent> ExhaustComponents
+	{
+		get
+		{
+			if ( _cachedExhaustComponents is null )
+			{
+				var pb = GameObject;
+				if ( pb is null ) return [];
+				_cachedExhaustComponents = new List<ExhaustComponent>();
+				foreach ( var item in pb.Components.GetAll<ExhaustComponent>( FindMode.EverythingInSelfAndDescendants ) )
+					_cachedExhaustComponents.Add( item );
+			}
+			return _cachedExhaustComponents;
+		}
+	}
+	public PlayerController Driver
+	{
+		get
+		{
+			if ( Seats is null || Seats.Count == 0 )
+				return null;
+
+			return Seats[0]?.Occupant;
+		}
+	}
+
+	public List<PlayerController> Passengers
+	{
+		get
+		{
+			var list = new List<PlayerController>();
+			if ( Seats is null ) return list;
+			for ( int i = 0; i < Seats.Count; i++ )
+			{
+				var s = Seats[i];
+				if ( s.IsValid() && !s.IsDriver && s.Occupant.IsValid() )
+					list.Add( s.Occupant );
+			}
+			return list;
+		}
+	}
+
+	public bool HasPassengers
+	{
+		get
+		{
+			if ( Seats is null ) return false;
+			for ( int i = 0; i < Seats.Count; i++ )
+			{
+				var s = Seats[i];
+				if ( s.IsValid() && !s.IsDriver && s.Occupant.IsValid() )
+					return true;
+			}
+			return false;
+		}
+	}
+
+	public event Action<Seat, PlayerController> OnEnter;
+	public event Action<Seat, PlayerController> OnLeave;
+
+	internal void OnVehicleEnter( Seat seat, PlayerController player )
+	{
+		OnEnter?.Invoke( seat, player );
+	}
+
+	internal void OnVehicleLeave( Seat seat, PlayerController player )
+	{
+		OnLeave?.Invoke( seat, player );
+		player.CameraOffset = new Vector3( 256f, 0f, 12f );
+	}
+
+	private void OnHapticFeedbackRequested( HapticEffect effect ) => TriggerHaptics( effect );
+
+	protected override void OnStart()
+	{
+		base.OnStart();
+
+		var ctrl = VehicleCtrl;
+		if ( ctrl is not null )
+		{
+			ctrl.HapticFeedbackRequested += OnHapticFeedbackRequested;
+		}
+
+		foreach ( var plate in GameObject.Components.GetAll<LicensePlateRenderer>( FindMode.EverythingInSelfAndDescendants ) )
+			plate.License = License;
+
+		InitLights();
+
+		var body = BodyRenderer;
+		body?.SceneObject?.Batchable = false;
+	}
+
+	private static readonly string[] SlotInputNames = ["Slot1", "Slot2", "Slot3", "Slot4", "Slot5", "Slot6", "Slot7"];
+
+	protected override void OnUpdate()
+	{
+		if ( !Player.Local.IsValid() )
+			return;
+
+		if ( !Player.Local.IsInAnyVehicle || Player.Local.CurrentVehicle != this )
+			return;
+
+		int seatCount = Math.Min( Seats.Count, 7 );
+		for ( int i = 0; i < seatCount; ++i )
+		{
+			var seat = Seats[i];
+			if ( seat.IsOccupied || (IsProxy && seat.IsDriver) )
+				continue;
+			if ( Input.Pressed( SlotInputNames[i] ) )
+				seat.Press( new() { Source = Player.Local.Controller } );
+		}
+	}
+
+	protected override void OnFixedUpdate()
+	{
+		if ( UseUserInput && !IsProxy )
+			UpdateInput();
+
+		UpdateLights();
+	}
+
+	[Rpc.Host]
+	public void EjectPassengers()
+	{
+		if ( Seats is null ) return;
+		for ( int i = 0; i < Seats.Count; i++ )
+		{
+			var s = Seats[i];
+			if ( !s.IsValid() || s.IsDriver || !s.Occupant.IsValid() )
+				continue;
+			var pass = s.Occupant;
+			var col = pass.Components.Get<Collider>( FindMode.EverythingInSelfAndDescendants );
+			if ( col.IsValid() ) col.Enabled = true;
+			pass.GameObject.SetParent( null );
+			pass.GameObject.WorldPosition += Vector3.Up * 50;
+		}
+	}
+
+	[Rpc.Host]
+	public void EjectPassengersAndDestroy()
+	{
+		var driver = Driver;
+		if ( driver.IsValid() )
+		{
+			var driverCol = driver.Components.Get<Collider>( FindMode.EverythingInSelfAndDescendants );
+			if ( driverCol.IsValid() ) driverCol.Enabled = true;
+			driver.GameObject.SetParent( null );
+			driver.GameObject.WorldPosition += Vector3.Up * 50;
+		}
+		if ( Seats is not null )
+		{
+			for ( int i = 0; i < Seats.Count; i++ )
+			{
+				var s = Seats[i];
+				if ( !s.IsValid() || s.IsDriver || !s.Occupant.IsValid() )
+					continue;
+				var pass = s.Occupant;
+				var col = pass.Components.Get<Collider>( FindMode.EverythingInSelfAndDescendants );
+				if ( col.IsValid() ) col.Enabled = true;
+				pass.GameObject.SetParent( null );
+				pass.GameObject.WorldPosition += Vector3.Up * 50;
+			}
+		}
+		DestroyGameObject();
+	}
+}

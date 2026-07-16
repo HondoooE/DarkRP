@@ -1,0 +1,134 @@
+using VeloX;
+using static Sandbox.Component;
+
+namespace Sandbox.Driving;
+
+/// <summary>
+/// Gameplay component for motorcycles. Ties together the
+/// <see cref="VeloXMotorcycle"/> physics controller, seating,
+/// input, and player interaction via <see cref="IPressable"/>.
+/// </summary>
+public sealed partial class Motorcycle : Vehicle, Component.IPressable
+{
+	[RequireComponent, Property] public VeloXMotorcycle Controller { get; private set; }
+	public override VehicleController VehicleCtrl => Controller;
+	public Collider Collider => Controller.Collider;
+
+	private PlayerController lastDriver;
+
+	protected override void UpdateInput()
+	{
+		base.UpdateInput();
+		Controller.UseLean = IsDriverActive;
+		if ( IsDriverActive )
+		{
+			Controller.IsClutching = Input.Down( "Clutch" ) ? 1 : 0;
+			Controller.IsShiftingUp = Input.Pressed( "Shift Up" );
+			Controller.IsShiftingDown = Input.Pressed( "Shift Down" );
+		}
+
+		UpdateRiderInput();
+	}
+
+	protected override void OnStart()
+	{
+		base.OnStart();
+
+		IVehicleListener.Post( x => x.OnMotorcycleSpawn( this ) );
+
+		ApplyTuningToVehicle();
+		ApplyAllSavedProperties();
+		EnsureFuelInitialised();
+		InitStickers();
+		InitDirt();
+	}
+
+	protected override void OnFixedUpdate()
+	{
+		base.OnFixedUpdate();
+
+		if ( !IsProxy )
+		{
+			UpdateDirt();
+			UpdateFuelConsumption();
+			UpdateFuelSave();
+			UpdateRiderWeightShift();
+
+			var driverChanged = lastDriver != Driver;
+			if ( driverChanged )
+			{
+				DriverConnectionId = Driver?.Network?.Owner.Id ?? Guid.Empty;
+				Controller.EngineIgnition = Driver.IsValid();
+				lastDriver = Driver;
+			}
+		}
+	}
+
+	protected override void OnDestroy()
+	{
+		IVehicleListener.Post( x => x.OnMotorcycleDestroy( this ) );
+		StickerBaker.Cleanup( this );
+		if ( IsOwnedVehicle && Network.Active )
+			SaveRuntimeStateToInventory();
+	}
+
+	protected override void OnPreRender()
+	{
+		_ = BakeStickersPreRender();
+	}
+
+	// --- IPressable ---
+
+	IPressable.Tooltip? IPressable.GetTooltip( IPressable.Event e )
+	{
+		for ( int i = 0; i < Seats.Count; i++ )
+		{
+			if ( !Seats[i].IsOccupied )
+				return new( "Ride", "two_wheeler", "" );
+		}
+		return null;
+	}
+
+	bool IPressable.CanPress( IPressable.Event e )
+	{
+		if ( !e.Source.Components.TryGet<PlayerController>( out _ ) )
+			return false;
+
+		if ( !e.Source.Components.TryGet<Player>( out var player ) )
+			return false;
+
+		if ( player.IsInAnyVehicle )
+			return false;
+
+		for ( int i = 0; i < Seats.Count; i++ )
+		{
+			var s = Seats[i];
+			if ( s.IsValid() && s.Occupant == e.Source.Components.Get<PlayerController>() )
+				return false;
+		}
+		return true;
+	}
+
+	public bool Press( IPressable.Event e )
+	{
+		if ( !e.Source.Components.TryGet<Player>( out _ ) )
+			return false;
+
+		if ( DoorsLocked )
+		{
+			Notification.Sound( "Locked!", null, NotificationType.Error );
+			return false;
+		}
+
+		for ( int i = 0; i < Seats.Count; i++ )
+		{
+			var seat = Seats[i];
+			if ( seat.IsOccupied || (IsProxy && seat.IsDriver) )
+				continue;
+			seat.Press( e );
+			return true;
+		}
+
+		return false;
+	}
+}

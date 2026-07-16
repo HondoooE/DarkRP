@@ -1,0 +1,8 @@
+namespace Sandbox.Driving;
+
+/// <summary>
+/// Dirt system now lives on <see cref="Vehicle"/> (Vehicle.Dirt.cs).
+/// </summary>
+public sealed partial class Car
+{
+}

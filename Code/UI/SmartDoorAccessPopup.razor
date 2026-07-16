@@ -1,0 +1,355 @@
+@using Sandbox
+@using Sandbox.UI
+@inherits Panel
+@namespace Sandbox
+
+<root class="smartdoor-access-popup" onclick:preventDefault="@true">
+    <div class="smartdoor-access-panel">
+        <div class="header">
+            <div class="header-text">
+                <label class="title">Smartdoor</label>
+                <label class="subtitle">@Target?.GameObject?.Name</label>
+            </div>
+            <Button class="close-button" Icon="close" @onclick:stopPropagation="true" @onclick="@Close" />
+        </div>
+
+        <div class="tabs">
+            <div class="tab @(ActiveTab == SmartDoorAccessTab.Players ? "active" : "")" @onclick:stopPropagation="true" @onclick="@(() => ActiveTab = SmartDoorAccessTab.Players)">Spillere</div>
+            <div class="tab @(ActiveTab == SmartDoorAccessTab.Jobs ? "active" : "")" @onclick:stopPropagation="true" @onclick="@(() => ActiveTab = SmartDoorAccessTab.Jobs)">Jobs</div>
+            <div class="tab @(ActiveTab == SmartDoorAccessTab.Gangs ? "active" : "")" @onclick:stopPropagation="true" @onclick="@(() => ActiveTab = SmartDoorAccessTab.Gangs)">Gangs</div>
+        </div>
+
+        <div class="access-browser">
+            @if ( Target is null )
+            {
+                <div class="empty">Invalid Smartdoor selected.</div>
+            }
+            else if ( ActiveTab == SmartDoorAccessTab.Players )
+            {
+                <div class="access-column">
+                    <div class="column-title">Kan tilføjes</div>
+                    @if ( !AvailableConnections.Any() )
+                    {
+                        <div class="empty">Alle online spillere har allerede adgang.</div>
+                    }
+                    @foreach ( var connection in AvailableConnections )
+                    {
+                        <div class="entry" @onclick:stopPropagation="true" @onclick="() => HandleAvailablePlayerClick( connection )">
+                            <label class="entry-name">@connection.DisplayName</label>
+                        </div>
+                    }
+                </div>
+
+                <div class="access-column">
+                    <div class="column-title">Har adgang</div>
+                    @if ( !AccessConnections.Any() )
+                    {
+                        <div class="empty">Ingen spillere har adgang endnu.</div>
+                    }
+                    @foreach ( var connection in AccessConnections )
+                    {
+                        var isOwner = connection == Target.Creator;
+                        <div class="entry @(isOwner ? "locked" : "")" @onclick:stopPropagation="true" @onclick="() => HandleAccessPlayerClick( connection )">
+                            <label class="entry-name">@connection.DisplayName</label>
+                            @if ( isOwner )
+                            {
+                                <label class="entry-tag">Ejer</label>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+            else if ( ActiveTab == SmartDoorAccessTab.Jobs )
+            {
+                <div class="access-column">
+                    <div class="column-title">Kan tilføjes</div>
+                    @if ( !AvailableJobs.Any() )
+                    {
+                        <div class="empty">Alle jobs har allerede adgang.</div>
+                    }
+                    @foreach ( var job in AvailableJobs )
+                    {
+                        <div class="entry" @onclick:stopPropagation="true" @onclick="() => HandleAvailableJobClick( job )">
+                            <label class="entry-name">@job.Title</label>
+                            <label class="entry-meta">@job.Category</label>
+                        </div>
+                    }
+                </div>
+
+                <div class="access-column">
+                    <div class="column-title">Har adgang</div>
+                    @if ( !AccessJobs.Any() )
+                    {
+                        <div class="empty">Ingen jobs har adgang endnu.</div>
+                    }
+                    @foreach ( var job in AccessJobs )
+                    {
+                        <div class="entry" @onclick:stopPropagation="true" @onclick="() => HandleAccessJobClick( job )">
+                            <label class="entry-name">@job.Title</label>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="access-column">
+                    <div class="column-title">Kan tilføjes</div>
+                    @if ( !AvailableGangs.Any() )
+                    {
+                        <div class="empty">Der er ikke flere gangs at tilføje.</div>
+                    }
+                    @foreach ( var gang in AvailableGangs )
+                    {
+                        <div class="entry" @onclick:stopPropagation="true" @onclick="() => HandleAvailableGangClick( gang )">
+                            <label class="entry-name">@gang.Name</label>
+                            <label class="entry-meta">@($"{gang.Members.Count} medlemmer")</label>
+                        </div>
+                    }
+                </div>
+
+                <div class="access-column">
+                    <div class="column-title">Har adgang</div>
+                    @if ( !AccessGangs.Any() )
+                    {
+                        <div class="empty">Ingen gangs har adgang endnu.</div>
+                    }
+                    @foreach ( var gang in AccessGangs )
+                    {
+                        <div class="entry" @onclick:stopPropagation="true" @onclick="() => HandleAccessGangClick( gang )">
+                            <label class="entry-name">@gang.Name</label>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</root>
+
+@code
+{
+	enum SmartDoorAccessTab
+	{
+		Players,
+		Jobs,
+		Gangs
+	}
+
+	SmartDoor Target { get; set; }
+	SmartDoorAccessTab ActiveTab { get; set; } = SmartDoorAccessTab.Players;
+	string LastClickedAccessKey { get; set; }
+	RealTimeSince TimeSinceLastClick { get; set; } = 10;
+	public static bool HasOpenPopup => OpenPopupCount > 0;
+	static int OpenPopupCount { get; set; }
+	bool CountedOpen { get; set; }
+
+	IEnumerable<Connection> AccessConnections => GetAccessConnections()
+		.OrderBy( x => x.DisplayName ) ?? Enumerable.Empty<Connection>();
+
+	IEnumerable<Connection> AvailableConnections => Connection.All
+		.Where( c => c is not null && Target != null && !Target.HasAccess( c ) )
+		.OrderBy( x => x.DisplayName );
+
+	IEnumerable<JobDefinition> AccessJobs => JobDefinition.GetAll()
+		.Where( job => Target?.AuthorizedJobs.Any( path => string.Equals( path, job.ResourcePath, StringComparison.OrdinalIgnoreCase ) ) == true )
+		.OrderBy( x => x.Category )
+		.ThenBy( x => x.Title );
+
+	IEnumerable<JobDefinition> AvailableJobs => JobDefinition.GetAll()
+		.Where( job => Target?.AuthorizedJobs.Any( path => string.Equals( path, job.ResourcePath, StringComparison.OrdinalIgnoreCase ) ) != true )
+		.OrderBy( x => x.Category )
+		.ThenBy( x => x.Title );
+
+	IEnumerable<GangEntry> AccessGangs => GangManager.Current?.Gangs
+		.Where( gang => Target?.AuthorizedGangs.Any( name => string.Equals( name, gang.Name, StringComparison.OrdinalIgnoreCase ) ) == true )
+		.OrderBy( x => x.Name ) ?? Enumerable.Empty<GangEntry>();
+
+	IEnumerable<GangEntry> AvailableGangs => GangManager.Current?.Gangs
+		.Where( gang => Target?.AuthorizedGangs.Any( name => string.Equals( name, gang.Name, StringComparison.OrdinalIgnoreCase ) ) != true )
+		.OrderBy( x => x.Name ) ?? Enumerable.Empty<GangEntry>();
+
+	IEnumerable<Connection> GetAccessConnections()
+	{
+		if ( Target is null )
+			return Enumerable.Empty<Connection>();
+
+		var connections = Target.GetAuthorizedConnections().ToList();
+		if ( Target.Creator is { } creator && !connections.Contains( creator ) )
+			connections.Add( creator );
+
+		return connections;
+	}
+
+	public static void Open( SmartDoor target )
+	{
+		if ( !target.IsValid() )
+			return;
+
+		var parent = Game.ActiveScene.Get<PressableHud>()?.Panel?.FindRootPanel()
+			?? Game.ActiveScene.Get<Scoreboard>()?.Panel?.FindRootPanel()
+			?? Game.ActiveScene.Get<PressableHud>()?.Panel
+			?? Game.ActiveScene.Get<Scoreboard>()?.Panel;
+
+		if ( parent is null )
+			return;
+
+		foreach ( var existing in parent.Children.OfType<SmartDoorAccessPopup>().ToArray() )
+		{
+			existing.Delete();
+		}
+
+		var popup = new SmartDoorAccessPopup
+		{
+			Target = target,
+			Parent = parent
+		};
+
+		popup.MarkOpen();
+	}
+
+	public override void OnDeleted()
+	{
+		if ( CountedOpen )
+		{
+			CountedOpen = false;
+			OpenPopupCount = Math.Max( 0, OpenPopupCount - 1 );
+		}
+
+		base.OnDeleted();
+	}
+
+	void MarkOpen()
+	{
+		if ( CountedOpen )
+			return;
+
+		CountedOpen = true;
+		OpenPopupCount++;
+	}
+
+	void GrantAccess( Connection connection )
+	{
+		if ( !Target.IsValid() || connection is null )
+			return;
+
+		Target.RequestGrantAccess( connection.Id );
+		StateHasChanged();
+	}
+
+	void RevokeAccess( Connection connection )
+	{
+		if ( !Target.IsValid() || connection is null )
+			return;
+
+		Target.RequestRevokeAccess( connection.Id );
+		StateHasChanged();
+	}
+
+	void HandleAvailablePlayerClick( Connection connection )
+	{
+		if ( IsDoubleClick( $"player-add:{connection?.Id}" ) )
+			GrantAccess( connection );
+	}
+
+	void HandleAccessPlayerClick( Connection connection )
+	{
+		if ( connection == Target?.Creator )
+			return;
+
+		if ( IsDoubleClick( $"player-remove:{connection?.Id}" ) )
+			RevokeAccess( connection );
+	}
+
+	void HandleAvailableJobClick( JobDefinition job )
+	{
+		if ( IsDoubleClick( $"job-add:{job?.ResourcePath}" ) )
+			GrantJobAccess( job );
+	}
+
+	void HandleAccessJobClick( JobDefinition job )
+	{
+		if ( IsDoubleClick( $"job-remove:{job?.ResourcePath}" ) )
+			RevokeJobAccess( job );
+	}
+
+	void HandleAvailableGangClick( GangEntry gang )
+	{
+		if ( IsDoubleClick( $"gang-add:{gang?.Name}" ) )
+			GrantGangAccess( gang );
+	}
+
+	void HandleAccessGangClick( GangEntry gang )
+	{
+		if ( IsDoubleClick( $"gang-remove:{gang?.Name}" ) )
+			RevokeGangAccess( gang );
+	}
+
+	bool IsDoubleClick( string key )
+	{
+		if ( string.IsNullOrWhiteSpace( key ) )
+			return false;
+
+		var isDoubleClick = string.Equals( LastClickedAccessKey, key, StringComparison.OrdinalIgnoreCase ) && TimeSinceLastClick < 0.35f;
+		LastClickedAccessKey = key;
+		TimeSinceLastClick = 0;
+		return isDoubleClick;
+	}
+
+	void GrantJobAccess( JobDefinition job )
+	{
+		if ( Target.IsValid() && job is not null )
+			Target.RequestGrantJobAccess( job.ResourcePath );
+
+		StateHasChanged();
+	}
+
+	void RevokeJobAccess( JobDefinition job )
+	{
+		if ( Target.IsValid() && job is not null )
+			Target.RequestRevokeJobAccess( job.ResourcePath );
+
+		StateHasChanged();
+	}
+
+	void GrantGangAccess( GangEntry gang )
+	{
+		if ( Target.IsValid() && gang is not null )
+			Target.RequestGrantGangAccess( gang.Name );
+
+		StateHasChanged();
+	}
+
+	void RevokeGangAccess( GangEntry gang )
+	{
+		if ( Target.IsValid() && gang is not null )
+			Target.RequestRevokeGangAccess( gang.Name );
+
+		StateHasChanged();
+	}
+
+	void Close()
+	{
+		Delete();
+	}
+
+	protected override void OnMouseDown( MousePanelEvent e )
+	{
+		base.OnMouseDown( e );
+
+		if ( IsCloseTarget( e.Target ) )
+		{
+			e.StopPropagation();
+			Close();
+		}
+	}
+
+	static bool IsCloseTarget( Panel target )
+	{
+		if ( target is null )
+			return false;
+
+		if ( target.HasClass( "close-button" ) )
+			return true;
+
+		return target.Ancestors?.Any( x => x.HasClass( "close-button" ) ) == true;
+	}
+}

@@ -1,0 +1,87 @@
+@import "../_variables.scss";
+
+// Mirrors SpellHud's structure exactly — same position, padding, font sizes,
+// font weights, and class shape. Only differences from SpellHud are the
+// taser-specific class names. Color theming flows through inline `style="color:..."`
+// on `.taser-icon` and `.taser-name` (yellow when charging, blue when ready),
+// matching SpellHud's pattern of inline color from the dynamic source.
+TaserChargeHud
+{
+	position: absolute;
+	bottom: 40px;
+	right: 100px;
+	pointer-events: none;
+	transition: opacity 0.15s ease;
+
+	&.hidden
+	{
+		opacity: 0;
+		pointer-events: none;
+	}
+
+	.taser-pill
+	{
+		flex-direction: row;
+		align-items: center;
+		gap: 14px;
+		padding: 12px 18px;
+		background-color: $glass-bg;
+		backdrop-filter: $glass-filter;
+		border: $glass-border-width solid $glass-border;
+		border-radius: $radius-sm;
+		box-shadow: $glass-shadow;
+		min-width: 220px;
+	}
+
+	.taser-icon
+	{
+		font-size: 40px;
+		transition: color 0.15s ease;
+	}
+
+	.taser-body
+	{
+		flex-direction: column;
+		flex-grow: 1;
+		gap: 2px;
+	}
+
+	.taser-label
+	{
+		font-size: 10px;
+		font-weight: 700;
+		letter-spacing: 2px;
+		text-transform: uppercase;
+		color: $color-text-muted;
+		font-family: Poppins;
+	}
+
+	.taser-name
+	{
+		font-size: 22px;
+		font-weight: 700;
+		color: $color-text-bright;
+		font-family: Poppins;
+		letter-spacing: 0.5px;
+		transition: color 0.15s ease;
+	}
+
+	.taser-meta
+	{
+		font-size: 11px;
+		font-weight: 600;
+		letter-spacing: 1px;
+		font-family: Poppins;
+		margin-top: 2px;
+	}
+
+	.taser-meta.cooldown
+	{
+		color: $color-text-muted;
+	}
+
+	.taser-meta.ready
+	{
+		color: $color-text-bright;
+	}
+}

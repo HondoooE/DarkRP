@@ -1,0 +1,728 @@
+@using Sandbox;
+@using Sandbox.UI;
+@inherits PanelComponent
+
+<root>
+    <div class="ulx-window">
+        <div class="ulx-tabs">
+            @foreach ( var tab in TopTabs )
+            {
+                <div class="ulx-tab @(tab == _activeTab ? "active" : "")"
+                     @onclick="@(() => SelectTab( tab ))">
+                    <IconPanel Text="@tab.Icon" />
+                    <label>@tab.Title</label>
+                </div>
+            }
+        </div>
+
+        <div class="ulx-panel">
+            <div class="ulx-close" @onclick="@(() => SetOpen( false ))">X</div>
+
+            <div class="ulx-sidebar">
+                @foreach ( var group in CommandGroups )
+                {
+                    <div class="ulx-group">
+                        <div class="ulx-group-header @(group.Title == _activeGroup ? "active" : "")"
+                             @onclick="@(() => ToggleGroup( group.Title ))">
+                            <label>@group.Title</label>
+                            <IconPanel Text="expand_more" />
+                        </div>
+
+                        @if ( group.Title == _activeGroup )
+                        {
+                            <div class="ulx-command-list">
+                                @foreach ( var command in group.Commands )
+                                {
+                                    <div class="ulx-command @(command == _selectedCommand ? "selected" : "")"
+                                         @onclick="@(() => SelectCommand( group.Title, command ))">
+                                        <label>@command</label>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+
+            <div class="ulx-content">
+                @if ( !CanOpenAdminMenu )
+                {
+                    <div class="ulx-empty">
+                        <label>Admin access required.</label>
+                    </div>
+                }
+                else if ( string.IsNullOrWhiteSpace( _selectedCommand ) )
+                {
+                    <div class="ulx-empty">
+                        <label>Select a command.</label>
+                    </div>
+                }
+                else
+                {
+                    <div class="ulx-command-panel">
+                        <div class="ulx-target-table">
+                            <div class="ulx-target-header">
+                                <label>Name</label>
+                                <label>Group</label>
+                            </div>
+
+                            <div class="ulx-target-list">
+                            @foreach ( var player in AdminTargets )
+                            {
+                                <div class="ulx-target-row @(player.Id == _selectedTargetId ? "selected" : "")"
+                                     @onclick="@(() => SelectPlayer( player.Id ))">
+                                    <label>@player.DisplayName</label>
+                                    <label>@player.Group</label>
+                                </div>
+                            }
+                            </div>
+                        </div>
+
+                        <div class="ulx-command-options">
+                            <label class="ulx-command-name">@_selectedCommand</label>
+
+                            @if ( IsValueCommand( _selectedCommand ) )
+                            {
+                                <div class="ulx-value-row">
+                                    <label>&lt;----&gt;</label>
+                                    <div class="ulx-slider"
+                                         @onmouseup="@StopValueSliderDrag"
+                                         @onmouseleave="@StopValueSliderDrag">
+                                        <div class="ulx-slider-track">
+                                            <div class="ulx-slider-fill" style="@GetSliderFillStyle()"></div>
+                                            <div class="ulx-slider-thumb" style="@GetSliderThumbStyle()"></div>
+
+                                            <div class="ulx-slider-steps">
+                                                @for ( var i = 0; i < SliderStepCount; i++ )
+                                                {
+                                                    var step = i;
+                                                    <div class="ulx-slider-step"
+                                                         @onmousedown="@(() => StartValueSliderDrag( step ))"
+                                                         @onmouseover="@(() => ContinueValueSliderDrag( step ))"></div>
+                                                }
+                                            </div>
+                                        </div>
+                                        <div class="ulx-slider-ticks">
+                                            @for ( var i = 0; i < SliderTickCount; i++ )
+                                            {
+                                                <div class="ulx-slider-tick @(IsMajorSliderTick( i ) ? "major" : "")"></div>
+                                            }
+                                        </div>
+                                    </div>
+                                    <TextEntry class="ulx-value-input"
+                                               Value:bind="@_commandValue" />
+                                </div>
+                            }
+                            else if ( IsTextInputCommand( _selectedCommand ) )
+                            {
+                                <TextEntry class="ulx-value-input wide"
+                                           Placeholder="@GetTextInputPlaceholder()"
+                                           Value:bind="@_commandValue" />
+                            }
+
+                            @if ( IsDualActionCommand( _selectedCommand ) )
+                            {
+                                <div class="ulx-command-button-row">
+                                    <Button Text="@GetCommandButtonText()"
+                                            class="ulx-command-button"
+                                            Disabled="@(!CanRunSelectedCommand)"
+                                            @onclick="@RunSelectedCommand" />
+                                    <Button Text="@GetOppositeCommandButtonText()"
+                                            class="ulx-command-button"
+                                            Disabled="@(!CanRunSelectedCommand)"
+                                            @onclick="@RunOppositeSelectedCommand" />
+                                </div>
+                            }
+                            else
+                            {
+                                <Button Text="@GetCommandButtonText()"
+                                        class="ulx-command-button"
+                                        Disabled="@(!CanRunSelectedCommand)"
+                                        @onclick="@RunSelectedCommand" />
+                            }
+                            <label class="ulx-help-text">@GetCommandDescription()</label>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="ulx-status">
+            <label>Vanto Admin Menu :: Vanto v1</label>
+            <label>@DateTime.Now.ToString( "hh:mm:ss tt" )</label>
+        </div>
+    </div>
+</root>
+
+@code
+{
+    sealed record TopTab( string Title, string Icon );
+    sealed record CommandGroup( string Title, string[] Commands );
+    sealed record AdminTarget( string Id, string DisplayName, string Group, Connection Connection, Guid PlayerId );
+
+    static readonly TopTab[] TopTabs =
+    [
+        new( "Cmds", "person" ),
+        new( "Groups", "groups" ),
+        new( "Maps", "map" ),
+        new( "Settings", "build" ),
+        new( "Bans", "block" )
+    ];
+
+    static readonly CommandGroup[] CommandGroups =
+    [
+        new( "Chat", [ "asay", "csay", "gag", "mute", "psay" ] ),
+        new( "Fun", [ "blind", "cloak", "freeze", "god", "ignite", "jail", "noclip", "slap" ] ),
+        new( "Menus", [ "motd", "menu", "clientmenu" ] ),
+        new( "Rcon", [ "cexec", "exec", "rcon" ] ),
+        new( "Teleport", [ "bring", "goto", "return" ] ),
+        new( "User Management", [ "ban", "kick", "setgroup", "unban" ] ),
+        new( "Utility", [ "armor", "hp", "strip", "who" ] ),
+        new( "Voting", [ "vote", "voteban", "votekick", "votemap" ] )
+    ];
+
+    const int SliderTickCount = 20;
+
+    TopTab _activeTab = TopTabs[0];
+    string _activeGroup = "Chat";
+    string _selectedCommand = "asay";
+    string _selectedTargetId = "";
+    string _commandValue = "";
+    bool _isOpen;
+    bool _isDraggingValueSlider;
+
+    Player LocalPlayer => Player.FindLocalPlayer();
+    bool CanOpenAdminMenu => LocalPlayer?.HasAdminAccess == true;
+    bool CanRunSelectedCommand => CanOpenAdminMenu
+        && !string.IsNullOrWhiteSpace( _selectedCommand )
+        && (!RequiresPlayerTarget( _selectedCommand )
+            || (RequiresConnectionTarget( _selectedCommand ) ? TryGetSelectedConnection( out _ ) : TryGetSelectedPlayerId( out _ )));
+    IEnumerable<AdminTarget> AdminTargets => GetAdminTargets();
+
+    protected override void OnUpdate()
+    {
+        var host = Game.ActiveScene.Get<SpawnMenuHost>();
+        if ( host?.Panel?.HasClass( "open" ) ?? false )
+        {
+            SetOpen( false );
+        }
+
+        if ( Input.Pressed( "Score" ) || Input.Keyboard.Pressed( "Tab" ) )
+        {
+            SetOpen( false );
+        }
+        else if ( Input.Keyboard.Pressed( "M" ) )
+        {
+            SetOpen( !_isOpen );
+        }
+
+        if ( _isOpen && !CanOpenAdminMenu )
+        {
+            SetOpen( false );
+        }
+
+        if ( _isOpen && RequiresPlayerTarget( _selectedCommand ) )
+        {
+            EnsureSelectedPlayer();
+        }
+
+        SetClass( "visible", _isOpen );
+    }
+
+    void SetOpen( bool open )
+    {
+        _isOpen = open;
+    }
+
+    void SelectTab( TopTab tab )
+    {
+        _activeTab = tab;
+    }
+
+    void ToggleGroup( string group )
+    {
+        _activeGroup = group;
+        var firstCommand = CommandGroups.FirstOrDefault( x => x.Title == group )?.Commands.FirstOrDefault();
+        if ( !string.IsNullOrWhiteSpace( firstCommand ) )
+        {
+            SelectCommand( group, firstCommand );
+        }
+    }
+
+    void SelectCommand( string group, string command )
+    {
+        _activeGroup = group;
+        _selectedCommand = command;
+        _commandValue = GetDefaultCommandValue( command );
+        EnsureSelectedPlayer();
+    }
+
+    void SelectPlayer( string targetId )
+    {
+        _selectedTargetId = targetId;
+    }
+
+    void EnsureSelectedPlayer()
+    {
+        if ( RequiresConnectionTarget( _selectedCommand ) )
+        {
+            if ( TryGetSelectedConnection( out _ ) )
+                return;
+
+            _selectedTargetId = AdminTargets.FirstOrDefault( x => x.Connection is not null )?.Id ?? "";
+            return;
+        }
+
+        if ( TryGetSelectedPlayerId( out _ ) )
+            return;
+
+        _selectedTargetId = AdminTargets.FirstOrDefault()?.Id ?? "";
+    }
+
+    void RunSelectedCommand()
+    {
+        if ( !CanRunSelectedCommand )
+            return;
+
+        var reason = string.IsNullOrWhiteSpace( _commandValue ) ? GetDefaultReason( _selectedCommand ) : _commandValue.Trim();
+
+        if ( string.Equals( _selectedCommand, "kick", StringComparison.OrdinalIgnoreCase ) )
+        {
+            if ( TryGetSelectedConnection( out var target ) )
+            {
+                GameManager.RpcKickPlayer( target, reason );
+            }
+
+            return;
+        }
+
+        if ( string.Equals( _selectedCommand, "ban", StringComparison.OrdinalIgnoreCase ) )
+        {
+            if ( TryGetSelectedConnection( out var target ) )
+            {
+                BanSystem.RpcBanPlayer( target, reason );
+            }
+
+            return;
+        }
+
+        if ( string.Equals( _selectedCommand, "asay", StringComparison.OrdinalIgnoreCase ) )
+        {
+            if ( TryGetSelectedConnection( out var target ) && TryGetCommandMessage( out var message ) )
+            {
+                GameManager.RpcAdminChatCommand( target, "asay", message, false );
+            }
+
+            return;
+        }
+
+        if ( string.Equals( _selectedCommand, "csay", StringComparison.OrdinalIgnoreCase ) )
+        {
+            if ( TryGetSelectedConnection( out var target ) && TryGetCommandMessage( out var message ) )
+            {
+                GameManager.RpcAdminChatCommand( target, "csay", message, false );
+            }
+
+            return;
+        }
+
+        if ( string.Equals( _selectedCommand, "psay", StringComparison.OrdinalIgnoreCase ) )
+        {
+            if ( TryGetSelectedConnection( out var target ) && TryGetCommandMessage( out var message ) )
+            {
+                GameManager.RpcAdminChatCommand( target, "psay", message, false );
+            }
+
+            return;
+        }
+
+        if ( string.Equals( _selectedCommand, "gag", StringComparison.OrdinalIgnoreCase ) )
+        {
+            if ( TryGetSelectedConnection( out var target ) )
+            {
+                GameManager.RpcAdminChatCommand( target, "gag", "", false );
+            }
+
+            return;
+        }
+
+        if ( string.Equals( _selectedCommand, "mute", StringComparison.OrdinalIgnoreCase ) )
+        {
+            if ( TryGetSelectedConnection( out var target ) )
+            {
+                GameManager.RpcAdminChatCommand( target, "mute", "", false );
+            }
+
+            return;
+        }
+
+        if ( string.Equals( _selectedCommand, "hp", StringComparison.OrdinalIgnoreCase ) )
+        {
+            if ( TryGetSelectedPlayerId( out var targetPlayerId ) && TryGetCommandIntValue( 1, 100, out var value ) )
+            {
+                GameManager.RpcSetPlayerVitalByPlayerId( targetPlayerId, "hp", value );
+            }
+
+            return;
+        }
+
+        if ( string.Equals( _selectedCommand, "armor", StringComparison.OrdinalIgnoreCase ) )
+        {
+            if ( TryGetSelectedPlayerId( out var targetPlayerId ) && TryGetCommandIntValue( 0, 100, out var value ) )
+            {
+                GameManager.RpcSetPlayerVitalByPlayerId( targetPlayerId, "armor", value );
+            }
+
+            return;
+        }
+
+        if ( IsTeleportCommand( _selectedCommand ) )
+        {
+            if ( TryGetSelectedPlayerId( out var targetPlayerId ) )
+            {
+                GameManager.RpcAdminTeleportCommandByPlayerId( targetPlayerId, _selectedCommand );
+            }
+
+            return;
+        }
+
+        Log.Info( $"Admin menu command selected: {_selectedCommand} target={_selectedTargetId} value={_commandValue}" );
+    }
+
+    void RunOppositeSelectedCommand()
+    {
+        if ( !CanRunSelectedCommand || !TryGetSelectedConnection( out var target ) )
+            return;
+
+        if ( string.Equals( _selectedCommand, "gag", StringComparison.OrdinalIgnoreCase ) )
+        {
+            GameManager.RpcAdminChatCommand( target, "gag", "", true );
+            return;
+        }
+
+        if ( string.Equals( _selectedCommand, "mute", StringComparison.OrdinalIgnoreCase ) )
+        {
+            GameManager.RpcAdminChatCommand( target, "mute", "", true );
+        }
+    }
+
+    bool IsValueCommand( string command )
+    {
+        return string.Equals( command, "hp", StringComparison.OrdinalIgnoreCase )
+            || string.Equals( command, "armor", StringComparison.OrdinalIgnoreCase );
+    }
+
+    bool IsDualActionCommand( string command )
+    {
+        return string.Equals( command, "gag", StringComparison.OrdinalIgnoreCase )
+            || string.Equals( command, "mute", StringComparison.OrdinalIgnoreCase );
+    }
+
+    bool IsTextInputCommand( string command )
+    {
+        return string.Equals( command, "kick", StringComparison.OrdinalIgnoreCase )
+            || string.Equals( command, "ban", StringComparison.OrdinalIgnoreCase )
+            || string.Equals( command, "asay", StringComparison.OrdinalIgnoreCase )
+            || string.Equals( command, "csay", StringComparison.OrdinalIgnoreCase )
+            || string.Equals( command, "psay", StringComparison.OrdinalIgnoreCase );
+    }
+
+    bool IsTeleportCommand( string command )
+    {
+        return string.Equals( command, "bring", StringComparison.OrdinalIgnoreCase )
+            || string.Equals( command, "goto", StringComparison.OrdinalIgnoreCase )
+            || string.Equals( command, "return", StringComparison.OrdinalIgnoreCase );
+    }
+
+    bool TryGetCommandMessage( out string message )
+    {
+        message = (_commandValue ?? string.Empty).Trim();
+        return !string.IsNullOrWhiteSpace( message );
+    }
+
+    int SliderMin => string.Equals( _selectedCommand, "hp", StringComparison.OrdinalIgnoreCase ) ? 1 : 0;
+    int SliderMax => 100;
+    int SliderStepCount => SliderMax - SliderMin + 1;
+
+    int SliderValue
+    {
+        get
+        {
+            if ( !int.TryParse( _commandValue, out var value ) )
+                return SliderMin;
+
+            return value.Clamp( SliderMin, SliderMax );
+        }
+    }
+
+    void SetSliderValue( int value )
+    {
+        _commandValue = value.Clamp( SliderMin, SliderMax ).ToString();
+    }
+
+    void StartValueSliderDrag( int step )
+    {
+        _isDraggingValueSlider = true;
+        SetSliderValueFromStep( step );
+    }
+
+    void ContinueValueSliderDrag( int step )
+    {
+        if ( !_isDraggingValueSlider )
+            return;
+
+        SetSliderValueFromStep( step );
+    }
+
+    void StopValueSliderDrag()
+    {
+        _isDraggingValueSlider = false;
+    }
+
+    void SetSliderValueFromStep( int step )
+    {
+        SetSliderValue( SliderMin + step.Clamp( 0, SliderStepCount - 1 ) );
+    }
+
+    string GetSliderThumbStyle()
+    {
+        return $"left: {GetSliderPercent():0.###}%;";
+    }
+
+    string GetSliderFillStyle()
+    {
+        return $"width: {GetSliderPercent():0.###}%;";
+    }
+
+    float GetSliderPercent()
+    {
+        var range = Math.Max( 1, SliderMax - SliderMin );
+        return ((SliderValue - SliderMin) / (float)range * 100f).Clamp( 0f, 100f );
+    }
+
+    bool IsMajorSliderTick( int tickIndex )
+    {
+        return tickIndex == 0 || tickIndex == SliderTickCount - 1 || tickIndex % 5 == 0;
+    }
+
+    bool TryGetCommandIntValue( int min, int max, out int value )
+    {
+        if ( !int.TryParse( _commandValue, out value ) )
+            return false;
+
+        value = value.Clamp( min, max );
+        return true;
+    }
+
+    bool RequiresPlayerTarget( string command )
+    {
+        return command is not null
+            && (string.Equals( command, "kick", StringComparison.OrdinalIgnoreCase )
+                || string.Equals( command, "ban", StringComparison.OrdinalIgnoreCase )
+                || string.Equals( command, "hp", StringComparison.OrdinalIgnoreCase )
+                || string.Equals( command, "armor", StringComparison.OrdinalIgnoreCase )
+                || string.Equals( command, "asay", StringComparison.OrdinalIgnoreCase )
+                || string.Equals( command, "csay", StringComparison.OrdinalIgnoreCase )
+                || string.Equals( command, "psay", StringComparison.OrdinalIgnoreCase )
+                || string.Equals( command, "gag", StringComparison.OrdinalIgnoreCase )
+                || string.Equals( command, "mute", StringComparison.OrdinalIgnoreCase )
+                || string.Equals( command, "bring", StringComparison.OrdinalIgnoreCase )
+                || string.Equals( command, "goto", StringComparison.OrdinalIgnoreCase )
+                || string.Equals( command, "return", StringComparison.OrdinalIgnoreCase ));
+    }
+
+    bool RequiresConnectionTarget( string command )
+    {
+        return command is not null
+            && (string.Equals( command, "kick", StringComparison.OrdinalIgnoreCase )
+                || string.Equals( command, "ban", StringComparison.OrdinalIgnoreCase )
+                || string.Equals( command, "asay", StringComparison.OrdinalIgnoreCase )
+                || string.Equals( command, "csay", StringComparison.OrdinalIgnoreCase )
+                || string.Equals( command, "psay", StringComparison.OrdinalIgnoreCase )
+                || string.Equals( command, "gag", StringComparison.OrdinalIgnoreCase )
+                || string.Equals( command, "mute", StringComparison.OrdinalIgnoreCase ));
+    }
+
+    bool TryGetSelectedConnection( out Connection connection )
+    {
+        connection = null;
+
+        var target = AdminTargets.FirstOrDefault( x => x.Id == _selectedTargetId );
+        if ( target is null )
+            return false;
+
+        connection = target.Connection;
+        return connection is not null;
+    }
+
+    bool TryGetSelectedPlayerId( out string playerId )
+    {
+        playerId = null;
+
+        var target = AdminTargets.FirstOrDefault( x => x.Id == _selectedTargetId );
+        if ( target is null || target.PlayerId == Guid.Empty )
+            return false;
+
+        playerId = target.PlayerId.ToString();
+        return true;
+    }
+
+    string GetDefaultReason( string command )
+    {
+        if ( string.Equals( command, "ban", StringComparison.OrdinalIgnoreCase ) )
+            return "Banned";
+
+        if ( string.Equals( command, "kick", StringComparison.OrdinalIgnoreCase ) )
+            return "Kicked";
+
+        return "Admin command";
+    }
+
+    string GetDefaultCommandValue( string command )
+    {
+        if ( string.Equals( command, "hp", StringComparison.OrdinalIgnoreCase ) )
+            return "1";
+
+        if ( string.Equals( command, "armor", StringComparison.OrdinalIgnoreCase ) )
+            return "100";
+
+        return "";
+    }
+
+    string GetCommandButtonText()
+    {
+        return _selectedCommand ?? "";
+    }
+
+    string GetOppositeCommandButtonText()
+    {
+        if ( string.Equals( _selectedCommand, "gag", StringComparison.OrdinalIgnoreCase ) )
+            return "ungag";
+
+        if ( string.Equals( _selectedCommand, "mute", StringComparison.OrdinalIgnoreCase ) )
+            return "unmute";
+
+        return "";
+    }
+
+    string GetTextInputPlaceholder()
+    {
+        if ( string.Equals( _selectedCommand, "csay", StringComparison.OrdinalIgnoreCase ) )
+            return "/me besked";
+
+        if ( string.Equals( _selectedCommand, "asay", StringComparison.OrdinalIgnoreCase ) )
+            return "Admin besked";
+
+        if ( string.Equals( _selectedCommand, "psay", StringComparison.OrdinalIgnoreCase ) )
+            return "Privat besked";
+
+        return "Reason / value";
+    }
+
+    string GetCommandDescription()
+    {
+        if ( string.Equals( _selectedCommand, "hp", StringComparison.OrdinalIgnoreCase ) )
+            return "Sets the hp for target(s).";
+
+        if ( string.Equals( _selectedCommand, "armor", StringComparison.OrdinalIgnoreCase ) )
+            return "Sets the armor for target(s).";
+
+        if ( string.Equals( _selectedCommand, "kick", StringComparison.OrdinalIgnoreCase ) )
+            return "Kicks the selected target.";
+
+        if ( string.Equals( _selectedCommand, "ban", StringComparison.OrdinalIgnoreCase ) )
+            return "Bans the selected target.";
+
+        if ( string.Equals( _selectedCommand, "asay", StringComparison.OrdinalIgnoreCase ) )
+            return "Sender en anonym adminbesked til den valgte spiller.";
+
+        if ( string.Equals( _selectedCommand, "csay", StringComparison.OrdinalIgnoreCase ) )
+            return "Får den valgte spiller til at sende en /me besked.";
+
+        if ( string.Equals( _selectedCommand, "gag", StringComparison.OrdinalIgnoreCase ) )
+            return "Blokerer normal chat. Slash-commands virker stadig.";
+
+        if ( string.Equals( _selectedCommand, "mute", StringComparison.OrdinalIgnoreCase ) )
+            return "Muter eller unmuter spillerens ingame voice.";
+
+        if ( string.Equals( _selectedCommand, "psay", StringComparison.OrdinalIgnoreCase ) )
+            return "Sender en privat besked til den valgte spiller.";
+
+        if ( string.Equals( _selectedCommand, "bring", StringComparison.OrdinalIgnoreCase ) )
+            return "Bringer den valgte spiller hen til dig.";
+
+        if ( string.Equals( _selectedCommand, "goto", StringComparison.OrdinalIgnoreCase ) )
+            return "Teleporterer dig hen til den valgte spiller.";
+
+        if ( string.Equals( _selectedCommand, "return", StringComparison.OrdinalIgnoreCase ) )
+            return "Returnerer spilleren til deres tidligere teleport-lokation.";
+
+        return "Virker ikke endnu.";
+    }
+
+    string GetConnectionGroup( Connection connection )
+    {
+        var role = AdminSystem.Current?.GetRole( connection ) ?? AdminRole.None;
+
+        return role switch
+        {
+            AdminRole.SuperAdmin => "superadmin",
+            AdminRole.Admin => "admin",
+            _ => "user"
+        };
+    }
+
+    IEnumerable<AdminTarget> GetAdminTargets()
+    {
+        var targets = new List<AdminTarget>();
+        var addedPlayerIds = new HashSet<Guid>();
+
+        foreach ( var connection in Connection.All.OrderBy( x => x.DisplayName ) )
+        {
+            var player = Player.FindForConnection( connection );
+            var playerId = player.IsValid() ? player.PlayerId : connection.Id;
+            var id = playerId != Guid.Empty ? playerId.ToString() : $"connection:{connection.Id}";
+
+            targets.Add( new AdminTarget( id, connection.DisplayName, GetConnectionGroup( connection ), connection, playerId ) );
+
+            if ( playerId != Guid.Empty )
+                addedPlayerIds.Add( playerId );
+        }
+
+        foreach ( var player in Game.ActiveScene.GetAll<Player>()
+            .Where( x => x.IsValid() && x.PlayerId != Guid.Empty && !addedPlayerIds.Contains( x.PlayerId ) )
+            .OrderBy( x => x.DisplayName ) )
+        {
+            targets.Add( new AdminTarget( player.PlayerId.ToString(), player.DisplayName, "user", null, player.PlayerId ) );
+        }
+
+        return targets;
+    }
+
+    protected override int BuildHash()
+    {
+        var hash = new HashCode();
+        hash.Add( _isOpen );
+        hash.Add( CanOpenAdminMenu );
+        hash.Add( _activeTab.Title );
+        hash.Add( _activeGroup );
+        hash.Add( _selectedCommand );
+        hash.Add( _selectedTargetId );
+        hash.Add( _commandValue );
+        hash.Add( Connection.All.Count );
+
+        foreach ( var connection in Connection.All )
+        {
+            hash.Add( connection.Id );
+            hash.Add( connection.DisplayName );
+        }
+
+        foreach ( var player in Game.ActiveScene.GetAll<Player>() )
+        {
+            hash.Add( player.PlayerId );
+            hash.Add( player.DisplayName );
+        }
+
+        return hash.ToHashCode();
+    }
+}

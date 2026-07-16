@@ -1,0 +1,260 @@
+@using Sandbox;
+@using Sandbox.UI;
+@using System.Text.Json;
+@namespace Sandbox
+@inherits PanelComponent
+
+<root>
+    <div class="case-stack-panel">
+        <button class="case-stack-close" @onclick="@Close">
+            <label>Luk</label>
+        </button>
+
+        <div class="case-stack-body">
+            <label class="case-stack-title">Case-stack</label>
+
+            <div class="case-list">
+                @if ( Cases.Count == 0 )
+                {
+                    <div class="case-empty">
+                        <label>Ingen cases</label>
+                    </div>
+                }
+                else
+                {
+                    @foreach ( var entry in Cases )
+                    {
+                        <div class="case-row">
+                            <div class="case-copy">
+                                <label class="case-message">@entry.Message / @entry.ReporterName</label>
+                                <label class="case-time">@entry.CreatedTimeText</label>
+                                @if ( entry.IsActive )
+                                {
+                                    <label class="case-staff">Taget af @entry.StaffName</label>
+                                }
+                            </div>
+
+                            <div class="case-actions">
+                                <button class="case-action goto" @onclick="@(() => GoToCase( entry.ReporterSteamId ))">
+                                    <label>Go To</label>
+                                </button>
+                                <button class="case-action remove" @onclick="@(() => RemoveCase( entry.ReporterSteamId ))">
+                                    <label>Fjern</label>
+                                </button>
+                            </div>
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+</root>
+
+@code
+{
+public static CaseStacker Instance { get; private set; }
+
+    List<CaseStackEntry> Cases = [];
+    bool IsOpen;
+    RealTimeSince TimeSinceRefresh;
+
+    Player LocalPlayer => Player.FindLocalPlayer();
+    bool CanOpen => LocalPlayer?.HasAdminAccess == true;
+
+    protected override void OnStart()
+    {
+        Instance = this;
+    }
+
+    protected override void OnDestroy()
+    {
+        if ( Instance == this )
+            Instance = null;
+    }
+
+    protected override void OnUpdate()
+    {
+        if ( Input.Keyboard.Pressed( "L" ) )
+        {
+            HandleCaseStackKey();
+        }
+
+        if ( IsOpen && !CanOpen )
+        {
+            SetOpen( false );
+        }
+
+        if ( IsOpen && TimeSinceRefresh > 1.0f )
+        {
+            RequestCases();
+            TimeSinceRefresh = 0;
+        }
+
+        SetClass( "visible", IsOpen );
+    }
+
+    void HandleCaseStackKey()
+    {
+        if ( !IsOpen )
+        {
+            SetOpen( CanOpen );
+            return;
+        }
+
+        if ( Cases.Count == 0 )
+        {
+            SetOpen( false );
+            return;
+        }
+
+        GoToCase( Cases[0].ReporterSteamId );
+    }
+
+    void SetOpen( bool open )
+    {
+        if ( IsOpen == open )
+            return;
+
+        IsOpen = open;
+
+        if ( IsOpen )
+        {
+            RequestCases();
+            TimeSinceRefresh = 0;
+        }
+
+        StateHasChanged();
+    }
+
+    void Close()
+    {
+        SetOpen( false );
+    }
+
+    void GoToCase( ulong reporterSteamId )
+    {
+        RequestGoToCase( reporterSteamId );
+    }
+
+    void RemoveCase( ulong reporterSteamId )
+    {
+        RequestRemoveCase( reporterSteamId );
+    }
+
+    [Rpc.Host]
+    void RequestCases()
+    {
+        var caller = Rpc.Caller;
+        if ( caller is null )
+            return;
+
+        var json = CaseSystem.GetCaseStackJson( caller );
+        using ( Rpc.FilterInclude( caller ) )
+        {
+            ReceiveCases( json );
+        }
+    }
+
+    [Rpc.Host]
+    void RequestGoToCase( ulong reporterSteamId )
+    {
+        var caller = Rpc.Caller;
+        if ( caller is null )
+            return;
+
+        if ( CaseSystem.TryGoToCaseReporter( caller, reporterSteamId ) )
+        {
+            using ( Rpc.FilterInclude( caller ) )
+            {
+                CloseAfterGoTo();
+            }
+        }
+    }
+
+    [Rpc.Host]
+    void RequestRemoveCase( ulong reporterSteamId )
+    {
+        if ( CaseSystem.TryRemoveCase( Rpc.Caller, reporterSteamId ) )
+        {
+            RequestCases();
+        }
+    }
+
+    [Rpc.Broadcast( NetFlags.HostOnly )]
+    void ReceiveCases( string json )
+    {
+        try
+        {
+            Cases = JsonSerializer.Deserialize<List<CaseStackEntry>>( json ) ?? [];
+        }
+        catch
+        {
+            Cases = [];
+        }
+
+        StateHasChanged();
+    }
+
+    [Rpc.Broadcast( NetFlags.HostOnly )]
+    void CloseAfterGoTo()
+    {
+        SetOpen( false );
+    }
+
+    public static CaseStacker Ensure( Scene scene )
+    {
+        if ( Instance is not null )
+            return Instance;
+
+        if ( scene is null )
+            return null;
+
+        var existing = scene.Get<CaseStacker>();
+        if ( existing is not null )
+            return existing;
+
+        GameObject hud = null;
+        foreach ( var screenPanel in scene.GetAllComponents<ScreenPanel>() )
+        {
+            hud = screenPanel.GameObject;
+            break;
+        }
+
+        if ( !hud.IsValid() )
+            return null;
+
+        var go = new GameObject( true, "Case Stacker" );
+        go.Flags = GameObjectFlags.NotSaved | GameObjectFlags.NotNetworked;
+        go.SetParent( hud );
+
+        return go.AddComponent<CaseStacker>();
+    }
+
+    protected override int BuildHash()
+    {
+        var hash = new HashCode();
+        hash.Add( IsOpen );
+        hash.Add( CanOpen );
+        hash.Add( Cases.Count );
+
+        foreach ( var entry in Cases )
+        {
+            hash.Add( entry.ReporterSteamId );
+            hash.Add( entry.ReporterName );
+            hash.Add( entry.Message );
+            hash.Add( entry.CreatedTimeText );
+            hash.Add( entry.IsActive );
+            hash.Add( entry.StaffName );
+        }
+
+        return hash.ToHashCode();
+    }
+
+    public sealed record CaseStackEntry(
+        ulong ReporterSteamId,
+        string ReporterName,
+        string Message,
+        string CreatedTimeText,
+        bool IsActive,
+        string StaffName );
+}

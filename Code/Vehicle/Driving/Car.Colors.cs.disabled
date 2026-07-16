@@ -1,0 +1,8 @@
+namespace Sandbox.Driving;
+
+// Colors (Tint, WheelsTint, Material, GlassTint) are now on Vehicle base.
+// This file is kept as an empty partial for future Car-specific painting extensions.
+
+public sealed partial class Car
+{
+}

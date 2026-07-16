@@ -1,0 +1,87 @@
+{
+  "RootObject": {
+    "__guid": "c8eb1bd2-0fcb-4d83-9e15-14181894f401",
+    "__version": 2,
+    "Flags": 0,
+    "Name": "inventory",
+    "Position": "0,0,0",
+    "Rotation": "0,0,0,1",
+    "Scale": "1,1,1",
+    "Tags": "",
+    "Enabled": true,
+    "NetworkMode": 1,
+    "NetworkFlags": 0,
+    "NetworkOrphaned": 1,
+    "NetworkTransmit": true,
+    "OwnerTransfer": 1,
+    "Components": [
+      {
+        "__type": "InventoryWeapon",
+        "__guid": "0bba4f8b-dac3-4f83-8f62-4ff3a0dbd752",
+        "__enabled": true,
+        "Flags": 0,
+        "DisplayIcon": {
+          "$compiler": "texture",
+          "$source": "svgsource",
+          "data": {
+            "Size": "512,512",
+            "Source": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\">\n  <path fill=\"#fff\" d=\"M96 118c0-22 18-40 40-40h240c22 0 40 18 40 40v276c0 22-18 40-40 40H136c-22 0-40-18-40-40V118zm72 22v48h176v-48H168zm-8 104v46h192v-46H160zm0 78v46h192v-46H160z\"/>\n</svg>\n",
+            "Colorize": true,
+            "TargetColor": "1,1,1,1",
+            "Scale": 1,
+            "Offset": "0,0",
+            "Rotate": 0,
+            "FlipVertical": false,
+            "FlipHorizontal": false
+          },
+          "compiled": null
+        },
+        "DisplayName": "Inventar",
+        "DroppedGameObject": null,
+        "HoldType": "None",
+        "ItemPrefab": {
+          "_type": "gameobject",
+          "prefab": "weapons/inventory/inventory.prefab"
+        },
+        "MuzzleGameObject": null,
+        "OnComponentDestroy": null,
+        "OnComponentDisabled": null,
+        "OnComponentEnabled": null,
+        "OnComponentFixedUpdate": null,
+        "OnComponentStart": null,
+        "OnComponentUpdate": null,
+        "Value": 0,
+        "ViewModelPrefab": null,
+        "WorldModelPrefab": null
+      }
+    ],
+    "Children": [],
+    "__properties": {
+      "NetworkInterpolation": true,
+      "TimeScale": 1,
+      "WantsSystemScene": true,
+      "Metadata": {},
+      "NavMesh": {
+        "Enabled": false,
+        "IncludeStaticBodies": true,
+        "IncludeKeyframedBodies": true,
+        "EditorAutoUpdate": false,
+        "AgentHeight": 64,
+        "AgentRadius": 16,
+        "AgentStepSize": 18,
+        "AgentMaxSlope": 40,
+        "ExcludedBodies": "",
+        "IncludedBodies": "",
+        "CustomBounds": false
+      }
+    },
+    "__variables": []
+  },
+  "ResourceVersion": 2,
+  "ShowInMenu": true,
+  "MenuPath": "DarkRP/Weapons/Inventar",
+  "MenuIcon": null,
+  "DontBreakAsTemplate": false,
+  "__references": [],
+  "__version": 2
+}

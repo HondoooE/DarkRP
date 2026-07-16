@@ -1,0 +1,7 @@
+namespace Sandbox.Driving;
+
+// Tuning (TuningLevels, resources, tires, differential) is now on Vehicle base.
+
+public sealed partial class Car
+{
+}

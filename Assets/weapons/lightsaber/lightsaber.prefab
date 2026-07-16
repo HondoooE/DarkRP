@@ -1,0 +1,91 @@
+{
+  "RootObject": {
+    "__guid": "15ab0001-f157-4a00-b00b-f15700000001",
+    "__version": 2,
+    "Flags": 0,
+    "Name": "lightsaber",
+    "Position": "0,0,0",
+    "Rotation": "0,0,0,1",
+    "Scale": "1,1,1",
+    "Tags": "",
+    "Enabled": true,
+    "NetworkMode": 1,
+    "NetworkFlags": 0,
+    "NetworkOrphaned": 1,
+    "NetworkTransmit": true,
+    "OwnerTransfer": 1,
+    "Components": [
+      {
+        "__type": "LightsaberWeapon",
+        "__guid": "15ab0002-f157-4a00-b00b-f15700000002",
+        "__enabled": true,
+        "Flags": 0,
+        "DisplayIcon": {
+          "$compiler": "texture",
+          "$source": "svgsource",
+          "data": {
+            "Size": "256,256",
+            "Source": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"#ffffff\" width=\"24\" height=\"24\">\n  <path d=\"M11.5 1.5l1 0l0.5 10l-2 0z\" opacity=\"0.95\"/>\n  <rect x=\"10.8\" y=\"11.5\" width=\"2.4\" height=\"7\" rx=\"0.3\"/>\n  <rect x=\"10.3\" y=\"13.5\" width=\"3.4\" height=\"0.8\"/>\n  <rect x=\"10.5\" y=\"17.5\" width=\"3\" height=\"0.6\"/>\n  <rect x=\"10.8\" y=\"18.5\" width=\"2.4\" height=\"3\" rx=\"0.2\"/>\n  <circle cx=\"12\" cy=\"21.4\" r=\"0.5\"/>\n</svg>\n",
+            "Colorize": false,
+            "TargetColor": "1,1,1,1",
+            "Scale": 1,
+            "Offset": "0,0",
+            "Rotate": 0,
+            "FlipVertical": false,
+            "FlipHorizontal": false
+          },
+          "compiled": null
+        },
+        "DisplayName": "Lightsaber",
+        "HoldType": "Swing",
+        "InventoryOrder": 0,
+        "InventorySlot": 3,
+        "MaterialIcon": "bolt",
+        "OnComponentDestroy": null,
+        "OnComponentDisabled": null,
+        "OnComponentEnabled": null,
+        "OnComponentFixedUpdate": null,
+        "OnComponentStart": null,
+        "OnComponentUpdate": null,
+        "ParentBone": "hold_r",
+        "Value": 5,
+        "ViewModelPrefab": {
+          "_type": "gameobject",
+          "prefab": "weapons/lightsaber/lightsaber_vm.prefab"
+        },
+        "WorldModelPrefab": {
+          "_type": "gameobject",
+          "prefab": "weapons/lightsaber/lightsaber_wm.prefab"
+        }
+      }
+    ],
+    "Children": [],
+    "__properties": {
+      "NetworkInterpolation": true,
+      "TimeScale": 1,
+      "WantsSystemScene": true,
+      "Metadata": {},
+      "NavMesh": {
+        "Enabled": false,
+        "IncludeStaticBodies": true,
+        "IncludeKeyframedBodies": true,
+        "EditorAutoUpdate": false,
+        "AgentHeight": 64,
+        "AgentRadius": 16,
+        "AgentStepSize": 18,
+        "AgentMaxSlope": 40,
+        "ExcludedBodies": "",
+        "IncludedBodies": "",
+        "CustomBounds": false
+      }
+    },
+    "__variables": []
+  },
+  "ResourceVersion": 2,
+  "ShowInMenu": false,
+  "MenuPath": null,
+  "MenuIcon": null,
+  "DontBreakAsTemplate": false,
+  "__references": [],
+  "__version": 2
+}

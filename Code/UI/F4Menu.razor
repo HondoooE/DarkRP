@@ -1,0 +1,1462 @@
+@using Sandbox;
+@using Sandbox.UI;
+@inherits PanelComponent
+
+<root>
+    <div class="body">
+        <div class="window-title">
+            <label class="server-name">@MenuTitle</label>
+
+            <div class="close-button" @onclick="@(() => SetOpen( false ))">X</div>
+        </div>
+
+        <div class="menu">
+            <div class="tabs">
+                @if ( _managementOpen )
+                {
+                    @foreach ( var item in NavigationItems )
+                    {
+                        <div class="section-button @GetNavigationClass( item.Page ) @(_currentPage == item.Page ? "active" : "")"
+                             @onmouseover="@(() => OnSectionHover( item.Page ))"
+                             @onmouseleave="@(() => _hoveredPage = null)"
+                             @onclick="@(() => SelectPage( item.Page ))">
+                            <label class="tab-title">@item.Title</label>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <label class="tab-visual-label jobs-label">Jobs</label>
+                    <label class="tab-visual-label diverse-label">Diverse</label>
+                    <div class="active-tab-line @(_currentPage == ScoreboardPage.Shop ? "diverse" : "jobs")"></div>
+                    <div class="tab-hitbox jobs-hitbox"
+                         @onmouseover="@(() => OnSectionHover( ScoreboardPage.Jobs ))"
+                         @onmouseleave="@(() => _hoveredPage = null)"
+                         @onclick="@(() => SelectPage( ScoreboardPage.Jobs ))"></div>
+                    <div class="tab-hitbox diverse-hitbox"
+                         @onmouseover="@(() => OnSectionHover( ScoreboardPage.Shop ))"
+                         @onmouseleave="@(() => _hoveredPage = null)"
+                         @onclick="@(() => SelectPage( ScoreboardPage.Shop ))"></div>
+                }
+            </div>
+
+            <div class="page-container">
+                <div class="page-root @(_currentPage == ScoreboardPage.Dashboard ? "active" : "hidden")">
+                    <SpawnMenuContent>
+                        <Body>
+                            <div class="page-center">
+                                <div class="dashboard-layout">
+                                    <div class="dashboard-left menuinner">
+                                        <h1>Session</h1>
+
+                                        <div class="info-row">
+                                            <label class="key">Name</label>
+                                            <label class="value">@LocalPlayerName</label>
+                                        </div>
+
+                                        <div class="info-row">
+                                            <label class="key">Current Job</label>
+                                            <label class="value">@LocalPlayerJob</label>
+                                        </div>
+
+                                        <div class="info-row">
+                                            <label class="key">Wallet</label>
+                                            <label class="value">@FormatCurrency( LocalPlayerMoney )</label>
+                                        </div>
+
+                                        <div class="info-row">
+                                            <label class="key">Salary</label>
+                                            <label class="value">@FormatCurrency( LocalPlayerSalary )</label>
+                                        </div>
+
+                                        <div class="info-row">
+                                            <label class="key">Server</label>
+                                            <label class="value">@SessionType</label>
+                                        </div>
+
+                                        <div class="money-drop-wrap">
+                                            <div class="money-drop-panel">
+                                                <label class="money-drop-label">Drop Money</label>
+                                                <div class="money-drop-controls">
+                                                    <MoneyDropEntry @ref="DropMoneyEntry"
+                                                                    class="menu-input money-drop-input"
+                                                                    Placeholder="Amount"
+                                                                    Value:bind=@_dropMoneyValue
+                                                                    OnTabPressed="@CloseFromDropEntry"
+                                                                    @onsubmit="@DropMoney" />
+                                                    <Button Text="Drop"
+                                                            Icon="$"
+                                                            class="menu-action primary"
+                                                            Disabled="@(!CanDropMoney)"
+                                                            @onclick="@DropMoney" />
+                                                </div>
+                                            </div>
+
+                                            <div class="roleplay-name-panel">
+                                                <label class="money-drop-label">Set RP Name</label>
+                                                <div class="money-drop-controls">
+                                                    <TabTextEntry @ref="RoleplayNameEntry"
+                                                                  class="menu-input money-drop-input"
+                                                                  Placeholder="Roleplay name"
+                                                                  Value:bind=@_roleplayNameValue
+                                                                  OnTabPressed="@CloseFromRoleplayNameEntry"
+                                                                  @onsubmit="@SubmitRoleplayName" />
+                                                    <Button Text="Set"
+                                                            Icon="person"
+                                                            class="menu-action primary"
+                                                            Disabled="@(!CanSubmitRoleplayName)"
+                                                            @onclick="@SubmitRoleplayName" />
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="dashboard-right menuinner city-laws-panel">
+                                        <div class="laws-heading">
+                                            <div class="laws-heading-copy">
+                                                <h1>City Code</h1>
+                                                <label class="laws-description">Permanent city laws plus active mayor orders, mirrored on every lawboard.</label>
+                                            </div>
+                                            <label class="laws-count">@CityLaws.Count / @CityLawManager.MaxLaws</label>
+                                        </div>
+
+                                        <div class="laws-list">
+                                        @if ( CityLaws.Count == 0 )
+                                        {
+                                            <div class="law-empty">
+                                                <label>No city laws posted.</label>
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            @for ( var i = 0; i < CityLaws.Count; i++ )
+                                            {
+                                                var lawIndex = i;
+                                                var law = CityLaws[i];
+                                                var isPermanentLaw = CityLawManager.IsPermanentLawIndex( lawIndex );
+
+                                                <div class="law-row @(isPermanentLaw ? "permanent" : "mayor-order")">
+                                                    <label class="law-number">@(i + 1)</label>
+                                                    <div class="law-copy">
+                                                        <div class="law-meta">
+                                                            <label class="law-type">@(isPermanentLaw ? "Permanent" : "Mayor Order")</label>
+                                                        </div>
+                                                        <label class="law-text">@law</label>
+                                                    </div>
+
+                                                    @if ( CanManageCityLaws && !isPermanentLaw )
+                                                    {
+                                                        <Button Text="Remove"
+                                                                Icon="delete"
+                                                                class="menu-action law-remove"
+                                                                @onclick="@(() => RemoveCityLaw( lawIndex ))" />
+                                                    }
+                                                </div>
+                                            }
+                                        }
+                                        </div>
+
+                                        @if ( CanManageCityLaws )
+                                        {
+                                            <div class="law-editor">
+                                                <label class="law-editor-label">Add City Law</label>
+                                                <div class="law-editor-controls">
+                                                    <TabTextEntry @ref="LawEntry"
+                                                                  class="menu-input law-input"
+                                                                  Placeholder="New city law"
+                                                                  Value:bind=@_cityLawValue
+                                                                  OnTabPressed="@CloseFromLawEntry"
+                                                                  @onsubmit="@SubmitCityLaw" />
+                                                    <Button Text="Add"
+                                                            Icon="gavel"
+                                                            class="menu-action primary"
+                                                            Disabled="@(!CanSubmitCityLaw)"
+                                                            @onclick="@SubmitCityLaw" />
+                                                </div>
+                                                <label class="law-limit">@CityLawTextLength / @CityLawManager.MaxLawLength</label>
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <label class="law-hint">Only the Mayor can change city laws.</label>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        </Body>
+                    </SpawnMenuContent>
+                </div>
+
+                <div class="page-root jobs-page @(_currentPage == ScoreboardPage.Jobs ? "active" : "hidden")">
+                    <div class="jobs-list">
+                        @foreach ( var job in JobDefinitions )
+                        {
+                            var isCurrentJob = IsCurrentJob( job );
+                            var canSelectJob = CanSelectJob( job );
+                            var capabilityTags = GetJobCapabilityTags( job ).ToArray();
+
+                            <div class="job-entry @(isCurrentJob ? "current" : "") @(!canSelectJob && !isCurrentJob ? "full" : "") @(canSelectJob ? "selectable" : "")"
+                                 @onclick="@(() => SelectJob( job ))">
+                                <div class="job-swatch" style="@GetJobBackgroundStyle( job )">
+                                    <label>@GetJobInitials( job )</label>
+                                </div>
+
+                                <div class="job-main">
+                                    <div class="job-topline">
+                                        <label class="job-name">@job.Title</label>
+                                    </div>
+
+                                    <label class="job-category">@GetJobMenuDetailText( job )</label>
+                                </div>
+
+                                <div class="job-permissions">
+                                    @for ( var row = 0; row < 2; row++ )
+                                    {
+                                        <div class="permission-row">
+                                            @for ( var column = 0; column < 2; column++ )
+                                            {
+                                                var tagIndex = row * 2 + column;
+
+                                                if ( tagIndex < capabilityTags.Length )
+                                                {
+                                                    <div class="permission-tag allowed">
+                                                        <IconPanel class="permission-icon" Text="check" />
+                                                        <label>@capabilityTags[tagIndex]</label>
+                                                    </div>
+                                                }
+                                                else
+                                                {
+                                                    <div class="permission-tag empty"></div>
+                                                }
+                                            }
+                                        </div>
+                                    }
+                                </div>
+
+                                <Button Text="Formål & Regler"
+                                        class="job-rules"
+                                        @onclick:stopPropagation="true" />
+
+                                <div class="job-meta">
+                                    @if ( isCurrentJob )
+                                    {
+                                        <label class="job-status current">Current</label>
+                                    }
+                                    else if ( !canSelectJob )
+                                    {
+                                        <label class="job-status full">Full</label>
+                                    }
+                                    else
+                                    {
+                                        <Button Text="@GetJobSelectText( job )"
+                                                class="job-select"
+                                                @onclick:stopPropagation="true"
+                                                @onclick="@(() => SelectJob( job ))" />
+                                    }
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <div class="page-root @(_currentPage == ScoreboardPage.Shop ? "active" : "hidden")">
+                    <div class="diverse-shop">
+                        @foreach ( var item in GetDiverseShopItems() )
+                        {
+                            <div class="diverse-shop-entry">
+                                <div class="shop-item-icon">
+                                    <IconPanel Text="@GetShopItemIcon( item )" />
+                                </div>
+
+                                <div class="shop-copy">
+                                    <label class="shop-name">@item.Name</label>
+                                    <label class="shop-price-line">@GetShopItemDetailText( item )</label>
+                                </div>
+
+                                <div class="shop-buy-group">
+                                    @if ( IsPrinterShopItem( item ) )
+                                    {
+                                        <div class="shop-bulk-row">
+                                            <Button Text="2"
+                                                    class="shop-buy-small"
+                                                    Disabled="@(!CanBuyPrinterDefinition( SilverPrinterDefinitionPath ))"
+                                                    @onclick="@(() => BuyPrinterDefinition( SilverPrinterDefinitionPath ))" />
+                                            <Button Text="3"
+                                                    class="shop-buy-small"
+                                                    Disabled="@(!CanBuyPrinterDefinition( GoldPrinterDefinitionPath ))"
+                                                    @onclick="@(() => BuyPrinterDefinition( GoldPrinterDefinitionPath ))" />
+                                            <Button Text="4"
+                                                    class="shop-buy-small"
+                                                    Disabled="@(!CanBuyPrinterDefinition( DiamondPrinterDefinitionPath ))"
+                                                    @onclick="@(() => BuyPrinterDefinition( DiamondPrinterDefinitionPath ))" />
+                                        </div>
+                                    }
+                                    else if ( HasBulkBuyOptions( item ) )
+                                    {
+                                        <div class="shop-bulk-row">
+                                            <Button Text="3x"
+                                                    class="shop-buy-small"
+                                                    Disabled="@(!CanBuyShopItem( item ))"
+                                                    @onclick="@(() => BuyShopItem( item ))" />
+                                            <Button Text="5x"
+                                                    class="shop-buy-small"
+                                                    Disabled="@(!CanBuyShopItem( item ))"
+                                                    @onclick="@(() => BuyShopItem( item ))" />
+                                        </div>
+                                    }
+
+                                    <Button Text="Køb"
+                                            class="shop-buy-main"
+                                            Disabled="@(!CanBuyShopItem( item ))"
+                                            @onclick="@(() => BuyShopItem( item ))" />
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                @if ( CanAccessAdministration )
+                {
+                    <div class="page-root @(_currentPage == ScoreboardPage.Administration ? "active" : "hidden")">
+                        <SpawnMenuContent>
+                            <Body>
+                                <div class="page-center">
+                                    <div class="dashboard-layout">
+                                        <div class="dashboard-left menuinner">
+                                            <h1>Administration</h1>
+
+                                            <div class="info-row admin-info-row">
+                                                <label class="key">Your Role</label>
+                                                <label class="value">@GetRoleLabel( LocalPlayerAdminRole )</label>
+                                            </div>
+
+                                            <div class="info-row admin-info-row">
+                                                <label class="key">Server</label>
+                                                <label class="value">@SessionType</label>
+                                            </div>
+
+                                            <div class="info-row admin-info-row">
+                                                <label class="key">Moderation</label>
+                                                <label class="value">Right click a player to kick, ban or manage roles.</label>
+                                            </div>
+
+                                            @if ( CanManageAdminRoles )
+                                            {
+                                                <div class="admin-panel">
+                                                    <label class="admin-panel-label">Manage By SteamID</label>
+                                                    <TabTextEntry @ref="AdminSteamIdEntry"
+                                                                  class="menu-input admin-steam-input"
+                                                                  Placeholder="Steam ID64"
+                                                                  Value:bind=@_adminSteamIdValue
+                                                                  OnTabPressed="@CloseFromAdminEntry" />
+                                                    <div class="admin-actions">
+                                                        <Button Text="Set Admin"
+                                                                Icon="security"
+                                                                class="menu-action primary"
+                                                                Disabled="@(!CanSubmitAdminSteamId)"
+                                                                @onclick="@(() => SubmitAdminRole( AdminRole.Admin ))" />
+                                                        <Button Text="Set SuperAdmin"
+                                                                Icon="stars"
+                                                                class="menu-action primary"
+                                                                Disabled="@(!CanSubmitAdminSteamId)"
+                                                                @onclick="@(() => SubmitAdminRole( AdminRole.SuperAdmin ))" />
+                                                        <Button Text="Remove"
+                                                                Icon="person_off"
+                                                                class="menu-action primary"
+                                                                Disabled="@(!CanSubmitAdminSteamId)"
+                                                                @onclick="@(() => SubmitAdminRole( AdminRole.None ))" />
+                                                    </div>
+                                                </div>
+                                            }
+                                        </div>
+
+                                        <div class="dashboard-right menuinner">
+                                            <h1>Online Staff</h1>
+
+                                            @{
+                                                var onlineStaff = GetOnlineStaff().ToArray();
+                                            }
+
+                                            @if ( onlineStaff.Length == 0 )
+                                            {
+                                                <div class="action-row admin-staff-row">
+                                                    <div class="action-copy admin-action-copy">
+                                                        <label class="action-title">No staff online</label>
+                                                        <label class="action-description">Admins and superadmins currently connected will appear here.</label>
+                                                    </div>
+                                                </div>
+                                            }
+                                            else
+                                            {
+                                                @foreach ( var staff in onlineStaff )
+                                                {
+                                                    <div class="action-row admin-staff-row">
+                                                        <div class="action-copy admin-action-copy">
+                                                            <label class="action-title">@staff.DisplayName</label>
+                                                            <label class="action-description">SteamID: @staff.Connection?.SteamId</label>
+                                                        </div>
+
+                                                        <label class="admin-role @GetRoleClass( GetPlayerAdminRole( staff ) )">@GetRoleLabel( GetPlayerAdminRole( staff ) )</label>
+                                                    </div>
+                                                }
+                                            }
+
+                                            @{
+                                                var savedStaff = GetSavedStaffEntries().ToArray();
+                                            }
+
+                                            @if ( Networking.IsHost && CanManageAdminRoles )
+                                            {
+                                                <h1>Offline Staff</h1>
+
+                                                @if ( savedStaff.Length == 0 )
+                                                {
+                                                    <div class="action-row admin-staff-row">
+                                                        <div class="action-copy admin-action-copy">
+                                                            <label class="action-title">No offline staff</label>
+                                                            <label class="action-description">Add a SteamID here or use the player list context menu.</label>
+                                                        </div>
+                                                    </div>
+                                                }
+                                                else
+                                                {
+                                                    @foreach ( var entry in savedStaff )
+                                                    {
+                                                        <div class="action-row admin-staff-row">
+                                                            <div class="action-copy admin-action-copy">
+                                                                <label class="action-title">@entry.Value.DisplayName</label>
+                                                                <label class="action-description">SteamID: @entry.Key</label>
+                                                            </div>
+
+                                                            <label class="admin-role @GetRoleClass( entry.Value.Role )">@GetRoleLabel( entry.Value.Role )</label>
+                                                        </div>
+                                                    }
+                                                }
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+                            </Body>
+                        </SpawnMenuContent>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="menu-overlay" @ref="MenuOverlay"></div>
+</root>
+
+@code
+{
+    enum ScoreboardPage
+    {
+        Dashboard,
+        Jobs,
+        Shop,
+        Administration
+    }
+
+    sealed class NavigationItem
+    {
+        public NavigationItem( ScoreboardPage page, string title )
+        {
+            Page = page;
+            Title = title;
+        }
+
+        public ScoreboardPage Page { get; }
+        public string Title { get; }
+    }
+
+    sealed class ShopSection
+    {
+        public ShopSection( string title, string description, ShopItem[] items )
+        {
+            Title = title;
+            Description = description;
+            Items = items;
+        }
+
+        public string Title { get; }
+        public string Description { get; }
+        public ShopItem[] Items { get; }
+    }
+
+    sealed class ShopItem
+    {
+        public ShopItem(
+            string name,
+            int price,
+            string description,
+            string printerDefinitionPath = null,
+            string weaponPrefabPath = null,
+            string shipmentWeaponPrefabPath = null,
+            string ammoPrefabPath = null,
+            string miscPrefabPath = null,
+            int shipmentCount = 0 )
+        {
+            Name = name;
+            Price = price;
+            Description = description;
+            PrinterDefinitionPath = printerDefinitionPath;
+            WeaponPrefabPath = weaponPrefabPath;
+            ShipmentWeaponPrefabPath = shipmentWeaponPrefabPath;
+            AmmoPrefabPath = ammoPrefabPath;
+            MiscPrefabPath = miscPrefabPath;
+            ShipmentCount = shipmentCount;
+        }
+
+        public string Name { get; }
+        public int Price { get; }
+        public string Description { get; }
+        public string PrinterDefinitionPath { get; }
+        public string WeaponPrefabPath { get; }
+        public string ShipmentWeaponPrefabPath { get; }
+        public string AmmoPrefabPath { get; }
+        public string MiscPrefabPath { get; }
+        public int ShipmentCount { get; }
+    }
+
+    ScoreboardPage _currentPage = ScoreboardPage.Jobs;
+    ScoreboardPage? _hoveredPage;
+    string _mapTitle = null;
+    string _selectedShopSection = "Printers";
+    string _dropMoneyValue = "";
+    string _roleplayNameValue = "";
+    string _cityLawValue = "";
+    string _adminSteamIdValue = "";
+    bool _isOpen;
+    bool _managementOpen;
+    static Panel _currentMenuOverlay;
+    const string BronzePrinterDefinitionPath = "entities/printer/bronze.pdef";
+    const string SilverPrinterDefinitionPath = "entities/printer/silver.pdef";
+    const string GoldPrinterDefinitionPath = "entities/printer/gold.pdef";
+    const string DiamondPrinterDefinitionPath = "entities/printer/diamond.pdef";
+    MoneyDropEntry DropMoneyEntry = default;
+    TabTextEntry RoleplayNameEntry = default;
+    TabTextEntry LawEntry = default;
+    TabTextEntry AdminSteamIdEntry = default;
+    Panel MenuOverlay = default;
+    int PlayerCount => Scene.GetAll<PlayerData>().Count();
+    Player LocalPlayer => Player.FindLocalPlayer();
+    int LocalPlayerMoney => LocalPlayer?.Money ?? 0;
+    int LocalPlayerSalary => LocalPlayer?.CurrentJobDefinition?.Salary ?? 0;
+    int LocalOwnedPrinterCount => MoneyPrinter.CountOwned( Connection.Local );
+    string LocalPlayerJob => string.IsNullOrWhiteSpace( LocalPlayer?.JobTitle ) ? "Citizen" : LocalPlayer.JobTitle;
+    bool CanDropMoney => TryGetDropMoneyAmount( out var amount ) && LocalPlayer?.CanAfford( amount ) == true;
+    bool CanSubmitRoleplayName => TryGetRoleplayName( out var roleplayName ) && !string.Equals( LocalPlayerName, roleplayName, StringComparison.Ordinal );
+    IReadOnlyList<string> CityLaws => (CityLawManager.Current?.Laws ?? CityLawManager.PermanentLaws)
+        .Select( CityLawManager.TranslateLegacyLaw )
+        .ToArray();
+    bool CanManageCityLaws => LocalPlayer?.IsMayor == true;
+    bool CanSubmitCityLaw => CanManageCityLaws && TryGetCityLawText( out _ ) && CityLaws.Count < CityLawManager.MaxLaws;
+    int CityLawTextLength => Math.Min( (_cityLawValue ?? string.Empty).Trim().Length, CityLawManager.MaxLawLength );
+    bool CanAccessAdministration => LocalPlayer?.HasAdminAccess == true;
+    bool CanManageAdminRoles => LocalPlayer?.HasSuperAdminAccess == true;
+    bool CanSubmitAdminSteamId => TryGetAdminSteamId( out _ );
+    AdminRole LocalPlayerAdminRole => LocalPlayer?.HasSuperAdminAccess == true ? AdminRole.SuperAdmin : LocalPlayer?.AdminRole ?? AdminRole.None;
+    IReadOnlyList<MoneyPrinterDefinition> PrinterDefinitions => MoneyPrinterDefinition.GetAll();
+    IReadOnlyList<JobDefinition> JobDefinitions => BuildJobDefinitions();
+    ShopSection[] ShopSections => BuildShopSections();
+    NavigationItem[] NavigationItems => BuildNavigationItems();
+    string MenuTitle => _managementOpen ? "DarkRP Management" : "Nexu";
+
+    string LocalPlayerName
+        => Scene.GetAll<PlayerData>().FirstOrDefault( x => x.IsMe )?.DisplayName ?? "Current Player";
+
+    string SessionType => Networking.IsHost ? "Host" : "Client";
+
+    ShopSection CurrentShopSection
+        => ShopSections.FirstOrDefault( x => x.Title == _selectedShopSection ) ?? ShopSections.First();
+
+    IEnumerable<ShopItem> GetVisibleShopItems()
+    {
+        if ( CurrentShopSection.Title == "Weapons" )
+        {
+            return CurrentShopSection.Items.Where( item =>
+            {
+                if ( string.IsNullOrWhiteSpace( item.WeaponPrefabPath ) )
+                    return true;
+
+                var definition = WeaponShopCatalog.Get( item.WeaponPrefabPath );
+                return WeaponShopCatalog.ShouldShowInShop( LocalPlayer, definition );
+            } );
+        }
+
+        if ( CurrentShopSection.Title == "Shipments" )
+        {
+            return CurrentShopSection.Items.Where( item =>
+            {
+                if ( string.IsNullOrWhiteSpace( item.ShipmentWeaponPrefabPath ) )
+                    return true;
+
+                var definition = WeaponShipmentCatalog.Get( item.ShipmentWeaponPrefabPath );
+                return WeaponShipmentCatalog.ShouldShowInShop( LocalPlayer, definition );
+            } );
+        }
+
+        if ( CurrentShopSection.Title == "Ammo" )
+        {
+            return CurrentShopSection.Items.Where( item =>
+            {
+                if ( string.IsNullOrWhiteSpace( item.AmmoPrefabPath ) )
+                    return true;
+
+                var definition = AmmoShopCatalog.Get( item.AmmoPrefabPath );
+                return AmmoShopCatalog.ShouldShowInShop( LocalPlayer, definition );
+            } );
+        }
+
+        if ( CurrentShopSection.Title == "Miscellaneous" )
+        {
+            return CurrentShopSection.Items.Where( item =>
+            {
+                if ( string.IsNullOrWhiteSpace( item.MiscPrefabPath ) )
+                    return true;
+
+                var definition = MiscShopCatalog.Get( item.MiscPrefabPath );
+                return MiscShopCatalog.ShouldShowInShop( LocalPlayer, definition );
+            } );
+        }
+
+        return CurrentShopSection.Items;
+    }
+
+    protected override void OnTreeFirstBuilt()
+    {
+        base.OnTreeFirstBuilt();
+        FetchMap();
+    }
+
+    void SelectPage( ScoreboardPage page )
+    {
+        _currentPage = page;
+    }
+
+    string GetNavigationClass( ScoreboardPage page )
+    {
+        return page switch
+        {
+            ScoreboardPage.Jobs => "jobs-tab",
+            ScoreboardPage.Shop => "diverse-tab",
+            ScoreboardPage.Dashboard => "dashboard-tab",
+            ScoreboardPage.Administration => "admin-tab",
+            _ => ""
+        };
+    }
+
+    NavigationItem[] BuildNavigationItems()
+    {
+        if ( _managementOpen )
+        {
+            var managementItems = new List<NavigationItem>
+            {
+                new( ScoreboardPage.Dashboard, "Dashboard" )
+            };
+
+            if ( CanAccessAdministration )
+            {
+                managementItems.Add( new NavigationItem( ScoreboardPage.Administration, "Administration" ) );
+            }
+
+            return managementItems.ToArray();
+        }
+
+        return
+        [
+            new( ScoreboardPage.Jobs, "Jobs" ),
+            new( ScoreboardPage.Shop, "Diverse" )
+        ];
+    }
+
+    void OnSectionHover( ScoreboardPage page )
+    {
+        if ( _hoveredPage == page ) return;
+
+        _hoveredPage = page;
+        Sound.Play( "sounds/kenney/ui/ui.button.over.sound" );
+    }
+
+    void SelectShopSection( string name )
+    {
+        _selectedShopSection = name;
+    }
+
+    IEnumerable<ShopItem> GetDiverseShopItems()
+    {
+        return ShopSections
+            .SelectMany( section => section.Items )
+            .Where( item => !IsAdditionalPrinterShopItem( item ) )
+            .Where( ShouldShowShopItem );
+    }
+
+    bool IsPrinterShopItem( ShopItem item )
+    {
+        return !string.IsNullOrWhiteSpace( item?.PrinterDefinitionPath );
+    }
+
+    bool IsAdditionalPrinterShopItem( ShopItem item )
+    {
+        return IsPrinterShopItem( item )
+            && !string.Equals( item.PrinterDefinitionPath, BronzePrinterDefinitionPath, StringComparison.OrdinalIgnoreCase );
+    }
+
+    bool ShouldShowShopItem( ShopItem item )
+    {
+        if ( item is null )
+            return false;
+
+        if ( !string.IsNullOrWhiteSpace( item.WeaponPrefabPath ) )
+        {
+            var definition = WeaponShopCatalog.Get( item.WeaponPrefabPath );
+            return WeaponShopCatalog.ShouldShowInShop( LocalPlayer, definition );
+        }
+
+        if ( !string.IsNullOrWhiteSpace( item.ShipmentWeaponPrefabPath ) )
+        {
+            var definition = WeaponShipmentCatalog.Get( item.ShipmentWeaponPrefabPath );
+            return WeaponShipmentCatalog.ShouldShowInShop( LocalPlayer, definition );
+        }
+
+        if ( !string.IsNullOrWhiteSpace( item.AmmoPrefabPath ) )
+        {
+            var definition = AmmoShopCatalog.Get( item.AmmoPrefabPath );
+            return AmmoShopCatalog.ShouldShowInShop( LocalPlayer, definition );
+        }
+
+        if ( !string.IsNullOrWhiteSpace( item.MiscPrefabPath ) )
+        {
+            var definition = MiscShopCatalog.Get( item.MiscPrefabPath );
+            return MiscShopCatalog.ShouldShowInShop( LocalPlayer, definition );
+        }
+
+        return true;
+    }
+
+    string GetShopItemIcon( ShopItem item )
+    {
+        if ( !string.IsNullOrWhiteSpace( item.PrinterDefinitionPath ) )
+            return "view_module";
+
+        if ( !string.IsNullOrWhiteSpace( item.ShipmentWeaponPrefabPath ) )
+            return "inventory_2";
+
+        if ( !string.IsNullOrWhiteSpace( item.WeaponPrefabPath ) )
+            return "settings_input_component";
+
+        if ( !string.IsNullOrWhiteSpace( item.AmmoPrefabPath ) )
+            return "inventory";
+
+        if ( !string.IsNullOrWhiteSpace( item.MiscPrefabPath ) )
+            return "widgets";
+
+        return "shopping_cart";
+    }
+
+    string GetShopItemDetailText( ShopItem item )
+    {
+        if ( item is null )
+            return "";
+
+        if ( !string.IsNullOrWhiteSpace( item.PrinterDefinitionPath ) )
+            return $"{FormatKr( item.Price )}";
+
+        if ( !string.IsNullOrWhiteSpace( item.AmmoPrefabPath ) )
+            return $"{FormatKr( item.Price )} - {GetAmmoReserveText( item )}";
+
+        if ( !string.IsNullOrWhiteSpace( item.ShipmentWeaponPrefabPath ) )
+            return $"{FormatKr( item.Price )} - {item.ShipmentCount} stk";
+
+        return FormatKr( item.Price );
+    }
+
+    bool HasBulkBuyOptions( ShopItem item )
+    {
+        return !string.IsNullOrWhiteSpace( item.WeaponPrefabPath )
+            || !string.IsNullOrWhiteSpace( item.AmmoPrefabPath )
+            || !string.IsNullOrWhiteSpace( item.ShipmentWeaponPrefabPath );
+    }
+
+    bool CanBuyShopItem( ShopItem item )
+    {
+        if ( !string.IsNullOrWhiteSpace( item.PrinterDefinitionPath ) )
+            return CanBuyPrinter( item );
+
+        if ( !string.IsNullOrWhiteSpace( item.WeaponPrefabPath ) )
+            return CanBuyWeapon( item );
+
+        if ( !string.IsNullOrWhiteSpace( item.ShipmentWeaponPrefabPath ) )
+            return CanBuyShipment( item );
+
+        if ( !string.IsNullOrWhiteSpace( item.AmmoPrefabPath ) )
+            return CanBuyAmmo( item );
+
+        if ( !string.IsNullOrWhiteSpace( item.MiscPrefabPath ) )
+            return CanBuyMiscItem( item );
+
+        return false;
+    }
+
+    void BuyShopItem( ShopItem item )
+    {
+        if ( !CanBuyShopItem( item ) )
+            return;
+
+        if ( !string.IsNullOrWhiteSpace( item.PrinterDefinitionPath ) )
+            BuyPrinter( item );
+        else if ( !string.IsNullOrWhiteSpace( item.WeaponPrefabPath ) )
+            BuyWeapon( item );
+        else if ( !string.IsNullOrWhiteSpace( item.ShipmentWeaponPrefabPath ) )
+            BuyShipment( item );
+        else if ( !string.IsNullOrWhiteSpace( item.AmmoPrefabPath ) )
+            BuyAmmo( item );
+        else if ( !string.IsNullOrWhiteSpace( item.MiscPrefabPath ) )
+            BuyMiscItem( item );
+    }
+
+    bool CanBuyPrinterDefinition( string printerDefinitionPath )
+    {
+        var definition = MoneyPrinterDefinition.Get( printerDefinitionPath );
+        return definition is not null
+            && LocalPlayer?.CanAfford( definition.Price ) == true
+            && LocalOwnedPrinterCount < MoneyPrinterDefinition.MaxOwnedPerPlayer;
+    }
+
+    void BuyPrinterDefinition( string printerDefinitionPath )
+    {
+        if ( !CanBuyPrinterDefinition( printerDefinitionPath ) )
+            return;
+
+        LocalPlayer?.RequestBuyPrinter( printerDefinitionPath );
+    }
+
+    bool IsCurrentJob( JobDefinition job )
+    {
+        return job is not null
+            && string.Equals( LocalPlayer?.JobDefinitionPath, job.ResourcePath, StringComparison.OrdinalIgnoreCase );
+    }
+
+    bool CanSelectJob( JobDefinition job )
+    {
+        return job is not null
+            && LocalPlayer is not null
+            && JobManager.CanJoin( LocalPlayer, job, out _ )
+            && !IsCurrentJob( job );
+    }
+
+    string GetJobAccentStyle( JobDefinition job )
+    {
+        return $"color: {FormatColorCss( job?.GetDisplayColor() ?? Color.White )};";
+    }
+
+    string GetJobBackgroundStyle( JobDefinition job )
+    {
+        return $"background-color: {FormatColorCss( job?.GetDisplayColor() ?? Color.White )};";
+    }
+
+    string GetJobInitials( JobDefinition job )
+    {
+        var title = job?.Title;
+        if ( string.IsNullOrWhiteSpace( title ) )
+            return "?";
+
+        var parts = title.Split( ' ', StringSplitOptions.RemoveEmptyEntries );
+        if ( parts.Length == 1 )
+            return parts[0][0].ToString().ToUpperInvariant();
+
+        return string.Concat( parts.Take( 2 ).Select( x => char.ToUpperInvariant( x[0] ) ) );
+    }
+
+    IEnumerable<string> GetJobCapabilityTags( JobDefinition job )
+    {
+        if ( job is null )
+            yield break;
+
+        var title = job.Title ?? string.Empty;
+		if ( title.Contains( "Thief", StringComparison.OrdinalIgnoreCase )
+			|| title.Contains( "Gang", StringComparison.OrdinalIgnoreCase )
+			|| title.Contains( "Mob Boss", StringComparison.OrdinalIgnoreCase ) )
+		{
+			yield return "KIDNAP";
+			yield return "RAID";
+            yield return "CAR JACK";
+            yield return "MUG";
+            yield break;
+        }
+    }
+
+    static string FormatColorCss( Color color )
+    {
+        return $"rgba({(int)(color.r * 255f)}, {(int)(color.g * 255f)}, {(int)(color.b * 255f)}, {color.a:0.###})";
+    }
+
+    string GetJobSlotsText( JobDefinition job ) => JobManager.FormatSlots( job );
+    string GetJobSelectText( JobDefinition job ) => job?.RequiresVote == true ? "Stem om Job" : "Bliv Job";
+
+    string GetJobMenuDetailText( JobDefinition job )
+    {
+        return IsPoliceJob( job ) ? "Skjult" : GetJobSlotsText( job );
+    }
+
+    bool IsPoliceJob( JobDefinition job )
+    {
+        var title = job?.Title ?? string.Empty;
+        var path = job?.ResourcePath ?? string.Empty;
+
+        return path.Contains( "civil_protection", StringComparison.OrdinalIgnoreCase )
+            || path.Contains( "police", StringComparison.OrdinalIgnoreCase )
+            || title.Contains( "Police", StringComparison.OrdinalIgnoreCase )
+            || title.Contains( "Civil Protection", StringComparison.OrdinalIgnoreCase )
+            || title.Contains( "Politi", StringComparison.OrdinalIgnoreCase )
+            || title.Contains( "Indsatsleder", StringComparison.OrdinalIgnoreCase );
+    }
+
+    string GetJobStartingGearText( JobDefinition job )
+    {
+        if ( job?.StartingItems is null || job.StartingItems.Length == 0 )
+            return "Starting Gear: None";
+
+        var names = job.StartingItems
+            .Select( GetStartingItemName )
+            .Where( x => !string.IsNullOrWhiteSpace( x ) )
+            .ToArray();
+
+        return names.Length == 0
+            ? "Starting Gear: None"
+            : $"Starting Gear: {string.Join( ", ", names )}";
+    }
+
+    string GetStartingItemName( string prefabPath )
+    {
+        if ( string.IsNullOrWhiteSpace( prefabPath ) )
+            return null;
+
+        var prefab = GameObject.GetPrefab( prefabPath );
+        var carryable = prefab?.GetComponent<BaseCarryable>( true );
+        if ( carryable.IsValid() && !string.IsNullOrWhiteSpace( carryable.DisplayName ) )
+            return carryable.DisplayName;
+
+        return System.Globalization.CultureInfo.InvariantCulture.TextInfo
+            .ToTitleCase( System.IO.Path.GetFileNameWithoutExtension( prefabPath ).Replace( "_", " " ) );
+    }
+
+    void SelectJob( JobDefinition job )
+    {
+        if ( job is null || !CanSelectJob( job ) )
+            return;
+
+        LocalPlayer?.RequestSetJob( job.ResourcePath );
+    }
+
+    bool CanBuyPrinter( ShopItem item )
+    {
+        return !string.IsNullOrWhiteSpace( item.PrinterDefinitionPath )
+            && LocalPlayer?.CanAfford( item.Price ) == true
+            && LocalOwnedPrinterCount < MoneyPrinterDefinition.MaxOwnedPerPlayer;
+    }
+
+    bool CanBuyWeapon( ShopItem item )
+    {
+        return !string.IsNullOrWhiteSpace( item.WeaponPrefabPath )
+            && LocalPlayer?.CanAfford( item.Price ) == true
+            && WeaponShopCatalog.CanPlayerBuy( LocalPlayer, item.WeaponPrefabPath, out _ );
+    }
+
+    bool CanBuyShipment( ShopItem item )
+    {
+        return !string.IsNullOrWhiteSpace( item.ShipmentWeaponPrefabPath )
+            && LocalPlayer?.CanAfford( item.Price ) == true
+            && WeaponShipmentCatalog.CanPlayerBuy( LocalPlayer, item.ShipmentWeaponPrefabPath, out _ );
+    }
+
+    bool CanBuyAmmo( ShopItem item )
+    {
+        return !string.IsNullOrWhiteSpace( item.AmmoPrefabPath )
+            && LocalPlayer?.CanAfford( item.Price ) == true
+            && AmmoShopCatalog.CanPlayerBuy( LocalPlayer, item.AmmoPrefabPath, out _ )
+            && AmmoShopCatalog.TryGetPickupAmmo( item.AmmoPrefabPath, out _, out _ );
+    }
+
+    bool CanBuyMiscItem( ShopItem item )
+    {
+        return !string.IsNullOrWhiteSpace( item.MiscPrefabPath )
+            && LocalPlayer?.CanAfford( item.Price ) == true
+            && MiscShopCatalog.CanPlayerBuy( LocalPlayer, item.MiscPrefabPath, out _ )
+            && (!string.Equals( item.MiscPrefabPath, TipJar.PrefabPath, StringComparison.OrdinalIgnoreCase )
+                || TipJar.CountOwned( Connection.Local ) < TipJar.MaxOwnedPerPlayer)
+            && (!string.Equals( item.MiscPrefabPath, Lawboard.PrefabPath, StringComparison.OrdinalIgnoreCase )
+                || Lawboard.CountOwned( Connection.Local ) < Lawboard.MaxOwnedPerPlayer);
+    }
+
+    string GetPrinterRateText( ShopItem item )
+    {
+        if ( string.IsNullOrWhiteSpace( item.PrinterDefinitionPath ) )
+            return string.Empty;
+
+        var definition = MoneyPrinterDefinition.Get( item.PrinterDefinitionPath );
+        if ( definition is null )
+            return string.Empty;
+
+        return $"{FormatCurrency( definition.MoneyPerTick )} / {definition.Interval:0}s";
+    }
+
+    string GetAmmoReserveText( ShopItem item )
+    {
+        if ( string.IsNullOrWhiteSpace( item.AmmoPrefabPath ) )
+            return string.Empty;
+
+        if ( !AmmoShopCatalog.TryGetPickupAmmo( item.AmmoPrefabPath, out _, out var ammoAmount ) )
+            return string.Empty;
+
+        return $"+{ammoAmount} ammo";
+    }
+
+    void BuyPrinter( ShopItem item )
+    {
+        if ( string.IsNullOrWhiteSpace( item.PrinterDefinitionPath ) )
+            return;
+
+        LocalPlayer?.RequestBuyPrinter( item.PrinterDefinitionPath );
+    }
+
+    void BuyWeapon( ShopItem item )
+    {
+        if ( string.IsNullOrWhiteSpace( item.WeaponPrefabPath ) )
+            return;
+
+        LocalPlayer?.RequestBuyWeapon( item.WeaponPrefabPath );
+    }
+
+    void BuyShipment( ShopItem item )
+    {
+        if ( string.IsNullOrWhiteSpace( item.ShipmentWeaponPrefabPath ) )
+            return;
+
+        LocalPlayer?.RequestBuyWeaponShipment( item.ShipmentWeaponPrefabPath );
+    }
+
+    void BuyAmmo( ShopItem item )
+    {
+        if ( string.IsNullOrWhiteSpace( item.AmmoPrefabPath ) )
+            return;
+
+        LocalPlayer?.RequestBuyAmmo( item.AmmoPrefabPath );
+    }
+
+    void BuyMiscItem( ShopItem item )
+    {
+        if ( string.IsNullOrWhiteSpace( item.MiscPrefabPath ) )
+            return;
+
+        LocalPlayer?.RequestBuyMiscItem( item.MiscPrefabPath );
+    }
+
+    ShopSection[] BuildShopSections()
+    {
+        return
+        [
+            new ShopSection(
+                "Printers",
+                "Buy money printers to generate cash over time.",
+                PrinterDefinitions
+                    .Select( x => new ShopItem(
+                        string.Equals( x.ResourcePath, BronzePrinterDefinitionPath, StringComparison.OrdinalIgnoreCase ) ? "Opgraderbar Printer" : x.Title,
+                        x.Price,
+                        x.Description,
+                        x.ResourcePath ) )
+                    .ToArray()
+            ),
+            new ShopSection(
+                "Weapons",
+                "Sandbox weapons available for individual purchase.",
+                WeaponShopCatalog.GetAll()
+                    .Select( x => new ShopItem( x.Title, x.Price, x.Description, weaponPrefabPath: x.PrefabPath ) )
+                    .ToArray()
+            ),
+            new ShopSection(
+                "Shipments",
+                "Buy crate shipments that dispense 10 pickup-ready weapons.",
+                WeaponShipmentCatalog.GetAll()
+                    .Select( x => new ShopItem(
+                        x.Title,
+                        x.Price,
+                        x.Description,
+                        shipmentWeaponPrefabPath: x.WeaponPrefabPath,
+                        shipmentCount: x.WeaponsPerShipment ) )
+                    .ToArray()
+            ),
+            new ShopSection(
+                "Ammo",
+                "Buy ammo packs for shared weapon reserves.",
+                AmmoShopCatalog.GetAll()
+                    .Select( x => new ShopItem( x.Title, x.Price, x.Description, ammoPrefabPath: x.PrefabPath ) )
+                    .ToArray()
+            ),
+            new ShopSection(
+                "Miscellaneous",
+                "Job utility items and roleplay equipment.",
+                MiscShopCatalog.GetAll()
+                    .Select( x => new ShopItem( x.Title, x.Price, x.Description, miscPrefabPath: x.PrefabPath ) )
+                    .ToArray()
+            )
+        ];
+    }
+
+    IReadOnlyList<JobDefinition> BuildJobDefinitions()
+    {
+        var jobs = JobDefinition.GetAll().ToList();
+
+        var thief = JobDefinition.Get( Player.ThiefJobDefinitionPath );
+        if ( thief is not null && !jobs.Any( x => string.Equals( x.ResourcePath, thief.ResourcePath, StringComparison.OrdinalIgnoreCase ) ) )
+        {
+            jobs.Add( thief );
+            jobs = jobs
+                .OrderBy( x => x.Order )
+                .ThenBy( x => x.Category )
+                .ThenBy( x => x.Title )
+                .ToList();
+        }
+
+        return jobs;
+    }
+
+    IEnumerable<PlayerData> GetPlayers()
+    {
+        return Scene.GetAll<PlayerData>()
+            .OrderByDescending( x => x.Kills )
+            .ThenBy( x => x.DisplayName );
+    }
+
+    IEnumerable<PlayerData> GetOnlineStaff()
+    {
+        return GetPlayers().Where( x => GetPlayerAdminRole( x ) != AdminRole.None );
+    }
+
+    IEnumerable<KeyValuePair<SteamId, AdminSystem.Entry>> GetSavedStaffEntries()
+    {
+        if ( !Networking.IsHost )
+            return Enumerable.Empty<KeyValuePair<SteamId, AdminSystem.Entry>>();
+
+        return AdminSystem.Current?.GetEntries()
+            .OrderByDescending( x => x.Value.Role )
+            .ThenBy( x => x.Value.DisplayName )
+            ?? Enumerable.Empty<KeyValuePair<SteamId, AdminSystem.Entry>>();
+    }
+
+    AdminRole GetPlayerAdminRole( PlayerData entry )
+    {
+        if ( entry?.Connection?.IsHost == true )
+            return AdminRole.SuperAdmin;
+
+        return Player.For( entry?.PlayerId ?? Guid.Empty )?.AdminRole ?? AdminRole.None;
+    }
+
+    string GetRoleLabel( AdminRole role )
+    {
+        return role switch
+        {
+            AdminRole.Admin => "Admin",
+            AdminRole.SuperAdmin => "SuperAdmin",
+            _ => "Player"
+        };
+    }
+
+    string GetRoleClass( AdminRole role )
+    {
+        return role switch
+        {
+            AdminRole.Admin => "admin",
+            AdminRole.SuperAdmin => "superadmin",
+            _ => "none"
+        };
+    }
+
+    string FormatCurrency( int amount ) => $"${amount:n0}";
+    string FormatKr( int amount ) => $"{amount:n0} kr";
+
+    bool TryGetDropMoneyAmount( out int amount )
+    {
+        return int.TryParse( _dropMoneyValue, out amount ) && amount > 0;
+    }
+
+    bool TryGetRoleplayName( out string roleplayName )
+    {
+        roleplayName = string.Join( " ", (_roleplayNameValue ?? string.Empty).Trim().Split( ' ', StringSplitOptions.RemoveEmptyEntries ) );
+        return !string.IsNullOrWhiteSpace( roleplayName );
+    }
+
+    bool TryGetCityLawText( out string lawText )
+    {
+        lawText = string.Join( " ", (_cityLawValue ?? string.Empty).Trim().Split( ' ', StringSplitOptions.RemoveEmptyEntries ) );
+        if ( lawText.Length > CityLawManager.MaxLawLength )
+        {
+            lawText = lawText[..CityLawManager.MaxLawLength].Trim();
+        }
+
+        return !string.IsNullOrWhiteSpace( lawText );
+    }
+
+    bool TryGetAdminSteamId( out long steamId )
+    {
+        steamId = 0;
+        return ulong.TryParse( _adminSteamIdValue, out var parsed ) && parsed > 0 && (steamId = (long)parsed) > 0;
+    }
+
+    void DropMoney()
+    {
+        if ( !TryGetDropMoneyAmount( out var amount ) )
+            return;
+
+        LocalPlayer?.RequestDropMoney( amount );
+        _dropMoneyValue = "";
+        DropMoneyEntry?.Blur();
+    }
+
+    void SubmitRoleplayName()
+    {
+        if ( !TryGetRoleplayName( out var roleplayName ) )
+            return;
+
+        LocalPlayer?.RequestSetRoleplayName( roleplayName );
+        _roleplayNameValue = "";
+        RoleplayNameEntry?.Blur();
+    }
+
+    void SubmitCityLaw()
+    {
+        if ( !CanManageCityLaws || !TryGetCityLawText( out var lawText ) )
+            return;
+
+        CityLawManager.Current?.RequestAddLaw( lawText );
+        _cityLawValue = "";
+        LawEntry?.Blur();
+    }
+
+    void RemoveCityLaw( int index )
+    {
+        if ( !CanManageCityLaws )
+            return;
+
+        CityLawManager.Current?.RequestRemoveLaw( index );
+    }
+
+    void SubmitAdminRole( AdminRole role )
+    {
+        if ( !TryGetAdminSteamId( out var steamId ) )
+            return;
+
+        LocalPlayer?.RequestSetAdminRole( steamId, role );
+        _adminSteamIdValue = "";
+        AdminSteamIdEntry?.Blur();
+    }
+
+    void SetOpen( bool open )
+    {
+        if ( _isOpen == open )
+            return;
+
+        _isOpen = open;
+
+        if ( !open )
+        {
+            DropMoneyEntry?.Blur();
+            RoleplayNameEntry?.Blur();
+            LawEntry?.Blur();
+            AdminSteamIdEntry?.Blur();
+        }
+    }
+
+    void ToggleRoleplayMenu()
+    {
+        var wasManagementOpen = _isOpen && _managementOpen;
+        _managementOpen = false;
+
+        if ( _currentPage is ScoreboardPage.Dashboard or ScoreboardPage.Administration )
+            _currentPage = ScoreboardPage.Jobs;
+
+        SetOpen( wasManagementOpen || !_isOpen );
+    }
+
+    void ToggleManagementMenu()
+    {
+        var wasRoleplayOpen = _isOpen && !_managementOpen;
+        _managementOpen = true;
+
+        if ( _currentPage is ScoreboardPage.Jobs or ScoreboardPage.Shop )
+            _currentPage = ScoreboardPage.Dashboard;
+
+        SetOpen( wasRoleplayOpen || !_isOpen );
+    }
+
+    void CloseFromDropEntry()
+    {
+        SetOpen( false );
+    }
+
+    void CloseFromRoleplayNameEntry()
+    {
+        SetOpen( false );
+    }
+
+    void CloseFromLawEntry()
+    {
+        SetOpen( false );
+    }
+
+    void CloseFromAdminEntry()
+    {
+        SetOpen( false );
+    }
+
+    public static Panel GetMenuOverlay()
+    {
+        return _currentMenuOverlay.IsValid() ? _currentMenuOverlay : null;
+    }
+
+    async void FetchMap()
+    {
+        var ident = Networking.MapName;
+
+        var pkg = await Package.FetchAsync( ident, false );
+        if ( pkg is not null )
+        {
+            _mapTitle = pkg.Title;
+        }
+    }
+
+    protected override void OnUpdate()
+    {
+        if ( MenuOverlay.IsValid() )
+        {
+            _currentMenuOverlay = MenuOverlay;
+        }
+
+        Panel.AcceptsFocus = false;
+        var dropMoneyHasFocus = DropMoneyEntry?.HasFocus ?? false;
+        var roleplayNameHasFocus = RoleplayNameEntry?.HasFocus ?? false;
+        var lawEntryHasFocus = LawEntry?.HasFocus ?? false;
+        var adminSteamIdHasFocus = AdminSteamIdEntry?.HasFocus ?? false;
+
+        var host = Game.ActiveScene.Get<SpawnMenuHost>();
+        if ( host?.Panel?.HasClass( "open" ) ?? false )
+        {
+            SetOpen( false );
+            Input.Clear( "Score" );
+        }
+
+        if ( !_managementOpen && _currentPage is ScoreboardPage.Dashboard or ScoreboardPage.Administration )
+        {
+            _currentPage = ScoreboardPage.Jobs;
+        }
+
+        if ( !CanAccessAdministration && _currentPage == ScoreboardPage.Administration )
+        {
+            _currentPage = ScoreboardPage.Dashboard;
+        }
+
+        if ( Input.Pressed( "Score" ) || Input.Keyboard.Pressed( "Tab" ) )
+        {
+            SetOpen( false );
+        }
+        else if ( WantsMenuToggle() && !dropMoneyHasFocus && !roleplayNameHasFocus && !lawEntryHasFocus && !adminSteamIdHasFocus )
+        {
+            ToggleRoleplayMenu();
+        }
+        else if ( WantsManagementToggle() && !dropMoneyHasFocus && !roleplayNameHasFocus && !lawEntryHasFocus && !adminSteamIdHasFocus )
+        {
+            ToggleManagementMenu();
+        }
+
+        SetClass( "visible", _isOpen );
+        SetClass( "management", _managementOpen );
+    }
+
+    bool WantsMenuToggle()
+    {
+        return Input.Keyboard.Pressed( "F4" ) || Input.Keyboard.Pressed( "H" );
+    }
+
+    bool WantsManagementToggle()
+    {
+        return Input.Keyboard.Pressed( "M" );
+    }
+
+    protected override int BuildHash()
+    {
+        var hash = new System.HashCode();
+        hash.Add( _currentPage );
+        hash.Add( _managementOpen );
+        hash.Add( CanAccessAdministration );
+        hash.Add( CanManageAdminRoles );
+
+        foreach ( var item in NavigationItems )
+            hash.Add( item.Title );
+
+        switch ( _currentPage )
+        {
+            case ScoreboardPage.Dashboard:
+                hash.Add( LocalPlayerName );
+                hash.Add( LocalPlayerJob );
+                hash.Add( LocalPlayerMoney );
+                hash.Add( LocalPlayerSalary );
+                hash.Add( SessionType );
+                hash.Add( _dropMoneyValue );
+                hash.Add( _roleplayNameValue );
+                hash.Add( _cityLawValue );
+                hash.Add( CanManageCityLaws );
+                hash.Add( CityLawManager.Current?.Revision ?? 0 );
+
+                foreach ( var law in CityLaws )
+                    hash.Add( law );
+                break;
+
+            case ScoreboardPage.Jobs:
+                hash.Add( LocalPlayer?.JobDefinitionPath );
+
+                foreach ( var job in JobDefinitions )
+                {
+                    hash.Add( job.ResourcePath );
+                    hash.Add( job.GetDisplayColor() );
+                    hash.Add( JobManager.CountPlayers( job ) );
+                }
+                break;
+
+            case ScoreboardPage.Shop:
+                hash.Add( _selectedShopSection );
+                hash.Add( LocalPlayerMoney );
+                hash.Add( LocalPlayer?.JobDefinitionPath );
+                hash.Add( LocalOwnedPrinterCount );
+                hash.Add( TipJar.CountOwned( Connection.Local ) );
+                hash.Add( Lawboard.CountOwned( Connection.Local ) );
+                hash.Add( PrinterDefinitions.Count );
+
+                foreach ( var definition in PrinterDefinitions )
+                    hash.Add( definition.ResourcePath );
+
+                foreach ( var definition in AmmoShopCatalog.GetAll() )
+                    hash.Add( definition.PrefabPath );
+                break;
+
+            case ScoreboardPage.Administration:
+                hash.Add( (int)LocalPlayerAdminRole );
+                hash.Add( _adminSteamIdValue );
+
+                foreach ( var staff in GetOnlineStaff() )
+                {
+                    hash.Add( staff.PlayerId );
+                    hash.Add( (int)GetPlayerAdminRole( staff ) );
+                }
+
+                foreach ( var entry in GetSavedStaffEntries() )
+                {
+                    hash.Add( entry.Key.Value );
+                    hash.Add( entry.Value.DisplayName );
+                    hash.Add( (int)entry.Value.Role );
+                }
+                break;
+        }
+
+        return hash.ToHashCode();
+    }
+}

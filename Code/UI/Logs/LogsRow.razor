@@ -1,0 +1,41 @@
+@using Sandbox;
+@using Sandbox.UI;
+@namespace Sandbox
+@inherits Panel
+
+<root class="logs-row @(SelectedEntryId == Entry?.Id ? "selected" : "")" @onclick="@Select">
+	@if ( Entry is not null && Columns is not null )
+	{
+		@foreach ( var column in Columns )
+		{
+			<label style="@LogsPanel.GetColumnStyle( column )">@LogsPanel.GetColumnValue( Entry, column )</label>
+		}
+	}
+</root>
+
+@code
+{
+	public RoleplayLogEntry Entry { get; set; }
+	public IReadOnlyList<string> Columns { get; set; }
+	public long SelectedEntryId { get; set; }
+	public Action<long> OnSelect { get; set; }
+	public Action<long> OnVisualSelect { get; set; }
+
+	void Select()
+	{
+		if ( Entry is null )
+			return;
+
+		OnSelect?.Invoke( Entry.Id );
+	}
+
+	protected override void OnRightClick( MousePanelEvent e )
+	{
+		base.OnRightClick( e );
+
+		if ( Entry is null )
+			return;
+
+		OnVisualSelect?.Invoke( Entry.Id );
+	}
+}

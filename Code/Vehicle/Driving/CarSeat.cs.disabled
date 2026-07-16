@@ -1,0 +1,171 @@
+
+using Sandbox.Driving;
+
+public sealed class Seat : BaseChair
+{
+	private const float SeatCooldownSeconds = 1.5f;
+	private static readonly Dictionary<Guid, RealTimeSince> _lastSeatAction = [];
+
+	private static bool IsOnCooldown( Guid playerId )
+	{
+		return _lastSeatAction.TryGetValue( playerId, out var elapsed ) && elapsed < SeatCooldownSeconds;
+	}
+
+	private static void SetCooldown( Guid playerId )
+	{
+		_lastSeatAction[playerId] = 0;
+	}
+
+	public override void OnParentDestroy()
+	{
+		if ( Occupant.IsValid() )
+			Eject( Occupant );
+	}
+
+	public Vehicle Vehicle { get; private set; }
+	public override bool CanLeave( PlayerController player )
+	{
+		if ( Vehicle.DoorsLocked )
+		{
+			using ( Rpc.FilterInclude( player.Network.Owner ) )
+				Notification.BroadcastSound( "Doors Locked!", IsDriver ? "Press R Open menu" : "Kidnapped???", NotificationType.Error );
+			return false;
+		}
+
+		var ownerId = player.Network?.Owner?.Id ?? Guid.Empty;
+		if ( ownerId != Guid.Empty && IsOnCooldown( ownerId ) )
+			return false;
+
+		Vehicle?.OnVehicleLeave( this, player );
+		SetCooldown( ownerId );
+
+		// Re-enable player collider that was disabled on enter
+		var playerCollider = player.Components.Get<Collider>( FindMode.EverythingInSelfAndDescendants );
+		if ( playerCollider.IsValid() )
+			playerCollider.Enabled = true;
+
+		ExitPoints = [EyePosition];
+		return base.CanLeave( player );
+	}
+
+	public override bool CanEnter( PlayerController player )
+	{
+		if ( Vehicle.DoorsLocked )
+		{
+			using ( Rpc.FilterInclude( player.Network.Owner ) )
+				Notification.BroadcastSound( "Doors Locked!", null, NotificationType.Error );
+			return false;
+		}
+
+		var ownerId = player.Network?.Owner?.Id ?? Guid.Empty;
+		if ( ownerId != Guid.Empty && IsOnCooldown( ownerId ) )
+			return false;
+
+		Vehicle?.OnVehicleEnter( this, player );
+
+		// Disable player collider to prevent physics collision with the car on enter
+		var playerCollider = player.Components.Get<Collider>( FindMode.EverythingInSelfAndDescendants );
+		if ( playerCollider.IsValid() )
+			playerCollider.Enabled = false;
+
+		return base.CanEnter( player );
+	}
+	protected override void OnAwake()
+	{
+		Vehicle = Components.Get<Vehicle>( FindMode.EverythingInSelfAndAncestors );
+		base.OnAwake();
+	}
+	[Property] public bool IsDriver { get; set; } = true;
+	public PlayerController Occupant => GetOccupant();
+	public Transform Offset => LocalTransform;
+	[Property] public GameObject LeftFoot { get; set; }
+	[Property] public GameObject RightFoot { get; set; }
+	[Property] public GameObject LeftHand { get; set; }
+	[Property] public GameObject RightHand { get; set; }
+
+	public override void UpdatePlayerAnimator( PlayerController controller, SkinnedModelRenderer renderer )
+	{
+		base.UpdatePlayerAnimator( controller, renderer );
+
+
+		if ( LeftHand.IsValid() && LeftHand.Active ) renderer.SetIk( "hand_left", LeftHand.WorldTransform );
+		else renderer.ClearIk( "hand_left" );
+
+		if ( RightHand.IsValid() && RightHand.Active ) renderer.SetIk( "hand_right", RightHand.WorldTransform );
+		else renderer.ClearIk( "hand_right" );
+
+		if ( LeftFoot.IsValid() && LeftFoot.Active ) renderer.SetIk( "foot_left", LeftFoot.WorldTransform );
+		else renderer.ClearIk( "foot_left" );
+
+		if ( RightFoot.IsValid() && RightFoot.Active ) renderer.SetIk( "foot_right", RightFoot.WorldTransform );
+		else renderer.ClearIk( "foot_right" );
+
+	}
+	protected override void DrawGizmos()
+	{
+		//if ( !Gizmo.IsSelected )
+		//	return;
+
+		Transform child = (SeatPosition ?? GameObject).WorldTransform;
+		Transform transform = GameObject.WorldTransform.ToLocal( in child );
+
+		SceneModel sceneModel = Gizmo.Draw.Model( "models/citizen_human/citizen_human_male.vmdl", transform.WithScale( 1f ) );
+		sceneModel.ColorTint = Color.White.WithAlpha( 0.9f );
+		sceneModel.SetAnimParameter( "sit", (int)SitPose );
+		sceneModel.SetAnimParameter( "sit_offset_height", SitHeight * 12f );
+		sceneModel.SetAnimParameter( "b_grounded", value: true );
+		sceneModel.SetAnimParameter( "b_climbing", value: false );
+		sceneModel.SetAnimParameter( "b_swim", value: false );
+		sceneModel.SetAnimParameter( "duck", value: false );
+		if ( LeftHand.IsValid() && LeftHand.Active ) SetIk( sceneModel, "hand_left", LeftHand.WorldTransform );
+		else ClearIk( sceneModel, "hand_left" );
+
+		if ( RightHand.IsValid() && RightHand.Active ) SetIk( sceneModel, "hand_right", RightHand.WorldTransform );
+		else ClearIk( sceneModel, "hand_right" );
+
+		if ( LeftFoot.IsValid() && LeftFoot.Active ) SetIk( sceneModel, "foot_left", LeftFoot.WorldTransform );
+		else ClearIk( sceneModel, "foot_left" );
+
+		if ( RightFoot.IsValid() && RightFoot.Active ) SetIk( sceneModel, "foot_right", RightFoot.WorldTransform );
+		else ClearIk( sceneModel, "foot_right" );
+
+		sceneModel.Update( RealTime.Delta * 10f );
+	}
+
+	private void SetIk( SceneModel sceneModel, string name, Transform tx )
+	{
+		Transform child = (SeatPosition ?? GameObject).WorldTransform;
+		tx = child.ToLocal( in tx );
+		sceneModel.SetAnimParameter( "ik." + name + ".enabled", value: true );
+		sceneModel.SetAnimParameter( "ik." + name + ".position", tx.Position );
+		sceneModel.SetAnimParameter( "ik." + name + ".rotation", tx.Rotation );
+	}
+
+	private static void ClearIk( SceneModel sceneModel, string name )
+	{
+		sceneModel.SetAnimParameter( "ik." + name + ".enabled", value: false );
+	}
+
+	public override Transform CalculateEyeTransform( PlayerController controller )
+	{
+		if ( !controller.IsProxy && controller.ThirdPerson && Vehicle?.CameraUpdate( controller ) is Transform tx )
+			return tx;
+
+		return base.CalculateEyeTransform( controller );
+	}
+
+	//protected override void OnPreRender()
+	//{
+	//	if ( Occupant.IsValid() || Player.Local.IsInAnyVehicle )
+	//		return;
+
+	//	var dist = Player.Local.WorldPosition.DistanceSquared( WorldPosition );
+	//	if ( dist < 200 * 200 )
+	//	{
+	//		var transform = EyePosition.WorldTransform.WithScale( 0.1F );
+	//		transform = transform.WithRotation( Rotation.LookAt( Scene.Camera.WorldRotation.Right ).RotateAroundAxis( Vector3.Forward, 90 ) );
+	//		Gizmo.Draw.IgnoreDepth = true;
+	//		Gizmo.Draw.WorldText( "Press E To Sit", transform, "Poppins", 48 );
+	//	}
+	//}
+}

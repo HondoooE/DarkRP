@@ -1,0 +1,176 @@
+using System;
+
+namespace Sandbox.Driving;
+
+/// <summary>
+/// Rider animation system for motorcycles.
+/// <list type="bullet">
+///   <item>Foot-down: lowers the left foot to the ground when nearly stopped.</item>
+///   <item>Body lean forward (↑): rider stands up on pegs and pitches forward, mass shifts front.</item>
+///   <item>Body lean backward (↓): rider leans back, mass shifts rear.</item>
+///   <item>Side lean: rider leans into turns based on steering input.</item>
+/// </list>
+/// Lean is applied as rotation on <see cref="Seat.SeatPosition"/> so the upper body
+/// pivots naturally while IK keeps hands on the handlebars and feet on the pegs.
+/// Weight shift moves the rigidbody mass center, causing real physics reactions.
+/// </summary>
+public sealed partial class Motorcycle
+{
+	// --- Tuning ---
+
+	/// <summary>Speed below which the foot-down animation activates (source units).</summary>
+	[Property, Group( "Rider Animation" )] public float FootDownSpeedThreshold { get; set; } = 60f;
+
+	/// <summary>How far the foot drops from its rest position (source units).</summary>
+	[Property, Group( "Rider Animation" )] public float FootDownDistance { get; set; } = 15f;
+
+	/// <summary>Max pitch angle (degrees) the rider tilts forward/backward on arrow-key input.</summary>
+	[Property, Group( "Rider Animation" )] public float LeanForwardBackAngle { get; set; } = 15f;
+
+	/// <summary>How far (source units) the rider rises when leaning forward (standing on pegs).</summary>
+	[Property, Group( "Rider Animation" )] public float LeanStandUpHeight { get; set; } = 8f;
+
+	/// <summary>Max roll angle (degrees) the rider tilts sideways into turns.</summary>
+	[Property, Group( "Rider Animation" )] public float LeanSideAngle { get; set; } = 10f;
+
+	/// <summary>How far (source units) the mass center shifts forward/backward on lean input.</summary>
+	[Property, Group( "Rider Animation" )] public float RiderWeightShiftDistance { get; set; } = 4f;
+
+	/// <summary>Interpolation decay rate — higher values produce snappier blending.</summary>
+	[Property, Group( "Rider Animation" )] public float AnimSmoothing { get; set; } = 6f;
+
+	// --- Synced rider input (set by owner, read by all clients) ---
+
+	[Sync] private float RiderLeanFB { get; set; }
+
+	// --- Runtime ---
+
+	private bool riderAnimInited;
+	private Vector3 restFootLocal;
+	private Vector3 restSeatLocal;
+	private Rotation restSeatRotation;
+	private float blendFoot;
+	private float blendLeanFB;
+	private float blendLeanSide;
+	private float physLeanFB;
+
+	/// <summary>
+	/// Lazily capture the rest-pose transforms of the driver-seat
+	/// IK targets so we can blend back to them later.
+	/// </summary>
+	private void InitRiderAnim()
+	{
+		if ( riderAnimInited )
+			return;
+
+		var seat = DriverSeat();
+		if ( seat is null )
+			return;
+
+		if ( seat.LeftFoot.IsValid() )
+			restFootLocal = seat.LeftFoot.LocalPosition;
+
+		if ( seat.SeatPosition.IsValid() )
+		{
+			restSeatLocal = seat.SeatPosition.LocalPosition;
+			restSeatRotation = seat.SeatPosition.LocalRotation;
+		}
+
+		riderAnimInited = true;
+	}
+
+	/// <summary>
+	/// Called from <see cref="UpdateInput"/> on the authority (non-proxy).
+	/// Reads arrow-key input and writes the synced <see cref="RiderLeanFB"/> value.
+	/// </summary>
+	private void UpdateRiderInput()
+	{
+		if ( !IsDriverActive )
+		{
+			RiderLeanFB = 0f;
+			return;
+		}
+
+		float lean = 0f;
+		if ( Input.Down( "Sticker Forward" ) ) lean += 1f;
+		if ( Input.Down( "Sticker Backward" ) ) lean -= 1f;
+		RiderLeanFB = lean;
+	}
+
+	/// <summary>
+	/// Per-frame visual update of the rider pose.
+	/// Runs on every client (uses synced values).
+	/// </summary>
+	private void UpdateRiderAnim()
+	{
+		InitRiderAnim();
+		if ( !riderAnimInited )
+			return;
+
+		var seat = DriverSeat();
+		if ( seat is null )
+			return;
+
+		bool hasDriver = seat.Occupant.IsValid();
+		float dt = Time.Delta;
+		float speed = Controller.TotalSpeed;
+
+		// --- Foot down at low speed ---
+		float footTarget = hasDriver && speed < FootDownSpeedThreshold && Controller.IsOnGround ? 1f : 0f;
+		blendFoot = AnimDecay( blendFoot, footTarget, AnimSmoothing, dt );
+
+		if ( seat.LeftFoot.IsValid() )
+		{
+			seat.LeftFoot.LocalPosition = Vector3.Lerp( restFootLocal, restFootLocal + Vector3.Down * FootDownDistance, blendFoot );
+		}
+
+		// --- Forward / backward lean (arrow keys, synced) ---
+		// Only active at speed — at standstill the rider just sits normally
+		float speedFactor = MathF.Min( speed / FootDownSpeedThreshold, 1f );
+		float fbTarget = hasDriver ? RiderLeanFB * speedFactor : 0f;
+		blendLeanFB = AnimDecay( blendLeanFB, fbTarget, AnimSmoothing, dt );
+
+		// --- Side lean into turns (from steering, already synced) ---
+		float sideTarget = hasDriver ? Controller.SteeringAngle * speedFactor : 0f;
+		blendLeanSide = AnimDecay( blendLeanSide, sideTarget, AnimSmoothing, dt );
+
+		if ( seat.SeatPosition.IsValid() )
+		{
+			// Stand up on pegs when leaning forward (↑), stay seated when leaning back (↓)
+			float standUp = MathF.Max( blendLeanFB, 0f ) * LeanStandUpHeight;
+			seat.SeatPosition.LocalPosition = restSeatLocal + new Vector3( 0f, 0f, standUp );
+
+			// Pitch forward/back + roll into turns
+			// SteeringAngle > 0 = right turn, rider should lean right = negative roll in Source 2
+			var leanRot = Rotation.FromPitch( blendLeanFB * LeanForwardBackAngle )
+						* Rotation.FromRoll( -blendLeanSide * LeanSideAngle );
+			seat.SeatPosition.LocalRotation = restSeatRotation * leanRot;
+		}
+	}
+
+	/// <summary>
+	/// Shifts the rigidbody mass center forward/backward based on rider lean.
+	/// Called from <see cref="OnFixedUpdate"/> so it runs at physics rate.
+	/// Forward lean (↑) pushes mass front → easier stoppies.
+	/// Backward lean (↓) pushes mass rear → easier wheelies.
+	/// </summary>
+	private void UpdateRiderWeightShift()
+	{
+		float target = Driver.IsValid() ? RiderLeanFB : 0f;
+		physLeanFB = AnimDecay( physLeanFB, target, AnimSmoothing, Time.Delta );
+
+		var baseMassCenter = Controller.InitMassCenter + new Vector3( MassCenterX, 0f, MassCenterZ ) * 10f;
+		Controller.Body.MassCenterOverride = baseMassCenter + new Vector3( physLeanFB * RiderWeightShiftDistance, 0f, 0f );
+	}
+
+	protected override void OnUpdate()
+	{
+		base.OnUpdate();
+		UpdateRiderAnim();
+	}
+
+	private Seat DriverSeat() => Seats is { Count: > 0 } ? Seats[0] : null;
+
+	private static float AnimDecay( float a, float b, float rate, float dt )
+		=> b + (a - b) * MathF.Exp( -rate * dt );
+}

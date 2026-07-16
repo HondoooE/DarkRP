@@ -1,0 +1,178 @@
+{
+  "RootObject": {
+    "__guid": "75d95018-cf25-4567-82aa-cc04d8d52dc2",
+    "__version": 2,
+    "Flags": 0,
+    "Name": "item_speedgun",
+    "Position": "0,0,0",
+    "Rotation": "0,0,0,1",
+    "Scale": "1,1,1",
+    "Tags": "",
+    "Enabled": true,
+    "NetworkMode": 1,
+    "NetworkFlags": 0,
+    "NetworkOrphaned": 1,
+    "NetworkTransmit": true,
+    "OwnerTransfer": 1,
+    "Components": [
+      {
+        "__type": "Sandbox.BoxCollider",
+        "__guid": "201296fb-fbc9-48bd-b72d-5604984a3341",
+        "__enabled": true,
+        "Flags": 0,
+        "Center": "0,0,16",
+        "ColliderFlags": 0,
+        "Elasticity": null,
+        "Friction": null,
+        "IsTrigger": true,
+        "OnComponentDestroy": null,
+        "OnComponentDisabled": null,
+        "OnComponentEnabled": null,
+        "OnComponentFixedUpdate": null,
+        "OnComponentStart": null,
+        "OnComponentUpdate": null,
+        "OnObjectTriggerEnter": null,
+        "OnObjectTriggerExit": null,
+        "OnTriggerEnter": null,
+        "OnTriggerExit": null,
+        "RollingResistance": null,
+        "Scale": "32,32,32",
+        "Static": false,
+        "Surface": null,
+        "SurfaceVelocity": "0,0,0"
+      },
+      {
+        "__type": "InventoryPickup",
+        "__guid": "92397c91-92a7-4781-a2a1-f16fb25b5b2d",
+        "__enabled": true,
+        "Flags": 0,
+        "Items": [
+          {
+            "_type": "gameobject",
+            "prefab": "weapons/speedgun/speedgun.prefab"
+          }
+        ],
+        "OnComponentDestroy": null,
+        "OnComponentDisabled": null,
+        "OnComponentEnabled": null,
+        "OnComponentFixedUpdate": null,
+        "OnComponentStart": null,
+        "OnComponentUpdate": null,
+        "PickupSound": null
+      },
+      {
+        "__type": "RoleplayInventoryItem",
+        "__guid": "8df0f03e-9f63-470b-85b6-fee56db38108",
+        "__enabled": true,
+        "Flags": 0,
+        "Amount": 1,
+        "CanQuickSpawn": true,
+        "CanSpawn": true,
+        "CanUse": true,
+        "DisplayName": "Speedgun",
+        "ItemId": "weapon:weapons/speedgun/speedgun.prefab",
+        "OnComponentDestroy": null,
+        "OnComponentDisabled": null,
+        "OnComponentEnabled": null,
+        "OnComponentFixedUpdate": null,
+        "OnComponentStart": null,
+        "OnComponentUpdate": null,
+        "SpawnModelPath": "weapons/speedgun/speedgun.vmdl",
+        "SpawnPrefabPath": "weapons/speedgun/speedgun.prefab"
+      }
+    ],
+    "Children": [
+      {
+        "__guid": "65d2ca66-cef9-4494-8945-cfd1c0c4e210",
+        "__version": 2,
+        "Flags": 0,
+        "Name": "speedgun_model",
+        "Position": "0,0,4",
+        "Rotation": "0.707106829,0,0,0.707106829",
+        "Scale": "0.7,0.7,0.7",
+        "Tags": "",
+        "Enabled": true,
+        "NetworkMode": 2,
+        "NetworkFlags": 0,
+        "NetworkOrphaned": 0,
+        "NetworkTransmit": true,
+        "OwnerTransfer": 1,
+        "Components": [
+          {
+            "__type": "Sandbox.SkinnedModelRenderer",
+            "__guid": "65e55f19-b31c-4037-b237-2f3b9f4decbb",
+            "__enabled": true,
+            "Flags": 0,
+            "AnimationGraph": null,
+            "BodyGroups": 18446744073709551615,
+            "BoneMergeTarget": null,
+            "CreateAttachments": false,
+            "CreateBoneObjects": false,
+            "LodOverride": null,
+            "MaterialGroup": null,
+            "MaterialOverride": null,
+            "Materials": null,
+            "Model": "weapons/speedgun/speedgun.vmdl",
+            "Morphs": {},
+            "OnComponentDestroy": null,
+            "OnComponentDisabled": null,
+            "OnComponentEnabled": null,
+            "OnComponentFixedUpdate": null,
+            "OnComponentStart": null,
+            "OnComponentUpdate": null,
+            "Parameters": {
+              "bools": {},
+              "ints": {},
+              "floats": {},
+              "vectors": {},
+              "rotations": {}
+            },
+            "PlaybackRate": 1,
+            "RenderOptions": {
+              "GameLayer": true,
+              "OverlayLayer": false,
+              "BloomLayer": false,
+              "AfterUILayer": false
+            },
+            "RenderType": "On",
+            "Sequence": {
+              "Name": null,
+              "Looping": true,
+              "Blending": false
+            },
+            "Tint": "1,1,1,1",
+            "UseAnimGraph": false
+          }
+        ],
+        "Children": []
+      }
+    ],
+    "__properties": {
+      "NetworkInterpolation": true,
+      "TimeScale": 1,
+      "WantsSystemScene": true,
+      "Metadata": {},
+      "NavMesh": {
+        "Enabled": false,
+        "IncludeStaticBodies": true,
+        "IncludeKeyframedBodies": true,
+        "EditorAutoUpdate": false,
+        "AgentHeight": 64,
+        "AgentRadius": 16,
+        "AgentStepSize": 18,
+        "AgentMaxSlope": 40,
+        "ExcludedBodies": "",
+        "IncludedBodies": "",
+        "CustomBounds": false
+      }
+    },
+    "__variables": []
+  },
+  "ResourceVersion": 2,
+  "ShowInMenu": true,
+  "MenuPath": "DarkRP/Items/Speedgun",
+  "MenuIcon": null,
+  "DontBreakAsTemplate": true,
+  "__references": [],
+  "__version": 2
+}

@@ -1,0 +1,76 @@
+@using Sandbox;
+@using Sandbox.UI;
+@inherits PanelComponent
+@namespace Sandbox.UI
+
+<root>
+	@if ( showTaser )
+	{
+		<div class="taser-pill">
+			<label class="taser-icon" style="font-family: Material Icons; color: @colorHex;">bolt</label>
+			<div class="taser-body">
+				<label class="taser-label">TASER</label>
+				<label class="taser-name" style="color: @colorHex;">@statusName</label>
+				@if ( !isCharged )
+				{
+					<label class="taser-meta cooldown">@($"{secondsRemaining:F1}s cooldown")</label>
+				}
+				else
+				{
+					<label class="taser-meta ready">[M1] TAZE</label>
+				}
+			</div>
+		</div>
+	}
+</root>
+
+@code
+{
+	// Hex tokens matching `$color-yellow` (charging) and `$color-blue-light` (ready)
+	// from `_variables.scss`. Inline colors are applied to .taser-icon and .taser-name
+	// the same way SpellHud applies its spell color — keeps the SCSS class-shape
+	// identical between the two HUDs.
+	private const string ColorCharging = "#e0c040";
+	private const string ColorReady = "#64b5f6";
+
+	bool showTaser;
+	bool isCharged;
+	float secondsRemaining;
+	string statusName = "";
+	string colorHex = ColorCharging;
+
+	protected override void OnUpdate()
+	{
+		var isHidden = MainMenu.IsOpen || SpawnMenuHost.IsOpen || StaffMenu.IsOpen || PocketInventory.IsOpen
+			|| ShelfOwnerMenu.IsOpen || ShelfCustomerMenu.IsOpen || PlayerObserver.IsLocalDead
+			|| TvScreenControl.IsOpen || TheaterScreenControl.IsOpen || PoliceArmoryMenu.IsOpen
+			|| PoliceContextMenu.IsOpen || JailCellMenu.IsOpen || EmoteMenu.IsOpen;
+
+		var player = Player.FindLocalPlayer();
+		if ( player == null || player.WantsHideHud || isHidden )
+		{
+			showTaser = false;
+			SetClass( "hidden", true );
+			return;
+		}
+
+		var inventory = player.GetComponent<PlayerInventory>();
+		var taser = TaserWeapon.LocalActive;
+		if ( taser.IsValid() && inventory?.ActiveWeapon == taser )
+		{
+			showTaser = true;
+			isCharged = taser.IsCharged;
+			secondsRemaining = taser.SecondsRemaining;
+			statusName = isCharged ? "Ready" : "Charging";
+			colorHex = isCharged ? ColorReady : ColorCharging;
+			SetClass( "hidden", false );
+		}
+		else
+		{
+			showTaser = false;
+			SetClass( "hidden", true );
+		}
+	}
+
+	protected override int BuildHash() => HashCode.Combine( showTaser, isCharged, (int)( secondsRemaining * 10f ), colorHex );
+}

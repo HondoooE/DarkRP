@@ -1,0 +1,16 @@
+namespace Sandbox.Driving;
+
+/// <summary>
+/// Marks a <see cref="Vehicle"/> property as persisted in the player's inventory.
+/// Properties with this attribute are automatically mapped to/from <see cref="Database.Dto.VehicleDto"/>
+/// by <see cref="VehiclePersistence"/>.
+/// </summary>
+[AttributeUsage( AttributeTargets.Property )]
+public sealed class SavedAttribute : Attribute
+{
+	/// <summary>
+	/// The name of the matching property on <see cref="Database.Dto.VehicleDto"/>.
+	/// If <c>null</c>, the property's own name is used.
+	/// </summary>
+	public string Name { get; init; }
+}

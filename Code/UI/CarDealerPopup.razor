@@ -1,0 +1,317 @@
+@using Sandbox;
+@using Sandbox.UI;
+@inherits Panel
+@namespace Sandbox
+
+<root class="car-dealer-popup">
+	<div class="dealer-window" onclick:preventDefault=@true>
+		<div class="dealer-titlebar">
+			<label>Bilforhandler</label>
+			<button class="dealer-close" @onclick="@Close">X</button>
+		</div>
+
+		<div class="dealer-tabs">
+			<button class="dealer-tab @(CurrentTab == Tab.Buy ? "active" : "")" @onclick="@(() => SelectTab( Tab.Buy ))">
+				<label>Køb biler</label>
+			</button>
+			<button class="dealer-tab @(CurrentTab == Tab.Garage ? "active" : "")" @onclick="@(() => SelectTab( Tab.Garage ))">
+				<label>Garage</label>
+			</button>
+			<button class="dealer-tab @(CurrentTab == Tab.Plates ? "active" : "")" @onclick="@(() => SelectTab( Tab.Plates ))">
+				<label>Nummerplade</label>
+			</button>
+			<div class="dealer-active-tab-line @ActiveTabClass"></div>
+		</div>
+
+		<div class="dealer-content">
+			@if ( CurrentTab == Tab.Buy )
+			{
+				@foreach ( var car in Cars )
+				{
+					var owned = IsOwned( car );
+					<div class="dealer-row @(owned ? "owned" : "")">
+						<div class="dealer-thumb" style="background-image: url( thumb:@car.Path );"></div>
+						<div class="dealer-info">
+							<label class="dealer-name">@car.Name</label>
+							<label class="dealer-price">Pris: @FormatPrice( car.Price )</label>
+						</div>
+						@if ( owned )
+						{
+							<div class="dealer-actions bought-actions">
+								<button class="bought" disabled>Købt</button>
+							</div>
+						}
+						else
+						{
+							<div class="dealer-actions">
+								<button @onclick="@(() => ShowInfo( car ))">Info</button>
+								<button @onclick="@(() => TestDrive( car ))">Testkør</button>
+								<button class="primary @(CanBuy( car ) ? "" : "disabled")" @onclick="@(() => Buy( car ))">Køb</button>
+							</div>
+						}
+					</div>
+				}
+			}
+			else if ( CurrentTab == Tab.Garage )
+			{
+				var owned = OwnedCars.ToArray();
+				if ( owned.Length == 0 )
+				{
+					<div class="dealer-empty">Ingen biler i garagen</div>
+				}
+				else
+				{
+					@foreach ( var car in owned )
+					{
+						<div class="dealer-row">
+							<div class="dealer-thumb" style="background-image: url( thumb:@car.Path );"></div>
+							<div class="dealer-info">
+								<label class="dealer-name">@car.Name</label>
+								<label class="dealer-price">Tank: 100/100</label>
+							</div>
+							<div class="dealer-actions">
+								<button class="primary" @onclick="@(() => ToggleGarageCar( car ))">@(IsSpawned( car ) ? "Parker" : "Hent")</button>
+								<button @onclick="@(() => AskSell( car ))">Sælg</button>
+							</div>
+						</div>
+					}
+				}
+			}
+			else
+			{
+				<div class="dealer-empty">Nummerplader kommer senere</div>
+			}
+		</div>
+
+		@if ( InfoCar is not null )
+		{
+			<div class="dealer-dialog-backdrop">
+				<div class="dealer-dialog">
+					<label class="dialog-title">@InfoCar.Name</label>
+					<label>Pris: @FormatPrice( InfoCar.Price )</label>
+					<label>Garage-salg giver 80% tilbage.</label>
+					<div class="dialog-actions">
+						<button @onclick="@(() => InfoCar = null)">Luk</button>
+					</div>
+				</div>
+			</div>
+		}
+
+		@if ( SellCar is not null )
+		{
+			<div class="dealer-dialog-backdrop">
+				<div class="dealer-dialog">
+					<label class="dialog-title">Sælg bil</label>
+					<label>Er du sikker på, at du vil sælge @SellCar.Name for @FormatPrice( GetSellPrice( SellCar ) )?</label>
+					<div class="dialog-actions">
+						<button class="primary" @onclick="@ConfirmSell">Sælg</button>
+						<button @onclick="@(() => SellCar = null)">Annuller</button>
+					</div>
+				</div>
+			</div>
+		}
+	</div>
+</root>
+
+@code
+{
+	public static bool HasOpenPopup => OpenPopupCount > 0;
+	static int OpenPopupCount { get; set; }
+	static string[] OwnedPaths { get; set; } = [];
+
+	enum Tab
+	{
+		Buy,
+		Garage,
+		Plates
+	}
+
+	Tab CurrentTab { get; set; }
+	CarDealerCatalog.Entry InfoCar { get; set; }
+	CarDealerCatalog.Entry SellCar { get; set; }
+	bool CountedOpen { get; set; }
+
+	IReadOnlyList<CarDealerCatalog.Entry> Cars => CarDealerCatalog.Entries;
+	IEnumerable<CarDealerCatalog.Entry> OwnedCars => Cars.Where( IsOwned );
+	Player LocalPlayer => Player.FindLocalPlayer();
+	string ActiveTabClass => CurrentTab switch
+	{
+		Tab.Garage => "garage",
+		Tab.Plates => "plates",
+		_ => "buy"
+	};
+
+	public static void Open()
+	{
+		var parent = Game.ActiveScene.Get<PressableHud>()?.Panel?.FindRootPanel()
+			?? Game.ActiveScene.Get<Scoreboard>()?.Panel?.FindRootPanel()
+			?? Game.ActiveScene.Get<PressableHud>()?.Panel
+			?? Game.ActiveScene.Get<Scoreboard>()?.Panel;
+
+		if ( parent is null )
+			return;
+
+		foreach ( var existing in parent.Children.OfType<CarDealerPopup>().ToArray() )
+		{
+			existing.Delete();
+		}
+
+		var popup = new CarDealerPopup
+		{
+			Parent = parent
+		};
+		popup.MarkOpen();
+	}
+
+	public static void SetOwnedCars( string[] paths )
+	{
+		OwnedPaths = paths ?? [];
+	}
+
+	public override void OnDeleted()
+	{
+		base.OnDeleted();
+
+		if ( !CountedOpen )
+			return;
+
+		CountedOpen = false;
+		OpenPopupCount = Math.Max( 0, OpenPopupCount - 1 );
+	}
+
+	void MarkOpen()
+	{
+		if ( CountedOpen )
+			return;
+
+		CountedOpen = true;
+		OpenPopupCount++;
+		_ = WatchCloseInput();
+	}
+
+	async Task WatchCloseInput()
+	{
+		while ( !IsDeleting )
+		{
+			await GameTask.DelayRealtimeSeconds( 0.05f );
+
+			if ( Input.EscapePressed )
+			{
+				Close();
+				return;
+			}
+		}
+	}
+
+	void SelectTab( Tab tab )
+	{
+		CurrentTab = tab;
+		InfoCar = null;
+		SellCar = null;
+	}
+
+	bool CanBuy( CarDealerCatalog.Entry car )
+	{
+		return LocalPlayer?.CanAfford( car.Price ) == true
+			&& !IsOwned( car );
+	}
+
+	bool IsOwned( CarDealerCatalog.Entry car )
+	{
+		return OwnedPaths.Contains( car.Path, StringComparer.OrdinalIgnoreCase );
+	}
+
+	void Buy( CarDealerCatalog.Entry car )
+	{
+		if ( !CanBuy( car ) )
+			return;
+
+		CarDealer.RequestBuyCar( car.Path );
+	}
+
+	void TestDrive( CarDealerCatalog.Entry car )
+	{
+		CarDealer.RequestTestDriveCar( car.Path );
+	}
+
+	void ToggleGarageCar( CarDealerCatalog.Entry car )
+	{
+		if ( IsSpawned( car ) )
+		{
+			CarDealer.RequestParkOwnedCar( car.Path );
+			return;
+		}
+
+		CarDealer.RequestSpawnOwnedCar( car.Path );
+	}
+
+	void ShowInfo( CarDealerCatalog.Entry car )
+	{
+		InfoCar = car;
+		SellCar = null;
+	}
+
+	void AskSell( CarDealerCatalog.Entry car )
+	{
+		SellCar = car;
+		InfoCar = null;
+	}
+
+	void ConfirmSell()
+	{
+		if ( SellCar is null )
+			return;
+
+		CarDealer.RequestSellCar( SellCar.Path );
+		SellCar = null;
+	}
+
+	void Close()
+	{
+		Delete();
+	}
+
+	int GetSellPrice( CarDealerCatalog.Entry car )
+	{
+		return Math.Max( 0, (int)(car.Price * 0.8f) );
+	}
+
+	string FormatPrice( int amount )
+	{
+		return $"{amount:n0} kr";
+	}
+
+	bool IsSpawned( CarDealerCatalog.Entry car )
+	{
+		if ( Game.ActiveScene is null )
+			return false;
+
+		return Game.ActiveScene.GetAllComponents<DealerOwnedCar>()
+			.Any( x => IsLocalOwnedCar( x, car.Path ) );
+	}
+
+	bool IsLocalOwnedCar( DealerOwnedCar marker, string path )
+	{
+		if ( !marker.IsValid() || marker.GameObject.IsDestroyed )
+			return false;
+
+		if ( !string.Equals( marker.CarPath, path, StringComparison.OrdinalIgnoreCase ) )
+			return false;
+
+		return marker.GameObject.GetComponent<Ownable>()?.Owner == Connection.Local;
+	}
+
+	protected override int BuildHash()
+	{
+		var spawnedCount = OwnedCars.Count( IsSpawned );
+		var refreshTick = (int)(Time.Now * 2.0f);
+		return HashCode.Combine(
+			CurrentTab,
+			InfoCar?.Path,
+			SellCar?.Path,
+			OwnedPaths.Length,
+			LocalPlayer?.Money ?? 0,
+			spawnedCount,
+			refreshTick );
+	}
+}

@@ -1,0 +1,14 @@
+{
+  "UI": true,
+  "Volume": "0.6,0.7,0",
+  "Pitch": "0.95,1.05,1",
+  "Decibels": 50,
+  "SelectionMode": "Random",
+  "Sounds": [],
+  "Occlusion": false,
+  "AirAbsorption": false,
+  "Transmission": false,
+  "OcclusionRadius": 64,
+  "DistanceAttenuation": false,
+  "MaximumDistance": 100
+}

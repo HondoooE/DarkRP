@@ -1,0 +1,154 @@
+@import "/UI/Theme.scss";
+
+Vitals
+{
+	position: absolute;
+	width: 100%;
+	height: 100%;
+	pointer-events: none;
+
+	.arrest-status
+	{
+		position: absolute;
+		top: $deadzone-y;
+		left: 50%;
+		min-width: 280px;
+		flex-direction: column;
+		align-items: center;
+		gap: 2px;
+		padding: 12px 18px;
+		transform: translateX(-50%);
+		background-color: #160b0bcc;
+
+		.title
+		{
+			font-size: 18px;
+			font-weight: 800;
+			text-transform: uppercase;
+			color: #ff8f70;
+		}
+
+		.timer
+		{
+			font-family: $body-font;
+			font-size: 15px;
+			font-weight: 600;
+			color: $hud-text;
+		}
+	}
+
+	.roleplay-strip
+	{
+		position: absolute;
+		bottom: 10px;
+		left: 10px;
+		flex-direction: row;
+		align-items: flex-start;
+		gap: 10px;
+		transition: transform 0.2s ease, opacity 0.2s ease;
+		pointer-events: none;
+
+		.strip-item
+		{
+			position: relative;
+			align-items: center;
+			justify-content: center;
+			height: 36px;
+			padding: 0 11px;
+			background-color: #2a2a2ad9;
+			border-top: 1px solid #6e6e6e;
+			border-left: 1px solid #555;
+			border-right: 1px solid #111;
+			border-bottom: 1px solid #050505;
+			box-shadow: 0 1px 0 #000c, inset 0 1px 0 #ffffff24;
+			font-family: $body-font;
+			font-size: 18px;
+			font-weight: 600;
+			color: #f4f4f4;
+			text-shadow: 1px 1px 0 #000;
+			white-space: nowrap;
+
+			&::after
+			{
+				position: absolute;
+				content: "";
+				left: 0;
+				right: 0;
+				bottom: -5px;
+				height: 5px;
+				background-color: #808080;
+				box-shadow: 0 1px 0 #0008;
+			}
+		}
+
+		.server::after { background-color: #6d6d6d; }
+		.money::after { background-color: #2fb34a; }
+		.job.job-citizen::after { background-color: #35b85a; }
+		.job.job-police::after { background-color: #2f84d5; }
+		.job.job-thief::after { background-color: #8b8f96; }
+		.job.job-hobo::after { background-color: #8a5a35; }
+		.job.job-default::after { background-color: #c34242; }
+		.salary::after { background-color: #2f9fd5; }
+		.health::after { background-color: #d9582f; }
+		.gang::after { background-color: #f5a623; }
+		.speed::after { background-color: #ffffff; }
+		.fuel::after { background-color: #ffffff; }
+
+		.speed
+		{
+			gap: 4px;
+
+			.strip-value
+			{
+				text-align: left;
+				font-variant-numeric: tabular-nums;
+			}
+
+			&.speed-1 { width: 130px; }
+			&.speed-2 { width: 144px; }
+			&.speed-3 { width: 158px; }
+
+			&.speed-1 .strip-value { width: 56px; }
+			&.speed-2 .strip-value { width: 70px; }
+			&.speed-3 .strip-value { width: 84px; }
+		}
+
+		.fuel
+		{
+			gap: 8px;
+			width: 220px;
+
+			.strip-value
+			{
+				width: 92px;
+				text-align: right;
+				font-variant-numeric: tabular-nums;
+			}
+		}
+	}
+
+	.ammo
+	{
+		position: absolute;
+		bottom: $deadzone-y;
+		right: $deadzone-x;
+		min-width: 150px;
+		justify-content: center;
+		transition: transform 0.2s ease, opacity 0.2s ease;
+	}
+
+	&.spawnmenu-open
+	{
+		.roleplay-strip
+		{
+			transform: translateX(-40px);
+			opacity: 0;
+		}
+
+		.ammo
+		{
+			transform: translateX(40px);
+			opacity: 0;
+		}
+	}
+}

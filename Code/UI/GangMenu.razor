@@ -1,0 +1,287 @@
+@using Sandbox
+@using Sandbox.UI
+@inherits Panel
+@namespace Sandbox
+
+<root class="gang-menu-popup" onclick:preventDefault="@true">
+    <div class="gang-menu-panel">
+        <div class="gang-header">
+            <div class="gang-title-wrap">
+                <label class="gang-title">Gang</label>
+                <label class="gang-subtitle">@StatusText</label>
+            </div>
+            <Button class="gang-close" Icon="close" @onclick:stopPropagation="true" @onclick="@Close" />
+        </div>
+
+        @if ( !HasGang )
+        {
+            <div class="gang-columns">
+                <div class="gang-section create-section">
+                    <label class="section-title">Opret nyt gang</label>
+                    <label class="section-copy">Det koster @(FormatCurrency( GangManager.CreateCost )).</label>
+
+                    <TabTextEntry @ref="GangNameEntry"
+                                  class="menu-input gang-name-input"
+                                  Placeholder="Navn"
+                                  Value:bind="@_gangName"
+                                  OnTabPressed="@Close"
+                                  @onsubmit="@CreateGang" />
+
+                    <Button Text="Opret"
+                            Icon="add"
+                            class="menu-action primary wide"
+                            Disabled="@(!CanCreateGang)"
+                            @onclick="@CreateGang" />
+                </div>
+
+                <div class="gang-section">
+                    <label class="section-title">Kriterier</label>
+                    <div class="criteria-list">
+                        <label>Max 7 bogstaver eller tal.</label>
+                        <label>Ingen mellemrum eller symboler.</label>
+                        <label>Ingen stødende ord.</label>
+                        <label>Du må ikke allerede være i et gang.</label>
+                    </div>
+                </div>
+
+                <div class="gang-section invites-section">
+                    <label class="section-title">Invitationer</label>
+                    @if ( Invites.Count == 0 )
+                    {
+                        <label class="empty">Du har ingen gang-invitationer.</label>
+                    }
+                    else
+                    {
+                        <div class="gang-list">
+                            @foreach ( var invite in Invites )
+                            {
+                                <div class="gang-row invite-row">
+                                    <div class="row-copy">
+                                        <label class="row-title">@invite.Name</label>
+                                        <label class="row-meta">Fra @GetInviterName( invite )</label>
+                                    </div>
+                                    <Button Icon="check" class="menu-action primary icon-action" @onclick="@(() => AcceptInvite( invite.Name ))" />
+                                    <Button Icon="close" class="menu-action soft icon-action" @onclick="@(() => DeclineInvite( invite.Name ))" />
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="gang-owned-layout">
+                <div class="gang-section members-section">
+                    <div class="section-heading">
+                        <label class="section-title">Medlemmer</label>
+                        <label class="member-count">@Members.Count</label>
+                    </div>
+
+                    <div class="gang-list">
+                        @foreach ( var member in Members )
+                        {
+                            var isOwner = member.SteamId == CurrentGang.OwnerSteamId;
+                            <div class="gang-row">
+                                <div class="row-copy">
+                                    <label class="row-title">@member.DisplayName</label>
+                                    <label class="row-meta">@(isOwner ? "Ejer" : "Medlem")</label>
+                                </div>
+
+                                @if ( CanManageGang && !isOwner )
+                                {
+                                    <Button Text="Smid ud"
+                                            Icon="person_remove"
+                                            class="menu-action soft"
+                                            @onclick="@(() => KickMember( member.SteamId ))" />
+                                }
+                            </div>
+                        }
+                    </div>
+
+                    <Button Text="Forlad gang"
+                            Icon="logout"
+                            class="menu-action danger wide"
+                            @onclick="@LeaveGang" />
+                </div>
+
+                @if ( CanManageGang )
+                {
+                    <div class="gang-section invite-players-section">
+                        <label class="section-title">Inviter spillere</label>
+                        @if ( InviteTargets.Count == 0 )
+                        {
+                            <label class="empty">Der er ingen spillere uden gang lige nu.</label>
+                        }
+                        else
+                        {
+                            <div class="gang-list">
+                                @foreach ( var player in InviteTargets )
+                                {
+                                    <div class="gang-row">
+                                        <div class="row-copy">
+                                            <label class="row-title">@player.DisplayName</label>
+                                            <label class="row-meta">@GetInviteTargetStatus( player )</label>
+                                        </div>
+                                        <Button Text="Inviter"
+                                                Icon="person_add"
+                                                class="menu-action primary"
+                                                Disabled="@IsInvited( player )"
+                                                @onclick="@(() => InvitePlayer( player.PlayerId ))" />
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</root>
+
+@code
+{
+    string _gangName = "";
+    TabTextEntry GangNameEntry = default;
+
+    Player LocalPlayer => Player.FindLocalPlayer();
+    PlayerData LocalData => PlayerData.For( Connection.Local );
+    GangManager Manager => GangManager.Current;
+    GangEntry CurrentGang => Manager?.Gangs.FirstOrDefault( x => string.Equals( x.Name, LocalData?.GangName, StringComparison.OrdinalIgnoreCase ) );
+    bool HasGang => CurrentGang is not null;
+    bool CanManageGang => HasGang && LocalPlayer?.SteamId == CurrentGang.OwnerSteamId;
+    IReadOnlyList<GangEntry> Invites => Manager?.GetInvitesFor( LocalPlayer?.SteamId ?? 0 ) ?? [];
+
+    IReadOnlyList<PlayerData> Members => CurrentGang?.Members
+        .Select( FindPlayerData )
+        .Where( x => x.IsValid() )
+        .OrderByDescending( x => x.SteamId == CurrentGang.OwnerSteamId )
+        .ThenBy( x => x.DisplayName )
+        .ToArray() ?? [];
+
+    IReadOnlyList<PlayerData> InviteTargets => PlayerData.All
+        .Where( x => x.IsValid() && x.PlayerId != LocalData?.PlayerId && string.IsNullOrWhiteSpace( x.GangName ) )
+        .OrderBy( x => x.DisplayName )
+        .ToArray();
+
+    string StatusText => HasGang
+        ? $"{CurrentGang.Name} - {(CanManageGang ? "ejer" : "medlem")}"
+        : "Opret et gang eller accepter en invitation";
+
+    bool CanCreateGang
+    {
+        get
+        {
+            if ( LocalPlayer?.CanAfford( GangManager.CreateCost ) != true )
+                return false;
+
+            return GangManager.TryNormalizeName( _gangName, out _, out _ );
+        }
+    }
+
+    public static void Open()
+    {
+        var parent = Game.ActiveScene.Get<PressableHud>()?.Panel?.FindRootPanel()
+            ?? Game.ActiveScene.Get<Scoreboard>()?.Panel?.FindRootPanel()
+            ?? Game.ActiveScene.Get<PressableHud>()?.Panel
+            ?? Game.ActiveScene.Get<Scoreboard>()?.Panel;
+
+        if ( parent is null )
+            return;
+
+        foreach ( var existing in parent.Children.OfType<GangMenu>().ToArray() )
+        {
+            existing.Delete();
+        }
+
+        _ = new GangMenu
+        {
+            Parent = parent
+        };
+    }
+
+    void CreateGang()
+    {
+        if ( !CanCreateGang )
+            return;
+
+        Manager?.RequestCreateGang( _gangName );
+        _gangName = "";
+        GangNameEntry?.Blur();
+    }
+
+    void AcceptInvite( string gangName )
+    {
+        Manager?.RequestAcceptInvite( gangName );
+    }
+
+    void DeclineInvite( string gangName )
+    {
+        Manager?.RequestDeclineInvite( gangName );
+    }
+
+    void LeaveGang()
+    {
+        Manager?.RequestLeaveGang();
+    }
+
+    void InvitePlayer( Guid playerId )
+    {
+        Manager?.RequestInvite( playerId );
+    }
+
+    void KickMember( long steamId )
+    {
+        Manager?.RequestKickMember( steamId );
+    }
+
+    void Close()
+    {
+        Delete();
+    }
+
+    protected override void OnMouseDown( MousePanelEvent e )
+    {
+        base.OnMouseDown( e );
+
+        if ( IsCloseTarget( e.Target ) )
+        {
+            e.StopPropagation();
+            Close();
+        }
+    }
+
+    static bool IsCloseTarget( Panel target )
+    {
+        if ( target is null )
+            return false;
+
+        if ( target.HasClass( "gang-close" ) )
+            return true;
+
+        return target.Ancestors?.Any( x => x.HasClass( "gang-close" ) ) == true;
+    }
+
+    static PlayerData FindPlayerData( long steamId )
+    {
+        return PlayerData.All.FirstOrDefault( x => x.SteamId == steamId );
+    }
+
+    string GetInviterName( GangEntry gang )
+    {
+        var invite = gang.Invites.FirstOrDefault( x => x.TargetSteamId == LocalPlayer?.SteamId );
+        return string.IsNullOrWhiteSpace( invite?.InviterName ) ? "ukendt" : invite.InviterName;
+    }
+
+    bool IsInvited( PlayerData player )
+    {
+        return CurrentGang?.Invites.Any( x => x.TargetSteamId == player.SteamId ) == true;
+    }
+
+    string GetInviteTargetStatus( PlayerData player )
+    {
+        return IsInvited( player ) ? "Inviteret" : "Ingen gang";
+    }
+
+    string FormatCurrency( int amount ) => $"${amount:n0}";
+}

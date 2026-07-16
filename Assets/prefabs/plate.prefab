@@ -1,0 +1,368 @@
+{
+  "RootObject": {
+    "__guid": "2c905d27-5f17-436c-a539-c17f8b3e0514",
+    "__version": 2,
+    "Flags": 0,
+    "Name": "plate",
+    "Position": "0,0,0",
+    "Rotation": "0,0,0,1",
+    "Scale": "1,1,1",
+    "Tags": "license",
+    "Enabled": true,
+    "NetworkMode": 2,
+    "NetworkFlags": 0,
+    "NetworkOrphaned": 0,
+    "NetworkTransmit": true,
+    "OwnerTransfer": 1,
+    "Components": [
+      {
+        "__type": "Sandbox.Driving.LicensePlateRenderer",
+        "__guid": "eaddf1b0-0c0e-4aa7-abe9-f07dd167b497",
+        "__enabled": true,
+        "Flags": 0,
+        "License": {
+          "Number": "",
+          "Header": "",
+          "FormatId": "jp",
+          "IsCustom": true
+        },
+        "Numbers": {
+          "_type": "component",
+          "component_id": "3e2b2301-80d3-4a8b-8829-fa1286160fa2",
+          "go": "ce64e58b-8a30-4b49-a175-81c85aac667a",
+          "component_type": "Decal"
+        },
+        "CustomCenterOffset": 0,
+        "OnComponentDestroy": null,
+        "OnComponentDisabled": null,
+        "OnComponentEnabled": null,
+        "OnComponentFixedUpdate": null,
+        "OnComponentStart": null,
+        "OnComponentUpdate": null,
+        "Region": {
+          "_type": "component",
+          "component_id": "e92d4f67-43ee-4c3f-be18-427961a38c14",
+          "go": "0002ea25-4371-410c-b308-c11ea0b87a99",
+          "component_type": "Decal"
+        }
+      }
+    ],
+    "Children": [
+      {
+        "__guid": "984073f4-3726-4f1e-8f97-34d0c3ae30fb",
+        "__version": 2,
+        "Flags": 0,
+        "Name": "plate",
+        "Position": "0,0,0",
+        "Rotation": "0,0,0,1",
+        "Scale": "1,1,1",
+        "Tags": "",
+        "Enabled": true,
+        "NetworkMode": 2,
+        "NetworkFlags": 0,
+        "NetworkOrphaned": 0,
+        "NetworkTransmit": true,
+        "OwnerTransfer": 1,
+        "Components": [
+          {
+            "__type": "Sandbox.ModelRenderer",
+            "__guid": "6125f8ff-f941-41c1-a6b0-2be2796e3009",
+            "__enabled": true,
+            "Flags": 0,
+            "BodyGroups": 18446744073709552000,
+            "CreateAttachments": false,
+            "LodOverride": null,
+            "MaterialGroup": null,
+            "MaterialOverride": null,
+            "Materials": null,
+            "Model": "models/plate/plate.vmdl",
+            "OnComponentDestroy": null,
+            "OnComponentDisabled": null,
+            "OnComponentEnabled": null,
+            "OnComponentFixedUpdate": null,
+            "OnComponentStart": null,
+            "OnComponentUpdate": null,
+            "RenderOptions": {
+              "GameLayer": true,
+              "OverlayLayer": false,
+              "BloomLayer": false,
+              "AfterUILayer": false
+            },
+            "RenderType": "On",
+            "Tint": "1,1,1,1"
+          }
+        ],
+        "Children": [
+          {
+            "__guid": "ce64e58b-8a30-4b49-a175-81c85aac667a",
+            "__version": 2,
+            "Flags": 0,
+            "Name": "nomer",
+            "Position": "0,-0.140957505,0",
+            "Rotation": "4.33408189E-07,-1.87720296E-13,1,4.33125791E-07",
+            "Scale": "1,1,1",
+            "Tags": "",
+            "Enabled": true,
+            "NetworkMode": 2,
+            "NetworkFlags": 0,
+            "NetworkOrphaned": 0,
+            "NetworkTransmit": true,
+            "OwnerTransfer": 1,
+            "Components": [
+              {
+                "__type": "Sandbox.Decal",
+                "__guid": "3e2b2301-80d3-4a8b-8829-fa1286160fa2",
+                "__enabled": true,
+                "Flags": 0,
+                "__version": 3,
+                "AttenuationAngle": 1,
+                "ColorMix": 1,
+                "ColorTint": "1,1,1,1",
+                "Decals": [
+                  {
+                    "$compiler": "embed",
+                    "$source": null,
+                    "data": {
+                      "ColorTexture": {
+                        "$compiler": "texture",
+                        "$source": "text",
+                        "data": {
+                          "Size": "408,408",
+                          "Margin": {
+                            "Left": 0,
+                            "Top": 0,
+                            "Right": 0,
+                            "Bottom": 0
+                          },
+                          "TextFlags": "Center, DontClip",
+                          "TextScope": {
+                            "Text": "さ 77-77",
+                            "TextColor": "0.02353,0.38431,0.2,1",
+                            "FontName": "JDMGT-R34",
+                            "FontSize": 90,
+                            "FontWeight": 800,
+                            "FontItalic": false,
+                            "LineHeight": 1,
+                            "LetterSpacing": 0,
+                            "WordSpacing": 0,
+                            "FilterMode": "Bilinear",
+                            "Outline": {
+                              "Enabled": false,
+                              "Size": 4,
+                              "Color": "0,0,1,1"
+                            },
+                            "Shadow": {
+                              "Enabled": false,
+                              "Size": 4,
+                              "Color": "0,0,0,1",
+                              "Offset": "4,4"
+                            },
+                            "OutlineUnder": {
+                              "Enabled": false,
+                              "Size": 4,
+                              "Color": "0,1,0,1"
+                            },
+                            "ShadowUnder": {
+                              "Enabled": false,
+                              "Size": 4,
+                              "Color": "0,0,0,1",
+                              "Offset": "4,4"
+                            }
+                          }
+                        },
+                        "compiled": "textures/generated/text/670fa342498cd195.vtex"
+                      },
+                      "NormalTexture": null,
+                      "RoughMetalOcclusionTexture": null,
+                      "EmissiveTexture": null,
+                      "EmissionEnergy": 1,
+                      "HeightTexture": null,
+                      "ParallaxStrength": 0,
+                      "Tint": "1,1,1,1",
+                      "ColorMix": 1,
+                      "Width": 16,
+                      "Height": 16,
+                      "FilterMode": "Anisotropic",
+                      "__references": null
+                    },
+                    "compiled": null
+                  }
+                ],
+                "Depth": 0.1,
+                "LifeTime": 0,
+                "Looped": false,
+                "OnComponentDestroy": null,
+                "OnComponentDisabled": null,
+                "OnComponentEnabled": null,
+                "OnComponentFixedUpdate": null,
+                "OnComponentStart": null,
+                "OnComponentUpdate": null,
+                "Parallax": 0,
+                "Rotation": {
+                  "Type": "Range",
+                  "Evaluation": "Seed",
+                  "Constants": "0,0,0,0"
+                },
+                "Scale": 1,
+                "SequenceId": 0,
+                "SheetSequence": false,
+                "Size": "1,1",
+                "SortLayer": 1,
+                "Transient": false
+              }
+            ],
+            "Children": []
+          },
+          {
+            "__guid": "0002ea25-4371-410c-b308-c11ea0b87a99",
+            "__version": 2,
+            "Flags": 0,
+            "Name": "region",
+            "Position": "0,-0.140957505,0.8",
+            "Rotation": "4.33408189E-07,-1.87720296E-13,1,4.33125791E-07",
+            "Scale": "1,1,1",
+            "Tags": "",
+            "Enabled": true,
+            "NetworkMode": 2,
+            "NetworkFlags": 0,
+            "NetworkOrphaned": 0,
+            "NetworkTransmit": true,
+            "OwnerTransfer": 1,
+            "Components": [
+              {
+                "__type": "Sandbox.Decal",
+                "__guid": "e92d4f67-43ee-4c3f-be18-427961a38c14",
+                "__enabled": true,
+                "Flags": 0,
+                "__version": 3,
+                "AttenuationAngle": 1,
+                "ColorMix": 1,
+                "ColorTint": "1,1,1,1",
+                "Decals": [
+                  {
+                    "$compiler": "embed",
+                    "$source": null,
+                    "data": {
+                      "ColorTexture": {
+                        "$compiler": "texture",
+                        "$source": "text",
+                        "data": {
+                          "Size": "608,608",
+                          "Margin": {
+                            "Left": 0,
+                            "Top": 0,
+                            "Right": 0,
+                            "Bottom": 0
+                          },
+                          "TextFlags": "LeftTop, Center, DontClip",
+                          "TextScope": {
+                            "Text": "青森500",
+                            "TextColor": "0.02353,0.38431,0.2,1",
+                            "FontName": "JDMGT-R34",
+                            "FontSize": 60,
+                            "FontWeight": 400,
+                            "FontItalic": false,
+                            "LineHeight": 1,
+                            "LetterSpacing": 2.999996,
+                            "WordSpacing": 0,
+                            "FilterMode": "Bilinear",
+                            "Outline": {
+                              "Enabled": false,
+                              "Size": 4,
+                              "Color": "0,0,1,1"
+                            },
+                            "Shadow": {
+                              "Enabled": false,
+                              "Size": 4,
+                              "Color": "0,0,0,1",
+                              "Offset": "4,4"
+                            },
+                            "OutlineUnder": {
+                              "Enabled": false,
+                              "Size": 4,
+                              "Color": "0,1,0,1"
+                            },
+                            "ShadowUnder": {
+                              "Enabled": false,
+                              "Size": 4,
+                              "Color": "0,0,0,1",
+                              "Offset": "4,4"
+                            }
+                          }
+                        },
+                        "compiled": "textures/generated/text/e063fa6969168fad.vtex"
+                      },
+                      "NormalTexture": null,
+                      "RoughMetalOcclusionTexture": null,
+                      "EmissiveTexture": null,
+                      "EmissionEnergy": 1,
+                      "HeightTexture": null,
+                      "ParallaxStrength": 1,
+                      "Tint": "1,1,1,1",
+                      "ColorMix": 1,
+                      "Width": 16,
+                      "Height": 16,
+                      "FilterMode": "Anisotropic",
+                      "__references": null
+                    },
+                    "compiled": null
+                  }
+                ],
+                "Depth": 0.1,
+                "LifeTime": 0,
+                "Looped": false,
+                "OnComponentDestroy": null,
+                "OnComponentDisabled": null,
+                "OnComponentEnabled": null,
+                "OnComponentFixedUpdate": null,
+                "OnComponentStart": null,
+                "OnComponentUpdate": null,
+                "Parallax": 1,
+                "Rotation": {
+                  "Type": "Range",
+                  "Evaluation": "Seed",
+                  "Constants": "0,0,0,0"
+                },
+                "Scale": 1,
+                "SequenceId": 0,
+                "SheetSequence": false,
+                "Size": "1,1",
+                "SortLayer": 1,
+                "Transient": false
+              }
+            ],
+            "Children": []
+          }
+        ]
+      }
+    ],
+    "__properties": {
+      "NetworkInterpolation": true,
+      "TimeScale": 1,
+      "WantsSystemScene": true,
+      "Metadata": {},
+      "NavMesh": {
+        "Enabled": false,
+        "IncludeStaticBodies": true,
+        "IncludeKeyframedBodies": true,
+        "EditorAutoUpdate": false,
+        "AgentHeight": 64,
+        "AgentRadius": 16,
+        "AgentStepSize": 18,
+        "AgentMaxSlope": 40,
+        "ExcludedBodies": "",
+        "IncludedBodies": "",
+        "DeferGeneration": false,
+        "CustomBounds": false
+      }
+    },
+    "__variables": []
+  },
+  "ResourceVersion": 2,
+  "ShowInMenu": false,
+  "MenuPath": null,
+  "MenuIcon": null,
+  "DontBreakAsTemplate": false,
+  "__references": [],
+  "__version": 2
+}

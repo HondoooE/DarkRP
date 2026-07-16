@@ -1,0 +1,17 @@
+{
+  "UI": false,
+  "Volume": "0.9,1.0,0",
+  "Pitch": "0.95,1.05,1",
+  "Decibels": 65,
+  "SelectionMode": "Random",
+  "Sounds": [
+    "sounds/lightsaber/ls_light_swing_1.mp3",
+    "sounds/lightsaber/ls_light_swing_2.mp3"
+  ],
+  "Occlusion": true,
+  "AirAbsorption": true,
+  "Transmission": true,
+  "OcclusionRadius": 64,
+  "DistanceAttenuation": true,
+  "MaximumDistance": 600
+}

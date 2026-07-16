@@ -1,0 +1,40 @@
+using Sandbox.Database.Dto;
+using static VeloX.Differential;
+
+namespace Sandbox.Driving;
+
+/// <summary>
+/// Car-specific editable properties that don't apply to other vehicle types.
+/// Shared properties (suspension, mass, grip, caster, FromDto, SaveTo, etc.)
+/// are on <see cref="Vehicle"/>.
+/// </summary>
+public sealed partial class Car
+{
+	[Saved, Sync, ClientEditable, Range( -20f, 20f ), Property, Group( "Steering" ), Change( nameof( OnMaxSteerAngleChanged ) )]
+	public float MaxSteerAngle { get; set; }
+
+	private void OnMaxSteerAngleChanged( float _, float value ) => SetMaxSteerAngle( value );
+
+	public void SetMaxSteerAngle( float angle )
+	{
+		Controller.SteerAngleOffset = angle;
+	}
+
+	protected override void ApplyAllSavedProperties()
+	{
+		base.ApplyAllSavedProperties();
+
+		// Car-specific steering
+		SetMaxSteerAngle( MaxSteerAngle );
+	}
+
+	public override void FromDto( VehicleDto dto )
+	{
+		base.FromDto( dto );
+	}
+
+	protected override void SaveRuntimeStateToInventory()
+	{
+		base.SaveRuntimeStateToInventory();
+	}
+}

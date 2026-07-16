@@ -1,0 +1,198 @@
+@using Sandbox;
+@using Sandbox.Driving;
+@using Sandbox.UI;
+@inherits PanelComponent
+@namespace Sandbox
+
+@if ( !Player.IsValid() || Player.WantsHideHud ) 
+    return;
+
+<root>
+    @if ( Player.IsArrested )
+    {
+        <div class="arrest-status hud-panel">
+            <label class="title">Arrested</label>
+            <label class="timer">Released in @ArrestSecondsRemaining seconds</label>
+        </div>
+    }
+
+    <div class="roleplay-strip">
+        <div class="strip-item server">
+            <label>Vanto.dk</label>
+        </div>
+
+        <div class="strip-item money">
+            <label>Pung: @MoneyDisplay</label>
+        </div>
+
+        <div class="strip-item job @JobColorClass">
+            <label>Job: @JobTitle</label>
+        </div>
+
+        <div class="strip-item salary">
+            <label>Løn: @SalaryDisplay</label>
+        </div>
+
+        <div class="strip-item health">
+            <label>Helbred: @DisplayHealth</label>
+        </div>
+
+        <div class="strip-item gang">
+            <label>Gang: @GangName</label>
+        </div>
+
+        @if ( IsDrivingCar )
+        {
+            <div class="strip-item speed @VehicleSpeedWidthClass">
+                <label class="strip-label">Fart:</label>
+                <label class="strip-value">@VehicleSpeedDisplay</label>
+            </div>
+
+            <div class="strip-item fuel">
+                <label class="strip-label">Brændstof:</label>
+                <label class="strip-value">@VehicleFuelDisplay</label>
+            </div>
+        }
+    </div>
+
+    @if ( Weapon.IsValid() && Weapon.UsesAmmo )
+    {
+        <div class="ammo hud-panel">
+            @if ( WeaponConVars.UnlimitedAmmo )
+            {
+                <label class="value">∞</label>
+            }
+            else
+            {
+                <label class="value">@(Weapon.UsesClips ? Weapon.ClipContents.ToString() : (WeaponConVars.InfiniteReserves ? "∞" : Weapon.ReserveAmmo.ToString()))</label>
+                @if ( Weapon.UsesClips )
+                {
+                    <label class="alternate">@(WeaponConVars.InfiniteReserves ? "∞" : Weapon.ReserveAmmo.ToString())</label>
+                }
+            }
+            <Image class="icon" Texture=@AmmoIcon />
+        </div>
+    }
+</root>
+
+@code
+{
+    [Property] public Texture HealthIcon { get; set; }
+    [Property] public Texture ArmourIcon { get; set; }
+    [Property] public Texture AmmoIcon { get; set; }
+
+    Player Player => Player.FindLocalPlayer();
+    BaseWeapon Weapon => Player?.GetComponent<PlayerInventory>()?.ActiveWeapon as BaseWeapon;
+    PlayerData LocalData => PlayerData.For( Connection.Local );
+
+    int DisplayHealth => (int)Player.Health;
+    int DisplayArmour => (int)Player.Armour;
+    int Salary => Player?.CurrentJobDefinition?.Salary ?? 0;
+    int ArrestSecondsRemaining => Math.Max( 0, (int)MathF.Ceiling( Player.ArrestTimeRemaining ) );
+    string JobTitle => string.IsNullOrWhiteSpace( Player.JobTitle ) ? "Citizen" : Player.JobTitle;
+    string MoneyDisplay => FormatKr( Player.Money );
+    string SalaryDisplay => $"Løn: {FormatKr( Salary )}";
+    string GangName => string.IsNullOrWhiteSpace( LocalData?.GangName ) ? "Ingen" : LocalData.GangName.Trim();
+    string JobColorClass => GetJobColorClass( Player.JobDefinitionPath, JobTitle );
+    bool IsDrivingCar => TryGetDriverCar( out _ );
+    string VehicleSpeedDisplay => TryGetDriverCar( out var car )
+        ? $"{(int)MathF.Round( MathF.Abs( car.Controller?.TotalSpeed ?? 0f ) * 0.09144f )} km/t"
+        : "0 km/t";
+    string VehicleSpeedWidthClass => GetVehicleSpeedWidthClass( VehicleSpeedValue );
+    int VehicleSpeedValue => TryGetDriverCar( out var car )
+        ? (int)MathF.Round( MathF.Abs( car.Controller?.TotalSpeed ?? 0f ) * 0.09144f )
+        : 0;
+    string VehicleFuelDisplay => TryGetDriverCar( out var car )
+        ? FormatVehicleFuel( car )
+        : "100/100 L";
+
+    bool IsSpawnMenuOpen()
+    {
+        var host = Game.ActiveScene.Get<SpawnMenuHost>();
+        return host?.Panel?.HasClass( "open" ) ?? false;
+    }
+
+    protected override void OnUpdate()
+    {
+        Panel.SetClass( "spawnmenu-open", IsSpawnMenuOpen() );
+    }
+
+    protected override int BuildHash()
+    {
+        if ( !Player.IsValid() || Player.WantsHideHud ) return 0;
+
+        var arrestHash = System.HashCode.Combine( Player.IsArrested, ArrestSecondsRemaining );
+        var weaponHash = System.HashCode.Combine( Weapon?.ClipContents, Weapon?.ReserveAmmo );
+        var vehicleHash = TryGetDriverCar( out var car )
+            ? System.HashCode.Combine( car.GetHashCode(), VehicleSpeedDisplay, VehicleFuelDisplay )
+            : 0;
+        var roleplayHash = System.HashCode.Combine(
+            System.HashCode.Combine( Player.Health, Player.Money, Player.JobTitle, Player.JobDefinitionPath, JobColorClass, Salary, LocalData?.GangName, arrestHash ),
+            vehicleHash );
+        return System.HashCode.Combine( roleplayHash, weaponHash );
+    }
+
+    static string FormatKr( int amount ) => $"{amount:n0} kr";
+
+    static string GetVehicleSpeedWidthClass( int speed )
+    {
+        if ( speed < 10 )
+            return "speed-1";
+
+        if ( speed < 100 )
+            return "speed-2";
+
+        return "speed-3";
+    }
+
+    bool TryGetDriverCar( out Car car )
+    {
+        car = null;
+
+        if ( !Player.IsValid() || !Player.Controller.IsValid() )
+            return false;
+
+        if ( !Car.TryGetSeatedCar( Player.Controller, out car, out var seat ) )
+            return false;
+
+        return car.IsValid() && seat.IsValid() && seat.IsDriver;
+    }
+
+    static string FormatVehicleFuel( Car car )
+    {
+        var fuel = car.Components.Get<VehicleFuel>( FindMode.EverythingInSelfAndDescendants );
+        if ( !fuel.IsValid() )
+            return "100/100 L";
+
+        var max = MathF.Max( fuel.MaxFuel, 0f );
+        var current = Math.Clamp( fuel.CurrentFuel, 0f, max );
+
+        return max > 0f
+            ? $"{MathF.Round( current )}/{MathF.Round( max )} L"
+            : $"{MathF.Round( current )} L";
+    }
+
+    static string GetJobColorClass( string definitionPath, string title )
+    {
+        var jobKey = $"{definitionPath} {title}";
+
+        if ( ContainsJobKey( jobKey, "civil_protection" ) || ContainsJobKey( jobKey, "police_chief" ) || ContainsJobKey( jobKey, "politi" ) || ContainsJobKey( jobKey, "police" ) )
+            return "job-police";
+
+        if ( ContainsJobKey( jobKey, "thief" ) || ContainsJobKey( jobKey, "tyv" ) )
+            return "job-thief";
+
+        if ( ContainsJobKey( jobKey, "hobo" ) || ContainsJobKey( jobKey, "hjemløs" ) || ContainsJobKey( jobKey, "hjemloes" ) )
+            return "job-hobo";
+
+        if ( ContainsJobKey( jobKey, "citizen" ) || ContainsJobKey( jobKey, "borger" ) )
+            return "job-citizen";
+
+        return "job-default";
+    }
+
+    static bool ContainsJobKey( string value, string key )
+    {
+        return value?.Contains( key, StringComparison.OrdinalIgnoreCase ) == true;
+    }
+}

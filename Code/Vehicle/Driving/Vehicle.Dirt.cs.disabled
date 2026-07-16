@@ -1,0 +1,177 @@
+using Sandbox.Database.Dto;
+
+namespace Sandbox.Driving;
+
+public abstract partial class Vehicle
+{
+	/// <summary>
+	/// Networked dirt level — only updated periodically to reduce traffic.
+	/// </summary>
+	[Saved, Sync, Property, Group( "Dirt" ), Range( 0, 1 ), Change( nameof( OnDirtAmountChanged ) )]
+	public float DirtAmount { get; set; }
+
+	public CoverType CurrentCoverType { get; set; } = CoverType.Default;
+	private void OnDirtAmountChanged( float _, float value )
+	{
+		ApplyDirt( value );
+	}
+
+	/// <summary>
+	/// Local accumulator — updated every tick, never triggers network sync.
+	/// </summary>
+	protected float _localDirtAmount;
+
+	private const float DirtAccumulationRate = 0.0000002f;
+	private const float DirtSpeedThreshold = 100f;
+	private const float DirtSaveInterval = 30f;
+	private const float DirtSyncInterval = 5f;
+	private const float WashSpeed = 0.2f;
+
+	/// <summary>
+	/// True while the vehicle is being washed. Movement is blocked.
+	/// </summary>
+	public bool IsWashing { get; private set; }
+
+	private TimeSince timeSinceLastDirtSave;
+	private TimeSince timeSinceLastDirtSync;
+
+	internal void InitDirt()
+	{
+		_localDirtAmount = DirtAmount;
+		ApplyDirt( _localDirtAmount );
+	}
+
+	private void ApplyDirt( float amount )
+	{
+		if ( Application.IsHeadless )
+			return;
+
+		var body = BodyRenderer;
+		if ( !body.IsValid() )
+			return;
+
+		body.Attributes.Set( "DirtAmount", amount );
+	}
+
+	internal void UpdateDirt()
+	{
+		if ( IsProxy )
+			return;
+
+		if ( !VehicleCtrl.IsValid() )
+			return;
+
+		if ( IsWashing )
+		{
+			UpdateWashing();
+			return;
+		}
+
+		if ( VehicleCtrl.TotalSpeed > DirtSpeedThreshold && PhysicsBase is not null && PhysicsBase.IsOnGround )
+		{
+			var delta = VehicleCtrl.TotalSpeed * DirtAccumulationRate * Time.Delta * CoverConfig.Get(CurrentCoverType).CleanMult;
+			_localDirtAmount = Math.Clamp( _localDirtAmount + delta, 0f, 1f );
+		}
+
+		if ( timeSinceLastDirtSync > DirtSyncInterval )
+		{
+			DirtAmount = _localDirtAmount;
+			timeSinceLastDirtSync = 0f;
+		}
+
+		if ( timeSinceLastDirtSave > DirtSaveInterval && _localDirtAmount > 0f )
+		{
+			SaveDirtToInventory();
+			timeSinceLastDirtSave = 0f;
+		}
+	}
+
+	public void StartWashing()
+	{
+		if ( IsWashing || _localDirtAmount <= 0f )
+			return;
+
+		IsWashing = true;
+
+		if ( VehicleCtrl.IsValid() )
+		{
+			VehicleCtrl.EngineIgnition = false;
+			if ( PhysicsBase is not null )
+				PhysicsBase.Handbrake = 1f;
+			VehicleCtrl.Body.Locking = new()
+			{
+				X = true,
+				Y = true,
+				Roll = true,
+			};
+		}
+	}
+	public void SetCover( CoverType type)
+	{
+		CurrentCoverType = type;
+		SaveFuelToInventory();
+	}
+	private void UpdateWashing()
+	{
+		_localDirtAmount = Math.Max( _localDirtAmount - WashSpeed * Time.Delta, 0f );
+
+		if ( _localDirtAmount <= 0f )
+			FinishWashing();
+	}
+
+	private void FinishWashing()
+	{
+		IsWashing = false;
+		_localDirtAmount = 0f;
+		DirtAmount = 0f;
+		SaveDirtToInventory();
+
+		if ( VehicleCtrl.IsValid() )
+		{
+			VehicleCtrl.EngineIgnition = true;
+			if ( PhysicsBase is not null )
+				PhysicsBase.Handbrake = 0f;
+			VehicleCtrl.Body.Locking = new();
+		}
+
+		using ( Rpc.FilterInclude( Owner ) )
+			NotifyWashComplete();
+	}
+
+	private void NotifyWashComplete()
+	{
+		ApplyDirt( 0f );
+		Notification.Push( "Vehicle Wash", "Your vehicle is now clean!", NotificationType.Info, 3 );
+	}
+
+	private void SaveDirtToInventory()
+	{
+		var owner = Owner;
+		var pData = owner is not null ? PlayerData.For( owner ) : null;
+		if ( !pData.IsValid() )
+			pData = PlayerData.Local;
+		if ( !pData.IsValid() )
+			return;
+
+		var dto = pData.FindVehicle( InventoryId );
+		if ( dto is null )
+			return;
+
+		dto.DirtAmount = _localDirtAmount;
+		pData.Save();
+	}
+	internal void SaveCoverToInventory()
+	{
+		var owner = Owner;
+		var pData = owner is not null ? PlayerData.For( owner ) : null;
+		if ( !pData.IsValid() )
+			return;
+
+		var dto = pData.FindVehicle( InventoryId );
+		if ( dto is null )
+			return;
+
+		dto.CurrentCoverType = CurrentCoverType;
+		pData.Save();
+	}
+}

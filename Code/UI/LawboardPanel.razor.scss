@@ -1,0 +1,75 @@
+LawboardPanel
+{
+	position: absolute;
+	top: 0;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	width: 100%;
+	height: 100%;
+	flex-direction: column;
+	background-color: #000;
+	font-family: Poppins;
+	color: #fff;
+
+	.lawboard-header
+	{
+		width: 100%;
+		height: 42px;
+		flex-shrink: 0;
+		justify-content: center;
+		align-items: center;
+		background-color: #b40000;
+
+		label
+		{
+			font-size: 26px;
+			font-weight: 800;
+			color: white;
+		}
+	}
+
+	.lawboard-laws
+	{
+		width: 100%;
+		flex-grow: 1;
+		flex-direction: column;
+		padding: 7px 20px 10px 14px;
+		gap: 2px;
+		overflow: hidden;
+	}
+
+	.law-row
+	{
+		width: 100%;
+		flex-direction: row;
+		align-items: flex-start;
+		gap: 6px;
+		flex-shrink: 0;
+	}
+
+	.law-number,
+	.law-text
+	{
+		font-size: 11px;
+		font-weight: 700;
+		line-height: 13px;
+		color: white;
+		text-shadow: 1px 1px 2px black;
+	}
+
+	.law-number
+	{
+		width: 20px;
+		flex-shrink: 0;
+		text-align: right;
+	}
+
+	.law-text
+	{
+		flex-grow: 1;
+		min-width: 0;
+		white-space: normal;
+		height: auto;
+	}
+}

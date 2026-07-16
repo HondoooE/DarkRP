@@ -1,0 +1,113 @@
+using Sandbox.Database.Dto;
+
+namespace Sandbox.Driving;
+
+public abstract partial class Vehicle
+{
+	// ── Persisted fuel state ──
+
+	[Saved, Sync, Property, Group( "Fuel" )]
+	public FuelType CurrentFuelType { get; set; } = FuelType.Regular92;
+
+	[Saved, Sync, Property, Group( "Fuel" )]
+	public float CurrentFuel { get; set; }
+
+	/// <summary>Tank capacity in litres, configured per-prefab.</summary>
+	[Property, Group( "Fuel" )]
+	public float TankCapacity { get; set; } = 55f;
+
+	/// <summary>Fuel level as 0–1 fraction.</summary>
+	public float FuelPercent => TankCapacity > 0f ? Math.Clamp( CurrentFuel / TankCapacity, 0f, 1f ) : 0f;
+
+	/// <summary>Whether the tank is completely empty.</summary>
+	public bool IsFuelEmpty => CurrentFuel <= 0f;
+
+	private const float FuelSaveInterval = 30f;
+	private TimeSince timeSinceLastFuelSave;
+
+	internal void UpdateFuelConsumption()
+	{
+		var pb = PhysicsBase;
+		if ( pb?.Engine is null )
+			return;
+
+		if ( !VehicleCtrl.EngineIgnition )
+			return;
+
+		var rpmPercent = pb.Engine.RPMPercent;
+		var consumption = FuelConfig.GetConsumption( rpmPercent, CurrentFuelType );
+		CurrentFuel = MathF.Max( 0f, CurrentFuel - consumption * Time.Delta );
+
+		if ( CurrentFuel <= 0f )
+		{
+			CurrentFuel = 0f;
+
+			if ( CurrentFuelType != FuelType.Regular87 )
+			{
+				CurrentFuelType = FuelType.Regular87;
+				CurrentFuel = TankCapacity;
+				ApplyTuningToVehicle();
+				Notification.Push( "Out of Fuel", "Switched to free 87 Regular. Visit a gas station for better fuel.", NotificationType.Warning, 4 );
+			}
+			else
+			{
+				CurrentFuel = TankCapacity;
+			}
+		}
+	}
+
+	internal void UpdateFuelSave()
+	{
+		if ( timeSinceLastFuelSave > FuelSaveInterval )
+		{
+			SaveFuelToInventory();
+			timeSinceLastFuelSave = 0f;
+		}
+	}
+
+	/// <summary>
+	/// Returns the engine power multiplier contributed by the current fuel type.
+	/// </summary>
+	public float FuelPowerMult => FuelConfig.Get( CurrentFuelType ).PowerMult;
+
+	public void Refuel( FuelType type, float amount )
+	{
+		if ( type != CurrentFuelType )
+			CurrentFuel = 0f;
+
+		CurrentFuelType = type;
+		CurrentFuel = MathF.Min( CurrentFuel + amount, TankCapacity );
+		ApplyTuningToVehicle();
+		SaveFuelToInventory();
+	}
+
+	public void Refuel( FuelType type )
+	{
+		Refuel( type, TankCapacity - CurrentFuel );
+	}
+
+	internal void EnsureFuelInitialised()
+	{
+		if ( CurrentFuel < 0f )
+		{
+			CurrentFuelType = FuelType.Regular92;
+			CurrentFuel = TankCapacity;
+		}
+	}
+
+	internal void SaveFuelToInventory()
+	{
+		var owner = Owner;
+		var pData = owner is not null ? PlayerData.For( owner ) : null;
+		if ( !pData.IsValid() )
+			return;
+
+		var dto = pData.FindVehicle( InventoryId );
+		if ( dto is null )
+			return;
+
+		dto.CurrentFuelType = CurrentFuelType;
+		dto.CurrentFuel = CurrentFuel;
+		pData.Save();
+	}
+}

@@ -1,0 +1,82 @@
+using System;
+using System.Text.Json.Serialization;
+using VeloX;
+
+namespace Sandbox.Driving;
+
+/// <summary>
+/// Input reading for gameplay vehicles.
+/// Reads from <see cref="InputResolver"/> and pushes ready-made data
+/// into <see cref="VehicleCtrl"/> each fixed tick.
+/// </summary>
+public abstract partial class Vehicle
+{
+	internal readonly InputResolver Input = new();
+
+	public bool UseUserInput = true;
+	public Guid DriverConnectionId { get; set; }
+	[JsonIgnore] public Connection DriverConnection => Connection.Find( DriverConnectionId );
+
+	public bool IsCurrentDriver => Connection.Local == DriverConnection;
+	protected bool IsDriverActive => DriverConnection is not null;
+
+	protected virtual void UpdateInput()
+	{
+		var ctrl = VehicleCtrl;
+		if ( ctrl is null )
+			return;
+
+		if ( IsDriverActive )
+		{
+			ctrl.Brakes = Input.Brake;
+			ctrl.Throttle = Input.Throttle;
+
+			ctrl.Handbrake = Input.Down( "Handbrake" ) ? 1 : 0;
+			ctrl.SteeringAngle = Input.Steer;
+		}
+		else
+		{
+			ctrl.ResetInput();
+		}
+
+		if ( ctrl.TotalSpeed < 150 && DriverConnection is null )
+			ctrl.Handbrake = 1;
+	}
+
+	public bool Down( string action )
+	{
+		return IsDriverActive && Input.Down( action );
+	}
+
+	public bool Pressed( string action )
+	{
+		return IsDriverActive && Input.Pressed( action );
+	}
+
+	public bool Released( string action )
+	{
+		return IsDriverActive && Input.Released( action );
+	}
+
+	public void TriggerHaptics( float leftMotor, float rightMotor, float leftTrigger = 0f, float rightTrigger = 0f, int duration = 500 )
+	{
+		if ( IsDriverActive )
+		{
+			Input.TriggerHaptics( leftMotor, rightMotor, leftTrigger, rightTrigger, duration );
+		}
+	}
+
+	public void TriggerHaptics( HapticEffect effect, float lengthScale = 1, float frequencyScale = 1, float amplitudeScale = 1 )
+	{
+		if ( IsDriverActive )
+		{
+			Input.TriggerHaptics( effect, lengthScale, frequencyScale, amplitudeScale );
+		}
+	}
+
+	public void StopAllHaptics()
+	{
+		if ( IsDriverActive )
+			Input.StopAllHaptics();
+	}
+}

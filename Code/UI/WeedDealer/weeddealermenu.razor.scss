@@ -1,0 +1,199 @@
+@import "/UI/Theme.scss";
+
+WeedDealerMenu {
+	position: absolute;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	align-items: center;
+	justify-content: center;
+	font-family: $body-font;
+	background-color: rgba( 0, 0, 0, 0.35 );
+	backdrop-filter: blur( 4px );
+	opacity: 0;
+	pointer-events: none;
+	transition: all 0.1s ease-in;
+	z-index: 9300;
+
+	&.open {
+		opacity: 1;
+		pointer-events: all;
+	}
+
+	.container {
+		width: 480px;
+		max-width: 92%;
+		flex-direction: column;
+		gap: 14px;
+		padding: 20px;
+		background-color: #171717;
+		border: 1px solid rgba( black, 0.55 );
+		box-shadow: 0 16px 70px rgba( black, 0.55 );
+		transform: scale( 0.96 );
+		transition: all 0.1s ease-in;
+	}
+
+	&.open .container {
+		transform: scale( 1 );
+		transition: all 0.1s ease-out;
+	}
+
+	.header,
+	.price-row,
+	.trend-row,
+	.stats-row,
+	.actions,
+	.bar-legend {
+		flex-direction: row;
+	}
+
+	.header,
+	.bar-legend {
+		justify-content: space-between;
+	}
+
+	.header {
+		align-items: center;
+	}
+
+	.header-title {
+		font-size: 20px;
+		font-weight: 800;
+		color: white;
+	}
+
+	.header-balance {
+		padding: 5px 9px;
+		border-radius: 4px;
+		background-color: rgba( #28af70, 0.16 );
+		color: #7dffb8;
+		font-weight: 800;
+	}
+
+	.price-card,
+	.stat-card {
+		flex-direction: column;
+		border-radius: 4px;
+		border: 1px solid rgba( white, 0.06 );
+		background-color: #202020;
+	}
+
+	.price-card {
+		gap: 8px;
+		padding: 16px;
+
+		&.high {
+			border-color: rgba( #28af70, 0.35 );
+			background-color: rgba( #1f5a3e, 0.35 );
+		}
+
+		&.low {
+			border-color: rgba( #e45b5b, 0.35 );
+			background-color: rgba( #5a1f1f, 0.35 );
+		}
+	}
+
+	.price-label,
+	.stat-label {
+		font-size: 11px;
+		font-weight: 800;
+		text-transform: uppercase;
+		color: rgba( white, 0.55 );
+	}
+
+	.price-value {
+		font-size: 38px;
+		font-weight: 900;
+		color: white;
+	}
+
+	.price-suffix,
+	.trend-text,
+	.bar-legend label {
+		color: rgba( white, 0.62 );
+		font-size: 12px;
+	}
+
+	.trend-icon {
+		font-family: "Material Icons";
+		font-size: 16px;
+		color: rgba( white, 0.72 );
+	}
+
+	.price-bar-track {
+		width: 100%;
+		height: 6px;
+		margin-top: 4px;
+		position: relative;
+		background-color: rgba( white, 0.08 );
+		border-radius: 3px;
+	}
+
+	.price-bar-fill {
+		height: 100%;
+		background-color: #28af70;
+		border-radius: 3px;
+	}
+
+	.price-card.low .price-bar-fill {
+		background-color: #e45b5b;
+	}
+
+	.price-bar-base-marker {
+		position: absolute;
+		top: -2px;
+		width: 2px;
+		height: 10px;
+		background-color: rgba( white, 0.65 );
+	}
+
+	.stats-row,
+	.actions {
+		gap: 10px;
+	}
+
+	.stat-card {
+		flex: 1;
+		gap: 4px;
+		padding: 12px;
+
+		&.highlight {
+			border-color: rgba( #28af70, 0.25 );
+			background-color: rgba( #1f5a3e, 0.25 );
+		}
+	}
+
+	.stat-value {
+		font-size: 22px;
+		font-weight: 900;
+		color: white;
+	}
+
+	.cancel-btn,
+	.sell-btn {
+		height: 42px;
+		align-items: center;
+		justify-content: center;
+		padding: 0 16px;
+		border-radius: 4px;
+		cursor: pointer;
+		font-weight: 900;
+	}
+
+	.cancel-btn {
+		background-color: #303030;
+		color: rgba( white, 0.88 );
+	}
+
+	.sell-btn {
+		flex: 1;
+		background-color: #28af70;
+		color: #07120c;
+
+		&.disabled {
+			opacity: 0.35;
+			pointer-events: none;
+		}
+	}
+}

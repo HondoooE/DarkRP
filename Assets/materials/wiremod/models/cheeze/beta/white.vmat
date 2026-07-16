@@ -1,0 +1,24 @@
+Layer0
+{
+	shader "shaders/complex.shader"
+
+	F_SELF_ILLUM 1
+	F_SPECULAR 1
+
+	g_flModelTintAmount "1.000"
+	g_vColorTint "[1.000000 1.000000 1.000000 0.000000]"
+	TextureColor "textures/wiremod/models/cheeze/beta/white.png"
+
+	g_flRoughnessScaleFactor "0.250"
+
+	g_flSelfIllumAlbedoFactor "1.000"
+	g_flSelfIllumBrightness "3.000"
+	g_flSelfIllumScale "1.000"
+	g_vSelfIllumTint "[1.000000 0.870000 0.280000 0.000000]"
+	TextureSelfIllumMask "[1.000000 1.000000 1.000000 0.000000]"
+
+	SystemAttributes
+	{
+		PhysicsSurfaceProperties "plastic"
+	}
+}

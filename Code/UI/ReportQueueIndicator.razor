@@ -1,0 +1,275 @@
+@using Sandbox;
+@using Sandbox.UI;
+@namespace Sandbox
+@inherits PanelComponent
+
+<root>
+    @if ( HasQueuedReport || IsClosing )
+    {
+        <div class="case-queue @(GetStateClass())">
+            @if ( CanCancelQueuedCase )
+            {
+                <button class="case-cancel" @onclick="@CancelQueuedReport">
+                    <label>Lige Meget</label>
+                </button>
+            }
+            <div class="case-status">
+                <label>@StatusText</label>
+            </div>
+        </div>
+    }
+</root>
+
+@code
+{
+    public static ReportQueueIndicator Instance { get; private set; }
+
+    string QueuedReportMessage = "";
+    string ActiveStaffName = "";
+    bool HasQueuedReport;
+    bool IsActiveCase;
+    bool IsClosedCase;
+    bool IsClosing;
+    RealTimeSince TimeSinceClosing;
+    RealTimeSince TimeSinceClosed;
+    bool IsContextMenuOpen => (Game.ActiveScene.Get<SpawnMenuHost>()?.Panel?.HasClass( "open" ) ?? false)
+        && SpawnMenuHost.GetActiveMode() is ContextMenuHost;
+    string StatusText => IsActiveCase
+        ? $"Aktiv case med {ActiveStaffName}"
+        : IsClosedCase
+            ? "Case afsluttet"
+        : "Case i kø";
+    bool CanCancelQueuedCase => !IsActiveCase && !IsClosedCase;
+
+    protected override void OnStart()
+    {
+        Instance = this;
+    }
+
+    protected override void OnDestroy()
+    {
+        if ( Instance == this )
+            Instance = null;
+    }
+
+    protected override void OnUpdate()
+    {
+        SetClass( "visible", HasQueuedReport );
+        SetClass( "closing", IsClosing );
+        SetClass( "context-menu-open", IsContextMenuOpen );
+
+        if ( IsClosing && TimeSinceClosing > 0.24f )
+        {
+            IsClosing = false;
+            QueuedReportMessage = "";
+            ActiveStaffName = "";
+            IsActiveCase = false;
+            IsClosedCase = false;
+            StateHasChanged();
+        }
+
+        if ( IsClosedCase && !IsClosing && TimeSinceClosed > 5.0f )
+        {
+            HasQueuedReport = false;
+            IsClosing = true;
+            TimeSinceClosing = 0;
+            StateHasChanged();
+        }
+    }
+
+    public void ShowQueuedReportTo( Connection target, string message )
+    {
+        if ( !Networking.IsHost || target is null )
+            return;
+
+        ShowQueuedReportFor( target.Id.ToString(), message );
+    }
+
+    public void ShowActiveCaseTo( Connection target, string staffName )
+    {
+        if ( !Networking.IsHost || target is null )
+            return;
+
+        ShowActiveCaseFor( target.Id.ToString(), staffName );
+    }
+
+    public void ShowClosedCaseTo( Connection target )
+    {
+        if ( !Networking.IsHost || target is null )
+            return;
+
+        ShowClosedCaseFor( target.Id.ToString() );
+    }
+
+    public void ClearQueuedCaseTo( Connection target )
+    {
+        if ( !Networking.IsHost || target is null )
+            return;
+
+        ClearQueuedCaseFor( target.Id.ToString() );
+    }
+
+    public static void ShowLocal( Scene scene, string message )
+    {
+        (Instance ?? Ensure( scene ))?.ShowQueuedReport( message );
+    }
+
+    public static ReportQueueIndicator Ensure( Scene scene )
+    {
+        if ( Instance is not null )
+            return Instance;
+
+        if ( scene is null )
+            return null;
+
+        var existing = scene.Get<ReportQueueIndicator>();
+        if ( existing is not null )
+            return existing;
+
+        GameObject hud = null;
+        foreach ( var screenPanel in scene.GetAllComponents<ScreenPanel>() )
+        {
+            hud = screenPanel.GameObject;
+            break;
+        }
+
+        if ( !hud.IsValid() )
+            return null;
+
+        var go = new GameObject( true, "Report Queue Indicator" );
+        go.Flags = GameObjectFlags.NotSaved | GameObjectFlags.NotNetworked;
+        go.SetParent( hud );
+
+        return go.AddComponent<ReportQueueIndicator>();
+    }
+
+    [Rpc.Broadcast( NetFlags.HostOnly )]
+    void ShowQueuedReportFor( string targetConnectionId, string message )
+    {
+        if ( !IsLocalTarget( targetConnectionId ) )
+            return;
+
+        ShowQueuedReport( message );
+    }
+
+    void ShowQueuedReport( string message )
+    {
+        QueuedReportMessage = NormalizeMessage( message );
+        ActiveStaffName = "";
+        HasQueuedReport = true;
+        IsActiveCase = false;
+        IsClosedCase = false;
+        IsClosing = false;
+        StateHasChanged();
+    }
+
+    [Rpc.Broadcast( NetFlags.HostOnly )]
+    void ShowActiveCaseFor( string targetConnectionId, string staffName )
+    {
+        if ( !IsLocalTarget( targetConnectionId ) )
+            return;
+
+        ShowActiveCase( staffName );
+    }
+
+    void ShowActiveCase( string staffName )
+    {
+        ActiveStaffName = NormalizeMessage( staffName ).Truncate( 64 );
+        if ( string.IsNullOrWhiteSpace( ActiveStaffName ) )
+            ActiveStaffName = "Staff";
+
+        HasQueuedReport = true;
+        IsActiveCase = true;
+        IsClosedCase = false;
+        IsClosing = false;
+        StateHasChanged();
+    }
+
+    [Rpc.Broadcast( NetFlags.HostOnly )]
+    void ShowClosedCaseFor( string targetConnectionId )
+    {
+        if ( !IsLocalTarget( targetConnectionId ) )
+            return;
+
+        ShowClosedCase();
+    }
+
+    void ShowClosedCase()
+    {
+        QueuedReportMessage = "";
+        ActiveStaffName = "";
+        HasQueuedReport = true;
+        IsActiveCase = false;
+        IsClosedCase = true;
+        IsClosing = false;
+        TimeSinceClosed = 0;
+        StateHasChanged();
+    }
+
+    void CancelQueuedReport()
+    {
+        if ( !HasQueuedReport )
+            return;
+
+        RequestCancelReport( QueuedReportMessage );
+
+        HasQueuedReport = false;
+        IsClosing = true;
+        TimeSinceClosing = 0;
+        StateHasChanged();
+    }
+
+    [Rpc.Broadcast( NetFlags.HostOnly )]
+    void ClearQueuedCaseFor( string targetConnectionId )
+    {
+        if ( !IsLocalTarget( targetConnectionId ) )
+            return;
+
+        ClearQueuedCase();
+    }
+
+    void ClearQueuedCase()
+    {
+        HasQueuedReport = false;
+        IsClosing = true;
+        TimeSinceClosing = 0;
+        StateHasChanged();
+    }
+
+    [Rpc.Host]
+    void RequestCancelReport( string message )
+    {
+        var caller = Rpc.Caller;
+        if ( caller is null )
+            return;
+
+        CaseSystem.CancelReport( caller );
+    }
+
+    static bool IsLocalTarget( string targetConnectionId )
+    {
+        return Connection.Local is not null
+            && string.Equals( Connection.Local.Id.ToString(), targetConnectionId, StringComparison.OrdinalIgnoreCase );
+    }
+
+    static string NormalizeMessage( string value )
+    {
+        return string.Join( " ", (value ?? string.Empty).Trim().Split( ' ', StringSplitOptions.RemoveEmptyEntries ) );
+    }
+
+    string GetStateClass()
+    {
+        if ( IsActiveCase )
+            return "active-case";
+
+        if ( IsClosedCase )
+            return "closed-case";
+
+        return "";
+    }
+
+    protected override int BuildHash()
+    {
+        return HashCode.Combine( QueuedReportMessage, ActiveStaffName, HasQueuedReport, IsActiveCase, IsClosedCase, IsClosing, IsContextMenuOpen );
+    }
+}

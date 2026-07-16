@@ -1,0 +1,102 @@
+@using Sandbox;
+@using Sandbox.UI;
+@inherits PanelComponent
+@namespace Sandbox
+
+@if ( !ShouldShow )
+	return;
+
+<root>
+	<div class="fine-card">
+		<div class="fine-header">
+			<label>Bøde</label>
+		</div>
+
+		<div class="fine-timer">
+			<div class="fine-timer-fill" style="width: @(TimerPercent)%"></div>
+		</div>
+
+		<div class="fine-body">
+			<label class="fine-amount">@AmountText</label>
+			<label class="fine-issuer">Givet af: @IssuerName</label>
+		</div>
+
+		<div class="fine-actions">
+			<Button class="fine-action decline" @onclick="@(() => Respond( false ))">
+				<label>Afvis</label>
+				<span>Tryk F1</span>
+			</Button>
+			<Button class="fine-action pay" @onclick="@(() => Respond( true ))">
+				<label>Betal</label>
+				<span>Tryk F2</span>
+			</Button>
+		</div>
+	</div>
+</root>
+
+@code
+{
+	const float ResponseDuration = 15.0f;
+	Player LocalPlayer => Player.FindLocalPlayer();
+
+	bool ShouldShow => LocalPlayer.IsValid()
+		&& !LocalPlayer.WantsHideHud
+		&& LocalPlayer.HasPendingFine;
+	bool IsContextMenuOpen => (Game.ActiveScene.Get<SpawnMenuHost>()?.Panel?.HasClass( "open" ) ?? false)
+		&& SpawnMenuHost.GetActiveMode() is ContextMenuHost;
+
+	string AmountText => $"{LocalPlayer.PendingFineAmount:n0} kr";
+	string IssuerName => string.IsNullOrWhiteSpace( LocalPlayer.PendingFineIssuerName )
+		? "Politiet"
+		: LocalPlayer.PendingFineIssuerName;
+
+	float TimerPercent
+	{
+		get
+		{
+			var remaining = Math.Clamp( LocalPlayer.PendingFineTimeRemaining, 0.0f, ResponseDuration );
+			return remaining / ResponseDuration * 100.0f;
+		}
+	}
+
+	void Respond( bool pay )
+	{
+		if ( !LocalPlayer.IsValid() || !LocalPlayer.HasPendingFine )
+			return;
+
+		LocalPlayer.RequestRespondToFine( LocalPlayer.PendingFineId, pay );
+	}
+
+	protected override void OnUpdate()
+	{
+		Panel.SetClass( "context-menu-open", IsContextMenuOpen );
+
+		if ( !ShouldShow )
+			return;
+
+		if ( Input.Keyboard.Pressed( "F1" ) )
+		{
+			Respond( false );
+			return;
+		}
+
+		if ( Input.Keyboard.Pressed( "F2" ) )
+		{
+			Respond( true );
+		}
+	}
+
+	protected override int BuildHash()
+	{
+		if ( !ShouldShow )
+			return 0;
+
+		return HashCode.Combine(
+			LocalPlayer.PendingFineId,
+			LocalPlayer.PendingFineAmount,
+			LocalPlayer.PendingFineIssuerName,
+			(int)MathF.Ceiling( LocalPlayer.PendingFineTimeRemaining ),
+			LocalPlayer.WantsHideHud,
+			IsContextMenuOpen );
+	}
+}

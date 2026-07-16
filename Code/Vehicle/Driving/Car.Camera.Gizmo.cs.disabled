@@ -1,0 +1,37 @@
+using Sandbox;
+
+namespace Sandbox.Driving;
+
+public sealed partial class Car
+{
+	private void DrawCameraOffsetGizmos()
+	{
+		if ( !Gizmo.IsSelected )
+			return;
+
+		Gizmo.Draw.IgnoreDepth = true;
+
+		DrawCameraOffsetHandle( "default-offset-cam", "Default Camera", Color.Cyan, DefaultOffsetCamera );
+
+		DrawCameraOffsetHandle( "hood-offset-cam", "Hood Camera", Color.Yellow, HoodOffsetCamera );
+
+		DrawCameraOffsetHandle( "front-offset-cam", "Front Camera", Color.Orange, FrontOffsetCamera );
+	}
+
+	private void DrawCameraOffsetHandle( string id, string label, Color color, Vector3 value )
+	{
+		using ( Gizmo.Scope( id ) )
+		{
+			Gizmo.Draw.Color = color;
+			Gizmo.Draw.LineThickness = 1f;
+			Gizmo.Draw.LineSphere( value, 2f );
+			Gizmo.Draw.Line( Vector3.Zero, value );
+
+			using ( Gizmo.Scope( "label", new global::Transform( value + Vector3.Up * 4f ) ) )
+			{
+				Gizmo.Draw.Color = color;
+				Gizmo.Draw.Text( $"{label}\n{value}", new global::Transform( Vector3.Zero ), size: 14 );
+			}
+		}
+	}
+}

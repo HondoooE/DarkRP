@@ -1,0 +1,1114 @@
+@using Sandbox;
+@using Sandbox.UI;
+@namespace Sandbox
+@inherits PanelComponent
+
+<root>
+	@if ( IsOpen )
+	{
+		<div class="logs-window">
+			<div class="logs-titlebar">
+				<div class="logs-brand">
+					<label class="logs-brand-main">Vo</label>
+					<label class="logs-brand-sub">Logs</label>
+				</div>
+
+				<div class="logs-controls">
+					<div class="logs-select-wrap">
+						<button class="logs-select" @onclick="@ToggleCategoryMenu">
+							<label>@SelectedCategory.Title</label>
+							<i>arrow_drop_down</i>
+						</button>
+
+						@if ( IsCategoryMenuOpen )
+						{
+							<div class="logs-category-menu">
+								@foreach ( var category in Categories )
+								{
+									<button class="@(category.Id == SelectedCategoryId ? "selected" : "")" @onclick="@(() => SelectCategory( category.Id ))" @onmousedown="@(() => SelectCategory( category.Id ))">
+										<label>@category.Title</label>
+									</button>
+								}
+							</div>
+						}
+					</div>
+					<button @onclick="@LoadMore"><label>Load More</label></button>
+					<button @onclick="@ApplyFilter"><label>Filter</label></button>
+				</div>
+
+				<button class="logs-minimize" @onclick="@Close"><label>_</label></button>
+				<button class="logs-close" @onclick="@Close"><label>x</label></button>
+			</div>
+
+			<div class="logs-table">
+				<div class="logs-header">
+					@foreach ( var column in Columns )
+					{
+						<label style="@GetColumnStyle( column )">@GetColumnTitle( column )</label>
+					}
+				</div>
+
+				<div class="logs-rows">
+					@if ( Entries.Count == 0 )
+					{
+						<div class="logs-empty">
+							<label>Ingen logs</label>
+						</div>
+					}
+					else
+					{
+						@foreach ( var entry in Entries )
+						{
+							<LogsRow Entry="@entry" Columns="@Columns" SelectedEntryId="@SelectedEntryId" OnSelect="@((long id) => SelectEntry( id ))" OnVisualSelect="@((long id) => SelectVisualEntry( id ))" />
+						}
+					}
+				</div>
+			</div>
+
+			@if ( SelectedEntry is not null )
+			{
+				<div class="logs-detail" style="@DetailPanelStyle">
+					<div class="logs-detail-windowbar">
+						<button class="logs-detail-close" @onclick="@ClearSelection"><label>x</label></button>
+					</div>
+
+					<div class="logs-detail-titlebar">
+						<label>Clock: @FormatTime( SelectedEntry.UnixTime )</label>
+						<div>
+							<button @onclick="@(() => JumpRelative( -30 ))"><label>30 sec før</label></button>
+							<button @onclick="@(() => JumpRelative( -60 ))"><label>1 min før</label></button>
+							<button @onclick="@(() => JumpRelative( -120 ))"><label>2 min før</label></button>
+						</div>
+					</div>
+
+					<div class="logs-detail-rows">
+						@foreach ( var group in DetailGroups )
+						{
+							<div class="logs-detail-group"><label>@group.Label</label></div>
+							@foreach ( var detail in group.Details )
+							{
+								<div class="logs-detail-row">
+									<label>@detail.Label: @detail.Value</label>
+									<button @onclick="@(() => CopyValue( detail.Value ))"><label>C</label></button>
+									@if ( IsSteamIdDetail( detail ) )
+									{
+										<button @onclick="@(() => GoToSteamId( detail.Value ))"><label>GoTo</label></button>
+									}
+								</div>
+							}
+						}
+					</div>
+				</div>
+			}
+		</div>
+	}
+</root>
+
+@code
+{
+	const int PageSize = 50;
+
+	public static LogsPanel Instance { get; private set; }
+
+	string SelectedCategoryId = "arrests";
+	string FilterText = "";
+	bool IsOpen;
+	bool IsCategoryMenuOpen;
+	long SelectedEntryId;
+	long VisualEntryId;
+	RoleplayLogEntry ExternalVisualEntry;
+	int LoadedCount;
+	int LastRevision = -1;
+	long GhostEntryId;
+	RealTimeSince TimeSinceRefresh;
+	HighlightOutline GhostOutline;
+	readonly List<GameObject> GhostObjects = [];
+
+	Player LocalPlayer => Player.FindLocalPlayer();
+	bool CanOpen => LocalPlayer?.HasAdminAccess == true;
+	IReadOnlyList<RoleplayLogCategory> Categories => RoleplayLogSystem.Categories;
+	RoleplayLogCategory SelectedCategory => RoleplayLogSystem.GetCategory( SelectedCategoryId );
+	IReadOnlyList<string> Columns => SelectedCategory.Columns;
+	IReadOnlyList<RoleplayLogEntry> Entries => RoleplayLogSystem.VisibleEntries;
+	RoleplayLogEntry SelectedEntry => Entries.FirstOrDefault( x => x.Id == SelectedEntryId );
+	RoleplayLogEntry VisualEntry => ExternalVisualEntry ?? Entries.FirstOrDefault( x => x.Id == VisualEntryId );
+	string DetailPanelStyle => $"height: {GetDetailPanelHeight()}px; top: {GetDetailPanelTop()}px;";
+
+	IEnumerable<DetailGroup> DetailGroups
+	{
+		get
+		{
+			var entry = SelectedEntry;
+			if ( entry is null )
+				return [];
+
+			var groups = new List<DetailGroup>();
+			AddDetailGroups( groups, entry );
+
+			return groups;
+		}
+	}
+
+	protected override void OnStart()
+	{
+		Instance = this;
+	}
+
+	protected override void OnDestroy()
+	{
+		if ( Instance == this )
+			Instance = null;
+
+		ClearVisualGhost();
+	}
+
+	protected override void OnUpdate()
+	{
+		if ( Input.Keyboard.Pressed( "N" ) )
+			SetOpen( !IsOpen );
+
+		if ( IsOpen && !CanOpen )
+			SetOpen( false );
+
+		if ( IsOpen && Input.Keyboard.Pressed( "Escape" ) )
+			Close();
+
+		DrawVisualLog();
+		UpdateVisualGhost();
+
+		if ( IsOpen && TimeSinceRefresh > 2.0f )
+		{
+			RequestFirstPage();
+			TimeSinceRefresh = 0;
+		}
+
+		if ( LastRevision != (RoleplayLogSystem.Current?.Revision ?? 0) )
+		{
+			LastRevision = RoleplayLogSystem.Current?.Revision ?? 0;
+			StateHasChanged();
+		}
+
+		SetClass( "visible", IsOpen );
+	}
+
+	void SetOpen( bool open )
+	{
+		if ( IsOpen == open )
+			return;
+
+		IsOpen = open && CanOpen;
+		IsCategoryMenuOpen = false;
+
+		if ( IsOpen )
+		{
+			SelectedEntryId = 0;
+			RequestFirstPage();
+		}
+
+		StateHasChanged();
+	}
+
+	public void Open()
+	{
+		SetOpen( true );
+	}
+
+	void Close()
+	{
+		IsOpen = false;
+		IsCategoryMenuOpen = false;
+		SelectedEntryId = 0;
+		StateHasChanged();
+	}
+
+	void ToggleCategoryMenu()
+	{
+		IsCategoryMenuOpen = !IsCategoryMenuOpen;
+		StateHasChanged();
+	}
+
+	void SelectCategory( string categoryId )
+	{
+		SelectedCategoryId = categoryId;
+		IsCategoryMenuOpen = false;
+		SelectedEntryId = 0;
+		RequestFirstPage();
+		StateHasChanged();
+	}
+
+	void ApplyFilter()
+	{
+		SelectedEntryId = 0;
+		RequestFirstPage();
+	}
+
+	void RequestFirstPage()
+	{
+		LoadedCount = PageSize;
+		RoleplayLogSystem.RequestEntries( SelectedCategoryId, 0, PageSize, FilterText );
+	}
+
+	void LoadMore()
+	{
+		RoleplayLogSystem.RequestEntries( SelectedCategoryId, LoadedCount, PageSize, FilterText );
+		LoadedCount += PageSize;
+	}
+
+	void SelectEntry( long entryId )
+	{
+		SelectedEntryId = SelectedEntryId == entryId ? 0 : entryId;
+		VisualEntryId = 0;
+		ExternalVisualEntry = null;
+		StateHasChanged();
+	}
+
+	void SelectVisualEntry( long entryId )
+	{
+		var entry = Entries.FirstOrDefault( x => x.Id == entryId );
+		if ( !CanShowVisualLog( entry ) )
+			return;
+
+		SelectedEntryId = 0;
+		ExternalVisualEntry = null;
+		VisualEntryId = VisualEntryId == entryId ? 0 : entryId;
+		StateHasChanged();
+	}
+
+	void ClearSelection()
+	{
+		SelectedEntryId = 0;
+		VisualEntryId = 0;
+		ExternalVisualEntry = null;
+		ClearVisualGhost();
+		StateHasChanged();
+	}
+
+	public void ShowExternalVisual( RoleplayLogEntry entry )
+	{
+		if ( !CanShowVisualLog( entry ) )
+			return;
+
+		SelectedEntryId = 0;
+		VisualEntryId = 0;
+		ExternalVisualEntry = entry;
+		ClearVisualGhost();
+		StateHasChanged();
+	}
+
+	public void HideExternalVisual()
+	{
+		if ( ExternalVisualEntry is null )
+			return;
+
+		ExternalVisualEntry = null;
+		ClearVisualGhost();
+		StateHasChanged();
+	}
+
+	void JumpRelative( int seconds )
+	{
+		var entry = SelectedEntry;
+		if ( entry is null )
+			return;
+
+		FilterText = FormatTime( entry.UnixTime + seconds );
+		RequestFirstPage();
+	}
+
+	void CopyValue( string value )
+	{
+		Log.Info( value ?? "" );
+	}
+
+	void GoToSteamId( string value )
+	{
+		var steamId = ExtractSteamId( value );
+		if ( steamId <= 0 )
+			return;
+
+		GameManager.RpcAdminTeleportCommandBySteamId( (ulong)steamId, "goto" );
+	}
+
+	void DrawVisualLog()
+	{
+		var entry = VisualEntry;
+		if ( entry is null )
+			return;
+
+		TryGetVectorDetail( entry, "VisualVictimPosition", out var victimPosition );
+		TryGetVectorDetail( entry, "VisualKillerPosition", out var killerPosition );
+		var scene = Game.ActiveScene;
+		if ( scene is null )
+			return;
+
+		if ( victimPosition != default )
+			DrawVisualPersonInfo( scene, entry, "Victim", victimPosition, entry.TargetName, entry.TargetJob );
+
+		if ( killerPosition != default )
+		{
+			DrawVisualPersonInfo( scene, entry, "Killer", killerPosition, entry.ActorName, entry.ActorJob );
+		}
+
+		if ( TryGetVectorDetail( entry, "VisualGrenadePosition", out var grenadePosition ) )
+		{
+			var radius = ParseFloatDetail( entry, "VisualGrenadeRadius" );
+			DrawVisualInfoText( scene, grenadePosition + Vector3.Up * 16f, $"Radius: {radius:0}" );
+		}
+
+		DrawLockpickVisualText( scene, entry );
+	}
+
+	void UpdateVisualGhost()
+	{
+		var entry = VisualEntry;
+		if ( entry is null || !CanShowVisualLog( entry ) )
+		{
+			ClearVisualGhost();
+			return;
+		}
+
+		if ( GhostEntryId == entry.Id )
+			return;
+
+		ClearVisualGhost();
+
+		GhostEntryId = entry.Id;
+		var targets = new List<Renderer>();
+
+		if ( TryGetVectorDetail( entry, "VisualVictimPosition", out var victimPosition ) )
+		{
+			AddVisualGhost( targets, entry, "Victim", victimPosition );
+			AddVisualAimLine( entry, "Victim", victimPosition, Color.Green );
+		}
+
+		if ( TryGetVectorDetail( entry, "VisualKillerPosition", out var killerPosition ) && killerPosition != default )
+		{
+			AddVisualGhost( targets, entry, "Killer", killerPosition );
+			AddVisualAimLine( entry, "Killer", killerPosition, Color.Red );
+		}
+
+		AddGrenadeRadiusVisual( entry );
+		AddLockpickVisual( targets, entry );
+
+		if ( targets.Count == 0 )
+			return;
+
+		GhostOutline = GameObject.AddComponent<HighlightOutline>();
+		GhostOutline.OverrideTargets = true;
+		GhostOutline.Targets = targets;
+		GhostOutline.Color = new Color( 1.1f, 5.5f, 12f, 1f );
+		GhostOutline.ObscuredColor = new Color( 0.2f, 1.1f, 2.3f, 0.35f );
+		GhostOutline.Width = 0.35f;
+	}
+
+	void DrawVisualPersonInfo( Scene scene, RoleplayLogEntry entry, string side, Vector3 position, string name, string roleFallback )
+	{
+		var infoPosition = GetVisualInfoPosition( entry, side, position );
+		DrawVisualInfoText( scene, infoPosition, BuildVisualPersonText(
+			name,
+			GetRawDetailValue( entry, $"Visual{side}Role" ) ?? roleFallback,
+			GetRawDetailValue( entry, $"Visual{side}Weapon" ),
+			GetRawDetailValue( entry, $"Visual{side}LastWeapon" ),
+			GetRawDetailValue( entry, $"Visual{side}LastSwitch" ) ) );
+	}
+
+	void DrawLockpickVisualText( Scene scene, RoleplayLogEntry entry )
+	{
+		if ( !string.Equals( entry.CategoryId, "lockpicks", StringComparison.OrdinalIgnoreCase ) )
+			return;
+
+		if ( TryGetVectorDetail( entry, "VisualPlayerPosition", out var playerPosition ) )
+			DrawVisualPersonInfo( scene, entry, "Player", playerPosition, entry.ActorName, entry.ActorJob );
+
+		if ( TryGetVectorDetail( entry, "VisualDoorPosition", out var doorPosition ) )
+			DrawVisualInfoText( scene, doorPosition + Vector3.Up * 18f, "Door" );
+	}
+
+	void AddLockpickVisual( List<Renderer> targets, RoleplayLogEntry entry )
+	{
+		if ( !string.Equals( entry.CategoryId, "lockpicks", StringComparison.OrdinalIgnoreCase ) )
+			return;
+
+		if ( TryGetVectorDetail( entry, "VisualPlayerPosition", out var playerPosition ) )
+		{
+			AddVisualGhost( targets, entry, "Player", playerPosition );
+			AddVisualAimLine( entry, "Player", playerPosition, Color.Red );
+		}
+
+		if ( TryGetVectorDetail( entry, "VisualDoorPosition", out var doorPosition ) )
+		{
+			AddSmallMarker( "Logs Lockpick Door Marker", doorPosition, Color.Yellow );
+			AddStaticVisualLine( "Logs Lockpick Door Pin", doorPosition + Vector3.Up * 4f, doorPosition + Vector3.Up * 26f, Color.Yellow, 2f );
+		}
+	}
+
+	void AddGrenadeRadiusVisual( RoleplayLogEntry entry )
+	{
+		if ( !TryGetVectorDetail( entry, "VisualGrenadePosition", out var position ) )
+			return;
+
+		var radius = ParseFloatDetail( entry, "VisualGrenadeRadius" );
+		if ( radius <= 0f )
+			return;
+
+		var radiusObject = new GameObject( true, "Logs Grenade Radius" );
+		radiusObject.Flags = GameObjectFlags.NotSaved | GameObjectFlags.NotNetworked;
+
+		var renderer = radiusObject.Components.Create<LogsRadiusRenderer>();
+		renderer.Center = position;
+		renderer.Radius = radius;
+		renderer.Color = Color.Yellow;
+		renderer.Width = 5f;
+
+		GhostObjects.Add( radiusObject );
+
+		var markerObject = new GameObject( true, "Logs Grenade Marker" );
+		markerObject.Flags = GameObjectFlags.NotSaved | GameObjectFlags.NotNetworked;
+
+		var marker = markerObject.Components.Create<LogsRadiusRenderer>();
+		marker.Center = position;
+		marker.Radius = 5f;
+		marker.Color = new Color( 1f, 0.45f, 0f, 1f );
+		marker.Width = 3f;
+
+		GhostObjects.Add( markerObject );
+
+		AddStaticVisualLine( "Logs Grenade Marker Pin", position + Vector3.Up * 3f, position + Vector3.Up * 16f, new Color( 1f, 0.45f, 0f, 1f ), 2f );
+	}
+
+	void AddSmallMarker( string name, Vector3 position, Color color )
+	{
+		var markerObject = new GameObject( true, name );
+		markerObject.Flags = GameObjectFlags.NotSaved | GameObjectFlags.NotNetworked;
+
+		var marker = markerObject.Components.Create<LogsRadiusRenderer>();
+		marker.Center = position;
+		marker.Radius = 6f;
+		marker.Color = color;
+		marker.Width = 3f;
+
+		GhostObjects.Add( markerObject );
+	}
+
+	void AddVisualGhost( List<Renderer> targets, RoleplayLogEntry entry, string side, Vector3 position )
+	{
+		var modelPath = GetRawDetailValue( entry, $"Visual{side}Model" );
+		var clothingModels = GetClothingModelPaths( entry, side ).ToArray();
+		var model = LoadGhostModel( modelPath, clothingModels.Length == 0, clothingModels.Length > 0 );
+		if ( !model.IsValid() )
+			return;
+
+		var ghost = new GameObject( true, $"Logs {side} Ghost" );
+		ghost.Flags = GameObjectFlags.NotSaved | GameObjectFlags.NotNetworked;
+		ghost.WorldPosition = position;
+		ghost.WorldRotation = Rotation.FromYaw( GetGhostYaw( entry, side ) );
+
+		var renderer = ghost.Components.Create<SkinnedModelRenderer>();
+		renderer.Model = model;
+		renderer.BodyGroups = ParseUlongDetail( entry, $"Visual{side}BodyGroups" );
+		renderer.UseAnimGraph = true;
+		renderer.Tint = Color.White.WithAlpha( 0.02f );
+		ApplyGhostAnimationState( renderer, entry, side );
+
+		GhostObjects.Add( ghost );
+		targets.Add( renderer );
+
+		foreach ( var clothingPath in clothingModels )
+		{
+			var clothingModel = LoadGhostModel( clothingPath, false, false );
+			if ( !clothingModel.IsValid() )
+				continue;
+
+			var clothingObject = new GameObject( ghost, true, "Ghost Clothing" );
+			clothingObject.Flags = GameObjectFlags.NotSaved | GameObjectFlags.NotNetworked;
+			clothingObject.Tags.Add( "clothing" );
+
+			var clothingRenderer = clothingObject.Components.Create<SkinnedModelRenderer>();
+			clothingRenderer.Model = clothingModel;
+			clothingRenderer.BoneMergeTarget = renderer;
+			clothingRenderer.UseAnimGraph = false;
+			clothingRenderer.Tint = Color.White.WithAlpha( 0.02f );
+
+			targets.Add( clothingRenderer );
+		}
+	}
+
+	static void ApplyGhostAnimationState( SkinnedModelRenderer renderer, RoleplayLogEntry entry, string side )
+	{
+		if ( !renderer.IsValid() )
+			return;
+
+		var holdType = ParseIntDetail( entry, $"Visual{side}HoldType" );
+		var eyeYaw = ParseFloatDetail( entry, $"Visual{side}EyeYaw" );
+		var eyePitch = ParseFloatDetail( entry, $"Visual{side}EyePitch" );
+
+		renderer.Set( "holdtype", holdType );
+		renderer.Set( "aim_yaw", eyeYaw );
+		renderer.Set( "aim_pitch", eyePitch );
+		renderer.Set( "b_grounded", true );
+		renderer.Set( "move_speed", 0f );
+		renderer.Set( "move_groundspeed", 0f );
+		renderer.Set( "move_x", 0f );
+		renderer.Set( "move_y", 0f );
+		renderer.Set( "move_z", 0f );
+	}
+
+	void DrawVisualInfoText( Scene scene, Vector3 worldPosition, string textValue )
+	{
+		if ( scene?.Camera is not { IsValid: true } )
+			return;
+
+		var screenPosition = scene.Camera.PointToScreenPixels( worldPosition, out var behind );
+		if ( behind )
+			return;
+
+		var text = TextRendering.Scope.Default;
+		text.Text = textValue;
+		text.FontSize = 12;
+		text.FontName = "Consolas";
+		text.FontWeight = 600;
+		text.TextColor = Color.Cyan;
+		text.Outline = new TextRendering.Outline { Color = Color.Black, Size = 3, Enabled = true };
+		text.FilterMode = Rendering.FilterMode.Point;
+
+		DebugOverlay.ScreenText( screenPosition, text, TextFlag.LeftTop );
+	}
+
+	void AddVisualAimLine( RoleplayLogEntry entry, string side, Vector3 fallbackPosition, Color color )
+	{
+		if ( !TryGetVisualAimLine( entry, side, fallbackPosition, out var start, out var end ) )
+			return;
+
+		var lineObject = new GameObject( true, $"Logs {side} Aim Line" );
+		lineObject.Flags = GameObjectFlags.NotSaved | GameObjectFlags.NotNetworked;
+
+		var renderer = lineObject.Components.Create<LogsAimLineRenderer>();
+		renderer.Start = start;
+		renderer.End = end;
+		renderer.Color = color;
+		renderer.Width = 4.5f;
+
+		GhostObjects.Add( lineObject );
+	}
+
+	void AddStaticVisualLine( string name, Vector3 start, Vector3 end, Color color, float width )
+	{
+		var lineObject = new GameObject( true, name );
+		lineObject.Flags = GameObjectFlags.NotSaved | GameObjectFlags.NotNetworked;
+
+		var renderer = lineObject.Components.Create<LogsAimLineRenderer>();
+		renderer.Start = start;
+		renderer.End = end;
+		renderer.Color = color;
+		renderer.Width = width;
+
+		GhostObjects.Add( lineObject );
+	}
+
+	static bool TryGetVisualAimLine( RoleplayLogEntry entry, string side, Vector3 fallbackPosition, out Vector3 start, out Vector3 end )
+	{
+		start = default;
+		end = default;
+
+		var scene = Game.ActiveScene;
+		if ( scene is null )
+			return false;
+
+		start = TryGetVectorDetail( entry, $"Visual{side}EyePosition", out var eyePosition )
+			? eyePosition
+			: fallbackPosition + Vector3.Up * 64f;
+
+		if ( string.Equals( side, "Killer", StringComparison.OrdinalIgnoreCase )
+			&& TryGetVectorDetail( entry, "VisualHitPosition", out var hitPosition )
+			&& hitPosition != default )
+		{
+			end = hitPosition;
+			return true;
+		}
+
+		if ( string.Equals( side, "Player", StringComparison.OrdinalIgnoreCase )
+			&& TryGetVectorDetail( entry, "VisualDoorPosition", out var doorPosition )
+			&& doorPosition != default )
+		{
+			end = doorPosition + Vector3.Up * 32f;
+			return true;
+		}
+
+		var forward = TryGetVectorDetail( entry, $"Visual{side}EyeForward", out var eyeForward ) && eyeForward.Length > 0.01f
+			? eyeForward.Normal
+			: Rotation.From( new Angles( ParseFloatDetail( entry, $"Visual{side}EyePitch" ), GetGhostYaw( entry, side ), 0f ) ).Forward;
+
+		var traceEnd = start + forward * 4096f;
+		var trace = scene.Trace.Ray( start, traceEnd )
+			.WithoutTags( "trigger", "playercontroller" )
+			.Radius( 3f )
+			.UseHitboxes()
+			.Run();
+		end = trace.EndPosition;
+		return true;
+	}
+
+	static Vector3 GetVisualInfoPosition( RoleplayLogEntry entry, string side, Vector3 fallbackPosition )
+	{
+		if ( !TryGetVectorDetail( entry, $"Visual{side}EyeForward", out var forward ) || forward.Length < 0.01f )
+			forward = Rotation.From( new Angles( 0f, GetGhostYaw( entry, side ), 0f ) ).Forward;
+
+		return fallbackPosition - forward.WithZ( 0 ).Normal * 12f + Vector3.Up * 8f;
+	}
+
+	static float GetGhostYaw( RoleplayLogEntry entry, string side )
+	{
+		var eyeYaw = ParseFloatDetail( entry, $"Visual{side}EyeYaw" );
+		return eyeYaw.AlmostEqual( 0f ) ? ParseFloatDetail( entry, $"Visual{side}Yaw" ) : eyeYaw;
+	}
+
+	void ClearVisualGhost()
+	{
+		GhostEntryId = 0;
+
+		if ( GhostOutline.IsValid() )
+			GhostOutline.Destroy();
+
+		GhostOutline = null;
+
+		foreach ( var ghost in GhostObjects )
+		{
+			if ( ghost.IsValid() )
+				ghost.Destroy();
+		}
+
+		GhostObjects.Clear();
+	}
+
+	static Model LoadGhostModel( string modelPath, bool preferFullCitizenFallback, bool hasClothing )
+	{
+		foreach ( var path in GetGhostModelCandidates( modelPath, preferFullCitizenFallback, hasClothing ) )
+		{
+			var model = Model.Load( path );
+			if ( IsUsableGhostModel( model ) )
+				return model;
+		}
+
+		return null;
+	}
+
+	static IEnumerable<string> GetGhostModelCandidates( string modelPath, bool preferFullCitizenFallback, bool hasClothing )
+	{
+		if ( !string.IsNullOrWhiteSpace( modelPath ) && modelPath != "-" )
+		{
+			var trimmed = modelPath.Trim();
+			if ( (!preferFullCitizenFallback || !IsCitizenHumanBaseModel( trimmed )) && (!hasClothing || !IsFullCitizenModel( trimmed )) )
+				yield return trimmed;
+
+			if ( !preferFullCitizenFallback && !trimmed.EndsWith( ".vmdl", StringComparison.OrdinalIgnoreCase ) )
+				yield return $"{trimmed}.vmdl";
+		}
+
+		yield return "models/citizen_human/citizen_human_male.vmdl";
+		yield return "models/citizen_human/citizen_human_female.vmdl";
+		yield return "models/citizen/citizen.vmdl";
+	}
+
+	static IEnumerable<string> GetClothingModelPaths( RoleplayLogEntry entry, string side )
+	{
+		var raw = GetRawDetailValue( entry, $"Visual{side}ClothingModels" );
+		if ( string.IsNullOrWhiteSpace( raw ) )
+			return [];
+
+		return raw.Split( '|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries )
+			.Where( value => !string.IsNullOrWhiteSpace( value ) && value != "-" );
+	}
+
+	static bool IsCitizenHumanBaseModel( string modelPath )
+	{
+		return modelPath.Contains( "models/citizen_human/", StringComparison.OrdinalIgnoreCase );
+	}
+
+	static bool IsFullCitizenModel( string modelPath )
+	{
+		return string.Equals( modelPath, "models/citizen/citizen.vmdl", StringComparison.OrdinalIgnoreCase );
+	}
+
+	static bool IsUsableGhostModel( Model model )
+	{
+		return model.IsValid() && !model.IsError;
+	}
+
+	static float ParseFloatDetail( RoleplayLogEntry entry, string label )
+	{
+		return float.TryParse( GetRawDetailValue( entry, label ), out var value ) ? value : 0f;
+	}
+
+	static ulong ParseUlongDetail( RoleplayLogEntry entry, string label )
+	{
+		return ulong.TryParse( GetRawDetailValue( entry, label ), out var value ) ? value : 0UL;
+	}
+
+	static int ParseIntDetail( RoleplayLogEntry entry, string label )
+	{
+		return int.TryParse( GetRawDetailValue( entry, label ), out var value ) ? value : 0;
+	}
+
+	static bool CanShowVisualLog( RoleplayLogEntry entry )
+	{
+		return entry is not null
+			&& RoleplayLogSystem.GetCategory( entry.CategoryId ).Title.Contains( "[V]", StringComparison.OrdinalIgnoreCase )
+			&& (!string.IsNullOrWhiteSpace( GetRawDetailValue( entry, "VisualVictimPosition" ) )
+				|| !string.IsNullOrWhiteSpace( GetRawDetailValue( entry, "VisualPlayerPosition" ) ));
+	}
+
+	static string BuildVisualPersonText( string name, string role, string weapon, string lastWeapon, string lastSwitch )
+	{
+		return $"{PadVisualLabel( "Name" )}{Display( name )}\n{PadVisualLabel( "Role" )}{Display( role )}\n{PadVisualLabel( "Weapon" )}{Display( weapon )}\n{PadVisualLabel( "Last weapon" )}{Display( lastWeapon )}\n{PadVisualLabel( "Last Switch" )}{Display( lastSwitch )}";
+	}
+
+	static string PadVisualLabel( string label )
+	{
+		return $"{label}:".PadRight( 14 );
+	}
+
+	static bool TryGetVectorDetail( RoleplayLogEntry entry, string label, out Vector3 value )
+	{
+		value = default;
+		var raw = GetRawDetailValue( entry, label );
+		if ( string.IsNullOrWhiteSpace( raw ) )
+			return false;
+
+		var parts = raw.Split( ',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries );
+		if ( parts.Length != 3 )
+			return false;
+
+		if ( !float.TryParse( parts[0], out var x ) || !float.TryParse( parts[1], out var y ) || !float.TryParse( parts[2], out var z ) )
+			return false;
+
+		value = new Vector3( x, y, z );
+		return true;
+	}
+
+	static void AddDetailGroups( List<DetailGroup> groups, RoleplayLogEntry entry )
+	{
+		if ( string.Equals( entry.CategoryId, "arrests", StringComparison.OrdinalIgnoreCase ) )
+		{
+			AddPlayerGroup( groups, "Victim", entry.TargetName, entry.TargetSteamId, entry.TargetJob, GetRawDetailValue( entry, "VictimLicense" ), true );
+			AddPlayerGroup( groups, "Cop", entry.ActorName, entry.ActorSteamId, entry.ActorJob, GetRawDetailValue( entry, "CopLicense" ), false );
+			AddDetailGroup( groups, entry, "I Handling", "I Handling" );
+			AddDetailGroup( groups, entry, "Eftersøgt", "Eftersøgt" );
+			AddDetailGroup( groups, entry, "Årsag", "Årsag" );
+			AddWeaponsGroup( groups, entry );
+			return;
+		}
+
+		var category = RoleplayLogSystem.GetCategory( entry.CategoryId );
+		foreach ( var column in category.Columns )
+		{
+			if ( string.Equals( column, "Time", StringComparison.OrdinalIgnoreCase ) )
+				continue;
+
+			AddColumnDetailGroup( groups, entry, column );
+		}
+	}
+
+	static void AddColumnDetailGroup( List<DetailGroup> groups, RoleplayLogEntry entry, string column )
+	{
+		switch ( column )
+		{
+			case "Player":
+				AddPersonGroup( groups, "Player", entry.ActorName, entry.ActorSteamId, entry.ActorJob, false );
+				break;
+			case "Victim":
+			case "Receiver":
+			case "Target":
+				AddPersonGroup( groups, column, entry.TargetName, entry.TargetSteamId, entry.TargetJob, true );
+				break;
+			case "Owner":
+				AddOwnerGroup( groups, entry );
+				break;
+			case "Cop":
+			case "Killer":
+			case "Driver":
+				AddPersonGroup( groups, column, entry.ActorName, entry.ActorSteamId, entry.ActorJob, false );
+				break;
+			case "Handling":
+				AddSimpleDetailGroup( groups, "Handling", "Handling", GetColumnValue( entry, column ) );
+				break;
+			case "Reason":
+				AddSimpleDetailGroup( groups, "Reason", "Reason", entry.Reason );
+				break;
+			case "Besked":
+				AddSimpleDetailGroup( groups, "Besked", "Besked", GetRawDetailValue( entry, "Besked" ) ?? entry.Reason );
+				break;
+			case "Amount":
+			case "Result":
+				AddSimpleDetailGroup( groups, column, column, GetColumnValue( entry, column ) );
+				break;
+			case "Weapon":
+			case "Weapons":
+				AddSimpleDetailGroup( groups, column, column, GetRawDetailValue( entry, column ) ?? entry.Weapon, true );
+				break;
+			default:
+				AddSimpleDetailGroup( groups, column, column, GetDetailValue( entry, column ) );
+				break;
+		}
+	}
+
+	static void AddPersonGroup( List<DetailGroup> groups, string label, string name, long steamId, string job, bool includeJob )
+	{
+		if ( string.IsNullOrWhiteSpace( name ) && steamId <= 0 )
+			return;
+
+		var details = new List<RoleplayLogDetail>();
+
+		if ( includeJob )
+			details.Add( new( "Job", string.IsNullOrWhiteSpace( job ) ? "-" : job ) );
+
+		details.Add( new( "SteamID", steamId > 0 ? steamId.ToString() : "-" ) );
+		details.Add( new( label, string.IsNullOrWhiteSpace( name ) ? "-" : name ) );
+
+		groups.Add( new DetailGroup( label, details ) );
+	}
+
+	static void AddOwnerGroup( List<DetailGroup> groups, RoleplayLogEntry entry )
+	{
+		var ownerValue = GetRawDetailValue( entry, "Owner" );
+		var ownerName = string.IsNullOrWhiteSpace( ownerValue ) ? entry.TargetName : ownerValue;
+		if ( string.IsNullOrWhiteSpace( ownerName ) && entry.TargetSteamId <= 0 )
+			return;
+
+		var details = new List<RoleplayLogDetail>();
+
+		if ( entry.TargetSteamId > 0 )
+			details.Add( new( "SteamID", entry.TargetSteamId.ToString() ) );
+
+		details.Add( new( "Owner", string.IsNullOrWhiteSpace( ownerName ) ? "-" : ownerName ) );
+		groups.Add( new DetailGroup( "Owner", details ) );
+	}
+
+	static void AddSimpleDetailGroup( List<DetailGroup> groups, string groupLabel, string detailLabel, string value, bool allowEmpty = false )
+	{
+		var displayValue = allowEmpty
+			? (string.IsNullOrWhiteSpace( value ) ? "" : value)
+			: (string.IsNullOrWhiteSpace( value ) ? "-" : value);
+
+		groups.Add( new DetailGroup( groupLabel,
+		[
+			new( detailLabel, displayValue )
+		] ) );
+	}
+
+	float GetDetailPanelHeight()
+	{
+		if ( string.Equals( SelectedEntry?.CategoryId, "arrests", StringComparison.OrdinalIgnoreCase ) )
+			return 790f;
+
+		const float windowBarHeight = 45f;
+		const float titleBarHeight = 46f;
+		const float rowHeight = 40.25f;
+		const float padding = 2f;
+
+		var lineCount = DetailGroups.Sum( group => 1 + group.Details.Count );
+		var contentHeight = windowBarHeight + titleBarHeight + padding + lineCount * rowHeight;
+		return Math.Clamp( contentHeight, 260f, 790f );
+	}
+
+	float GetDetailPanelTop()
+	{
+		const float windowHeight = 790f;
+		var height = GetDetailPanelHeight();
+		if ( height >= windowHeight )
+			return 0f;
+
+		return Math.Max( 0f, (windowHeight - height) * 0.45f );
+	}
+
+	static void AddPlayerGroup( List<DetailGroup> groups, string label, string name, long steamId, string job, string license, bool includeRoleDetails )
+	{
+		if ( string.IsNullOrWhiteSpace( name ) && steamId <= 0 )
+			return;
+
+		var details = new List<RoleplayLogDetail>();
+
+		if ( includeRoleDetails )
+		{
+			details.Add( new( "Job", string.IsNullOrWhiteSpace( job ) ? "-" : job ) );
+			details.Add( new( "License", string.IsNullOrWhiteSpace( license ) ? "No" : license ) );
+		}
+
+		details.Add( new( "SteamID", steamId > 0 ? steamId.ToString() : "-" ) );
+		details.Add( new( label, string.IsNullOrWhiteSpace( name ) ? "-" : name ) );
+
+		groups.Add( new DetailGroup( label, details ) );
+	}
+
+	static void AddDetailGroup( List<DetailGroup> groups, RoleplayLogEntry entry, string groupLabel, string detailLabel )
+	{
+		var value = string.Equals( detailLabel, "I Handling", StringComparison.OrdinalIgnoreCase )
+			? "No"
+			: GetRawDetailValue( entry, detailLabel );
+		var displayValue = string.IsNullOrWhiteSpace( value ) && string.Equals( detailLabel, "Weapons", StringComparison.OrdinalIgnoreCase )
+			? ""
+			: string.IsNullOrWhiteSpace( value ) ? "-" : value;
+
+		groups.Add( new DetailGroup( groupLabel,
+		[
+			new( detailLabel, displayValue )
+		] ) );
+	}
+
+	static void AddWeaponsGroup( List<DetailGroup> groups, RoleplayLogEntry entry )
+	{
+		var weapons = GetRawDetailValue( entry, "Weapons" );
+		var inventory = GetRawDetailValue( entry, "Inventory" );
+
+		groups.Add( new DetailGroup( "Weapons",
+		[
+			new( "Weapons", string.IsNullOrWhiteSpace( weapons ) ? "" : weapons ),
+			new( "Inventory", string.IsNullOrWhiteSpace( inventory ) ? "-" : inventory )
+		] ) );
+	}
+
+	static bool IsSteamIdDetail( RoleplayLogDetail detail )
+	{
+		return string.Equals( detail?.Label, "SteamID", StringComparison.OrdinalIgnoreCase )
+			&& ExtractSteamId( detail.Value ) > 0;
+	}
+
+	static long ExtractSteamId( string value )
+	{
+		var digits = new string( (value ?? "").Where( char.IsDigit ).ToArray() );
+		return long.TryParse( digits, out var steamId ) ? steamId : 0;
+	}
+
+	static string GetColumnTrack( string column )
+	{
+		return column switch
+		{
+			"Eftersøgt" => "135px",
+			_ => "150px"
+		};
+	}
+
+	public static string GetColumnStyle( string column )
+	{
+		var width = GetColumnTrack( column );
+		return $"width: {width}; min-width: {width}; flex-grow: {GetColumnGrow( column )};";
+	}
+
+	static int GetColumnGrow( string column )
+	{
+		return 1;
+	}
+
+	static string GetColumnTitle( string column )
+	{
+		return string.Equals( column, "1Handling", StringComparison.OrdinalIgnoreCase )
+			? "I Handling"
+			: column;
+	}
+
+	public static string GetColumnValue( RoleplayLogEntry entry, string column )
+	{
+		return column switch
+		{
+			"Time" => FormatTime( entry.UnixTime ),
+			"Victim" => Display( entry.TargetName ),
+			"Receiver" => Display( entry.TargetName ),
+			"Cop" => Display( entry.ActorName ),
+			"Player" => Display( entry.ActorName ),
+			"Killer" => Display( entry.ActorName ),
+			"Driver" => Display( entry.ActorName ),
+			"Owner" => Display( entry.TargetName ),
+			"1Handling" or "I Handling" => "No",
+			"Handling" => string.Equals( entry.CategoryId, "arrests", StringComparison.OrdinalIgnoreCase ) ? "No" : Display( entry.Action ),
+			"Eftersøgt" => GetDetailValue( entry, "Eftersøgt" ),
+			"Årsag" => GetDetailValue( entry, "Årsag" ),
+			"Besked" => GetDetailValue( entry, "Besked" ),
+			"Amount" => GetDetailValue( entry, "Amount" ),
+			"Result" => GetDetailValue( entry, "Result" ),
+			"Tidligere Navn" => GetDetailValue( entry, "Tidligere Navn" ),
+			"Nye Navn" => GetDetailValue( entry, "Nye Navn" ),
+			"Reason" => Display( entry.Reason ),
+			"Weapon" => Display( entry.Weapon ),
+			"Weapons" => DisplayAllowEmpty( GetRawDetailValue( entry, "Weapons" ) ?? entry.Weapon ),
+			"Vehicle" or "Door" => GetDetailValue( entry, column ),
+			_ => Display( entry.Summary )
+		};
+	}
+
+	static string GetDetailValue( RoleplayLogEntry entry, string label )
+	{
+		return Display( entry.Details?.FirstOrDefault( x => string.Equals( x.Label, label, StringComparison.OrdinalIgnoreCase ) )?.Value );
+	}
+
+	static string GetRawDetailValue( RoleplayLogEntry entry, string label )
+	{
+		return entry?.Details?.LastOrDefault( x => string.Equals( x.Label, label, StringComparison.OrdinalIgnoreCase ) )?.Value;
+	}
+
+	static string Display( string value )
+	{
+		return string.IsNullOrWhiteSpace( value ) ? "-" : value.Truncate( 42 );
+	}
+
+	static string DisplayAllowEmpty( string value )
+	{
+		return string.IsNullOrWhiteSpace( value ) ? "" : value.Truncate( 42 );
+	}
+
+	static string FormatTime( long unixTime )
+	{
+		if ( unixTime <= 0 )
+			return "--:--:--";
+
+		return DateTimeOffset.FromUnixTimeSeconds( unixTime ).ToLocalTime().ToString( "HH:mm:ss" );
+	}
+
+	public static LogsPanel Ensure( Scene scene )
+	{
+		if ( Instance is not null )
+			return Instance;
+
+		if ( scene is null )
+			return null;
+
+		var existing = scene.Get<LogsPanel>();
+		if ( existing is not null )
+			return existing;
+
+		var hud = scene.GetAllComponents<ScreenPanel>().FirstOrDefault()?.GameObject;
+		if ( !hud.IsValid() )
+			return null;
+
+		var go = new GameObject( true, "Logs Panel" );
+		go.Flags = GameObjectFlags.NotSaved | GameObjectFlags.NotNetworked;
+		go.SetParent( hud );
+		return go.AddComponent<LogsPanel>();
+	}
+
+	protected override int BuildHash()
+	{
+		var hash = new HashCode();
+		hash.Add( IsOpen );
+		hash.Add( CanOpen );
+		hash.Add( SelectedCategoryId );
+		hash.Add( FilterText );
+		hash.Add( IsCategoryMenuOpen );
+		hash.Add( SelectedEntryId );
+		hash.Add( LastRevision );
+		hash.Add( Entries.Count );
+
+		foreach ( var entry in Entries )
+		{
+			hash.Add( entry.Id );
+			hash.Add( entry.UnixTime );
+			hash.Add( entry.ActorName );
+			hash.Add( entry.TargetName );
+			hash.Add( entry.Action );
+			hash.Add( entry.Reason );
+			hash.Add( entry.Weapon );
+		}
+
+		return hash.ToHashCode();
+	}
+
+	record DetailGroup( string Label, List<RoleplayLogDetail> Details );
+}

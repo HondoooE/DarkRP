@@ -1,0 +1,133 @@
+CaseStacker {
+	position: absolute;
+	left: 0;
+	top: 0;
+	bottom: 0;
+	width: 390px;
+	font-family: Arial, sans-serif;
+	pointer-events: none;
+	z-index: 95;
+
+	.case-stack-panel {
+		width: 390px;
+		height: 100%;
+		flex-direction: column;
+		background-color: rgba( #161616, 0.82 );
+		box-shadow: 8px 0 24px rgba( black, 0.35 );
+		transform: translateX( -390px );
+		transition: transform 0.18s ease-out;
+	}
+
+	&.visible {
+		pointer-events: all;
+	}
+
+	&.visible .case-stack-panel {
+		transform: translateX( 0 );
+	}
+
+	.case-stack-close {
+		width: 100%;
+		height: 44px;
+		flex-shrink: 0;
+		align-items: center;
+		justify-content: center;
+		background-color: #c43b31;
+		color: rgba( white, 0.78 );
+		font-size: 18px;
+		text-shadow: none;
+		cursor: pointer;
+	}
+
+	.case-stack-body {
+		width: 100%;
+		flex-grow: 1;
+		padding-top: 92px;
+		flex-direction: column;
+	}
+
+	.case-stack-title {
+		width: 100%;
+		height: 34px;
+		align-items: center;
+		justify-content: flex-start;
+		padding-left: 16px;
+		color: rgba( white, 0.72 );
+		font-size: 20px;
+		font-weight: 400;
+		text-shadow: 1px 1px 1px black;
+		border-bottom: 1px solid rgba( white, 0.2 );
+	}
+
+	.case-list {
+		width: 100%;
+		flex-direction: column;
+	}
+
+	.case-empty {
+		height: 48px;
+		align-items: center;
+		justify-content: center;
+		color: rgba( white, 0.45 );
+		font-size: 15px;
+	}
+
+	.case-row {
+		width: 100%;
+		min-height: 70px;
+		flex-direction: row;
+		border-bottom: 1px solid rgba( white, 0.12 );
+		background-color: rgba( black, 0.12 );
+	}
+
+	.case-copy {
+		flex-grow: 1;
+		min-width: 0;
+		padding: 8px 8px 6px 16px;
+		flex-direction: column;
+	}
+
+	.case-message {
+		color: rgba( white, 0.78 );
+		font-size: 13px;
+		line-height: 15px;
+		white-space: normal;
+		word-break: break-all;
+		text-shadow: 1px 1px 1px black;
+	}
+
+	.case-time,
+	.case-staff {
+		margin-top: 5px;
+		color: rgba( white, 0.55 );
+		font-size: 12px;
+		text-shadow: 1px 1px 1px black;
+	}
+
+	.case-actions {
+		width: 70px;
+		flex-shrink: 0;
+		padding: 6px 4px 6px 0;
+		flex-direction: column;
+		gap: 5px;
+	}
+
+	.case-action {
+		width: 58px;
+		height: 25px;
+		align-items: center;
+		justify-content: center;
+		color: rgba( white, 0.86 );
+		font-size: 12px;
+		text-shadow: 1px 1px 1px black;
+		cursor: pointer;
+	}
+
+	.case-action.goto {
+		background-color: rgba( #222, 0.9 );
+	}
+
+	.case-action.remove {
+		background-color: #b63331;
+	}
+}

@@ -1,0 +1,238 @@
+@import "/UI/Theme.scss";
+
+SmartDoorAccessPopup,
+.smartdoor-access-popup
+{
+    position: absolute;
+    left: 0px;
+    top: 0px;
+    right: 0px;
+    bottom: 0px;
+    pointer-events: none;
+    z-index: 10001;
+}
+
+SmartDoorAccessPopup .smartdoor-access-panel,
+.smartdoor-access-popup .smartdoor-access-panel
+{
+    position: absolute;
+    left: 50%;
+    top: 100px;
+    transform: translateX( -50% );
+    width: 720px;
+    height: 520px;
+    padding: 16px;
+    background-color: rgba( 12, 18, 24, 0.96 );
+    border: 1px solid rgba( white, 0.08 );
+    border-radius: 8px;
+    flex-direction: column;
+    gap: 12px;
+    pointer-events: all;
+    box-shadow: 0px 12px 32px #0008;
+    font-family: $body-font;
+}
+
+SmartDoorAccessPopup .header,
+.smartdoor-access-popup .header
+{
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: flex-start;
+}
+
+SmartDoorAccessPopup .header-text,
+.smartdoor-access-popup .header-text
+{
+    flex-direction: column;
+    gap: 2px;
+}
+
+SmartDoorAccessPopup .title,
+.smartdoor-access-popup .title
+{
+    font-size: 22px;
+    font-weight: 700;
+    color: $menu-text-strong;
+}
+
+SmartDoorAccessPopup .subtitle,
+.smartdoor-access-popup .subtitle
+{
+    font-size: 14px;
+    color: $menu-text;
+}
+
+SmartDoorAccessPopup .close-button,
+.smartdoor-access-popup .close-button
+{
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
+    background-color: transparent;
+    color: $menu-text-strong;
+    font-family: Material Icons;
+    font-size: 22px;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+}
+
+SmartDoorAccessPopup .close-button:hover,
+.smartdoor-access-popup .close-button:hover
+{
+    background-color: rgba( $color-accent, 0.16 );
+    sound-in: ui.button.over;
+}
+
+SmartDoorAccessPopup .tabs,
+.smartdoor-access-popup .tabs
+{
+    flex-direction: row;
+    gap: 8px;
+}
+
+SmartDoorAccessPopup .tab,
+.smartdoor-access-popup .tab
+{
+    height: 36px;
+    min-width: 104px;
+    padding: 0px 12px;
+    border-radius: 6px;
+    background-color: rgba( 28, 39, 51, 0.92 );
+    color: $menu-text;
+    justify-content: center;
+    align-items: center;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+SmartDoorAccessPopup .tab.active,
+.smartdoor-access-popup .tab.active
+{
+    background-color: rgba( $color-accent, 0.72 );
+    color: $menu-text-strong;
+}
+
+SmartDoorAccessPopup .access-browser,
+.smartdoor-access-popup .access-browser
+{
+    flex-direction: row;
+    gap: 10px;
+    flex-grow: 1;
+    min-height: 0;
+}
+
+SmartDoorAccessPopup .access-column,
+.smartdoor-access-popup .access-column
+{
+    flex-direction: column;
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 0;
+    gap: 8px;
+    padding: 8px;
+    background-color: rgba( 8, 12, 18, 0.78 );
+    border: 1px solid rgba( white, 0.08 );
+    border-radius: 6px;
+    overflow-y: scroll;
+}
+
+SmartDoorAccessPopup .column-title,
+.smartdoor-access-popup .column-title
+{
+    flex-shrink: 0;
+    font-size: 12px;
+    font-weight: 800;
+    color: $menu-text-strong;
+    text-transform: uppercase;
+    opacity: 0.8;
+}
+
+SmartDoorAccessPopup .list,
+.smartdoor-access-popup .list
+{
+    flex-direction: column;
+    gap: 8px;
+    flex-grow: 1;
+    overflow-y: scroll;
+}
+
+SmartDoorAccessPopup .entry,
+.smartdoor-access-popup .entry
+{
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    min-height: 34px;
+    padding: 8px 10px;
+    background-color: rgba( 28, 39, 51, 0.9 );
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+SmartDoorAccessPopup .entry.locked,
+.smartdoor-access-popup .entry.locked
+{
+    cursor: default;
+    opacity: 0.85;
+}
+
+SmartDoorAccessPopup .entry:hover,
+.smartdoor-access-popup .entry:hover
+{
+    background-color: rgba( $color-accent, 0.24 );
+    sound-in: ui.button.over;
+}
+
+SmartDoorAccessPopup .entry-name,
+.smartdoor-access-popup .entry-name
+{
+    flex-grow: 1;
+    min-width: 0;
+    font-size: 14px;
+    color: $menu-text;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+SmartDoorAccessPopup .entry-tag,
+.smartdoor-access-popup .entry-tag,
+SmartDoorAccessPopup .entry-action,
+.smartdoor-access-popup .entry-action
+{
+    font-size: 12px;
+    color: $menu-text-strong;
+    text-transform: uppercase;
+    flex-shrink: 0;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background-color: rgba( white, 0.06 );
+}
+
+SmartDoorAccessPopup .entry-action,
+.smartdoor-access-popup .entry-action
+{
+    background-color: rgba( $color-accent, 0.18 );
+}
+
+SmartDoorAccessPopup .entry-meta,
+.smartdoor-access-popup .entry-meta
+{
+    flex-shrink: 0;
+    max-width: 120px;
+    font-size: 11px;
+    color: $menu-text;
+    opacity: 0.65;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+}
+
+SmartDoorAccessPopup .empty,
+.smartdoor-access-popup .empty
+{
+    font-size: 14px;
+    color: $menu-text;
+    opacity: 0.75;
+}

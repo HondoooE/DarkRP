@@ -1,0 +1,91 @@
+ReportQueueIndicator {
+	position: absolute;
+	top: 24px;
+	right: 0;
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	font-family: Arial, sans-serif;
+	pointer-events: none;
+	z-index: 90;
+
+	&.context-menu-open {
+		pointer-events: all;
+		z-index: 1300;
+	}
+
+	.case-queue {
+		height: 62px;
+		flex-direction: row;
+		align-items: stretch;
+		box-shadow: 0 4px 14px rgba( black, 0.35 );
+		transition: all 0.24s ease-out;
+		pointer-events: none;
+	}
+
+	&.context-menu-open .case-queue {
+		pointer-events: all;
+	}
+
+	&.context-menu-open .case-cancel {
+		pointer-events: all;
+		cursor: pointer;
+	}
+
+	&.closing .case-queue {
+		transform: translateX( 360px );
+		opacity: 0;
+	}
+
+	.case-cancel {
+		width: 205px;
+		height: 62px;
+		align-items: center;
+		justify-content: center;
+		background-color: #ff4a32;
+		color: rgba( black, 0.82 );
+		font-size: 28px;
+		font-weight: 500;
+		text-shadow: none;
+
+		&:hover {
+			background-color: #ff5b45;
+		}
+	}
+
+	.case-status {
+		width: 145px;
+		height: 62px;
+		align-items: center;
+		justify-content: center;
+		background-color: rgba( #1d1d1d, 0.92 );
+		color: rgba( white, 0.82 );
+		font-size: 28px;
+		font-weight: 500;
+		text-shadow: none;
+	}
+
+	.case-queue.active-case .case-status {
+		width: 330px;
+		justify-content: flex-start;
+		padding-left: 12px;
+		padding-right: 6px;
+
+		label {
+			white-space: nowrap;
+			text-overflow: ellipsis;
+			overflow: hidden;
+		}
+	}
+
+	.case-queue.closed-case .case-status {
+		width: 210px;
+		justify-content: flex-start;
+		padding-left: 12px;
+		padding-right: 6px;
+
+		label {
+			white-space: nowrap;
+		}
+	}
+}

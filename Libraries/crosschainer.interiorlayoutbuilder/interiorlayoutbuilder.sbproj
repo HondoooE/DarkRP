@@ -1,0 +1,14 @@
+{
+  "Title": "Interior Layout Builder",
+  "Type": "library",
+  "Org": "crosschainer",
+  "Ident": "interiorlayoutbuilder",
+  "Schema": 1,
+  "IncludeSourceFiles": false,
+  "Resources": null,
+  "PackageReferences": [],
+  "EditorReferences": null,
+  "Mounts": null,
+  "IsStandaloneOnly": false,
+  "Metadata": {}
+}

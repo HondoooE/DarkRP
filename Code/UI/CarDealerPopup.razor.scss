@@ -1,0 +1,336 @@
+@import "/UI/Theme.scss";
+
+CarDealerPopup,
+.car-dealer-popup
+{
+	position: absolute;
+	left: 0px;
+	top: 0px;
+	right: 0px;
+	bottom: 0px;
+	z-index: 10002;
+	pointer-events: all;
+	font-family: $body-font;
+	justify-content: center;
+	align-items: center;
+}
+
+CarDealerPopup .dealer-window,
+.car-dealer-popup .dealer-window
+{
+	width: 620px;
+	height: 640px;
+	background-color: #202020;
+	box-shadow: 0px 10px 34px #000b;
+	flex-direction: column;
+	color: #efefef;
+}
+
+CarDealerPopup .dealer-titlebar,
+.car-dealer-popup .dealer-titlebar
+{
+	height: 40px;
+	background-color: #075f9c;
+	flex-direction: row;
+	align-items: center;
+	padding-left: 12px;
+}
+
+CarDealerPopup .dealer-titlebar label,
+.car-dealer-popup .dealer-titlebar label
+{
+	font-size: 16px;
+	color: #d9ecff;
+	flex-grow: 1;
+}
+
+CarDealerPopup .dealer-close,
+.car-dealer-popup .dealer-close
+{
+	width: 44px;
+	height: 32px;
+	margin-right: 8px;
+	padding: 0px;
+	background-color: #f2261d;
+	border: 0px;
+	border-radius: 0px;
+	color: white;
+	font-size: 17px;
+	font-weight: 900;
+	justify-content: center;
+	align-items: center;
+	text-align: center;
+	text-shadow: 1px 1px 2px #0008;
+}
+
+CarDealerPopup .dealer-close:hover,
+.car-dealer-popup .dealer-close:hover
+{
+	background-color: #e43b34;
+	color: white;
+	sound-in: ui.button.over;
+}
+
+CarDealerPopup .dealer-tabs,
+.car-dealer-popup .dealer-tabs
+{
+	position: relative;
+	height: 46px;
+	background-color: #075f9c;
+	flex-direction: row;
+	border-bottom: 1px solid #0d80c8;
+	padding: 0px;
+}
+
+CarDealerPopup .dealer-tab,
+.car-dealer-popup .dealer-tab
+{
+	width: 33.333%;
+	height: 46px;
+	flex-grow: 0;
+	flex-shrink: 0;
+	background-color: transparent;
+	color: #d9ecff;
+	font-size: 15px;
+	font-weight: 700;
+	justify-content: center;
+	align-items: center;
+	border-bottom: 0px;
+	text-shadow: 1px 1px 3px rgba( black, 0.55 );
+}
+
+CarDealerPopup .dealer-tab label,
+.car-dealer-popup .dealer-tab label
+{
+	pointer-events: none;
+}
+
+CarDealerPopup .dealer-tab:hover,
+.car-dealer-popup .dealer-tab:hover
+{
+	background-color: rgba( white, 0.08 );
+}
+
+CarDealerPopup .dealer-tab.active,
+.car-dealer-popup .dealer-tab.active
+{
+	color: white;
+	background-color: rgba( black, 0.08 );
+}
+
+CarDealerPopup .dealer-active-tab-line,
+.car-dealer-popup .dealer-active-tab-line
+{
+	position: absolute;
+	left: 0px;
+	bottom: 0px;
+	width: 33.333%;
+	height: 4px;
+	background-color: rgba( white, 0.95 );
+	pointer-events: none;
+	z-index: 20;
+}
+
+CarDealerPopup .dealer-active-tab-line.garage,
+.car-dealer-popup .dealer-active-tab-line.garage
+{
+	left: 33.333%;
+}
+
+CarDealerPopup .dealer-active-tab-line.plates,
+.car-dealer-popup .dealer-active-tab-line.plates
+{
+	left: 66.666%;
+}
+
+CarDealerPopup .dealer-content,
+.car-dealer-popup .dealer-content
+{
+	flex-grow: 1;
+	flex-direction: column;
+	overflow: scroll;
+	padding: 8px 10px;
+	background-color: #202020;
+}
+
+CarDealerPopup .dealer-row,
+.car-dealer-popup .dealer-row
+{
+	min-height: 76px;
+	flex-direction: row;
+	align-items: center;
+	border-bottom: 1px solid #292929;
+	background-color: #242424;
+}
+
+CarDealerPopup .dealer-row:hover,
+.car-dealer-popup .dealer-row:hover
+{
+	background-color: #2b2b2b;
+}
+
+CarDealerPopup .dealer-row.owned,
+.car-dealer-popup .dealer-row.owned
+{
+	opacity: 0.62;
+	background-color: #202020;
+}
+
+CarDealerPopup .dealer-row.owned:hover,
+.car-dealer-popup .dealer-row.owned:hover
+{
+	background-color: #242424;
+}
+
+CarDealerPopup .dealer-thumb,
+.car-dealer-popup .dealer-thumb
+{
+	width: 78px;
+	height: 58px;
+	margin: 8px;
+	background-size: contain;
+	background-position: center;
+	background-repeat: no-repeat;
+	background-color: #111;
+}
+
+CarDealerPopup .dealer-info,
+.car-dealer-popup .dealer-info
+{
+	flex-grow: 1;
+	flex-direction: column;
+	gap: 4px;
+}
+
+CarDealerPopup .dealer-name,
+.car-dealer-popup .dealer-name
+{
+	font-size: 16px;
+	color: #eeeeee;
+}
+
+CarDealerPopup .dealer-price,
+.car-dealer-popup .dealer-price
+{
+	font-size: 14px;
+	color: #c9c9c9;
+}
+
+CarDealerPopup .dealer-actions,
+.car-dealer-popup .dealer-actions
+{
+	width: 250px;
+	flex-direction: row;
+	gap: 6px;
+	padding-right: 8px;
+	justify-content: flex-end;
+}
+
+CarDealerPopup .dealer-actions.bought-actions,
+.car-dealer-popup .dealer-actions.bought-actions
+{
+	width: 250px;
+}
+
+CarDealerPopup .dealer-actions button,
+.car-dealer-popup .dealer-actions button
+{
+	width: 76px;
+	height: 34px;
+	background-color: #3196dc;
+	color: white;
+	font-size: 13px;
+	justify-content: center;
+	align-items: center;
+}
+
+CarDealerPopup .dealer-actions button.bought,
+.car-dealer-popup .dealer-actions button.bought
+{
+	width: 164px;
+	background-color: #5f676c;
+	color: #e6ecef;
+}
+
+CarDealerPopup .dealer-actions button:hover,
+.car-dealer-popup .dealer-actions button:hover
+{
+	background-color: #45a9ef;
+	sound-in: ui.button.over;
+}
+
+CarDealerPopup .dealer-actions button.disabled,
+.car-dealer-popup .dealer-actions button.disabled
+{
+	opacity: 0.35;
+}
+
+CarDealerPopup .dealer-empty,
+.car-dealer-popup .dealer-empty
+{
+	height: 160px;
+	justify-content: center;
+	align-items: center;
+	color: #bdbdbd;
+	font-size: 17px;
+}
+
+CarDealerPopup .dealer-dialog-backdrop,
+.car-dealer-popup .dealer-dialog-backdrop
+{
+	position: absolute;
+	left: 0px;
+	top: 0px;
+	right: 0px;
+	bottom: 0px;
+	background-color: #0006;
+	justify-content: center;
+	align-items: center;
+}
+
+CarDealerPopup .dealer-dialog,
+.car-dealer-popup .dealer-dialog
+{
+	width: 370px;
+	min-height: 130px;
+	padding: 16px;
+	background-color: #8e9498;
+	flex-direction: column;
+	gap: 10px;
+	color: white;
+	box-shadow: 0px 8px 24px #0009;
+}
+
+CarDealerPopup .dialog-title,
+.car-dealer-popup .dialog-title
+{
+	font-size: 15px;
+	font-weight: 700;
+}
+
+CarDealerPopup .dialog-actions,
+.car-dealer-popup .dialog-actions
+{
+	height: 34px;
+	flex-direction: row;
+	gap: 8px;
+	justify-content: center;
+}
+
+CarDealerPopup .dialog-actions button,
+.car-dealer-popup .dialog-actions button
+{
+	min-width: 76px;
+	height: 30px;
+	background-color: #ececec;
+	color: #222;
+	justify-content: center;
+	align-items: center;
+}
+
+CarDealerPopup .dialog-actions button.primary,
+.car-dealer-popup .dialog-actions button.primary
+{
+	background-color: #3196dc;
+	color: white;
+}

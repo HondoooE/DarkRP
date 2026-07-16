@@ -1,0 +1,530 @@
+@import "/UI/Theme.scss";
+
+SpawnMenu
+{
+    width: 100%;
+    height: 100%;
+    color: $menu-color;
+    justify-content: center;
+    font-family: $body-font;
+    font-size: 14px;
+    font-weight: 600;
+    z-index: 1000;
+}
+
+SpawnMenu .container
+{
+    width: 100%;
+    height: 100%;
+    max-width: 1900px;
+}
+
+SpawnMenu .container .spawnmenuleft
+{
+    transform: translateX( -100px );
+    transition: all 0.2s ease-in;
+}
+
+SpawnMenu .container .spawnmenuright
+{
+    transform: translateX( 100px );
+    transition: all 0.2s ease-in;
+}
+
+SpawnMenuHost.open SpawnMenu
+{
+    .container .spawnmenuleft
+    {
+        transform: translateX( 0px );
+        transition: all 0.1s ease-out;
+    }
+
+    .container .spawnmenuright
+    {
+        transform: translateX( 0px );
+        transition: all 0.1s ease-out;
+    }
+}
+
+.container .spawnmenuleft
+{
+    flex-grow: 1;
+    padding: 128px 64px;
+    padding-right: 16px;
+
+    PanelSwitcher
+    {
+        padding-bottom: 128px;
+    }
+}
+
+.container .spawnmenuright
+{
+    width: 700px;
+    flex-shrink: 0;
+    flex-grow: 0;
+    padding: 128px 64px;
+    padding-left: 16px;
+}
+
+
+.container > .spawnmenuleft,
+.container > .spawnmenuright
+{
+    flex-direction: column;
+}
+
+
+.container > .spawnmenuleft > .body,
+.container > .spawnmenuright > .body
+{
+    border-radius: 8px;
+    flex-grow: 1;
+}
+
+.tabs
+{
+    font-size: 14px;
+    color: white;
+    font-weight: 650;
+    font-family: $subtitle-font;
+    margin-left: 8px;
+    z-index: 10;
+    flex-shrink: 0;
+}
+
+.tabs > *
+{
+    padding: 0.5rem 1rem;
+    cursor: pointer;
+    color: #D1D7E3AA;
+    border-radius: 8px 8px 0 0;
+    background-color: #0c202faa;
+    opacity: 1;
+    border-right: 1px solid $menu-surface-soft;
+    gap: 0.4rem;
+    align-items: center;
+}
+
+.tabs > *:hover
+{
+    color: $menu-color;
+    sound-in: ui.hover;
+}
+
+.tabs > *:active
+{
+    color: $menu-text-strong;
+    sound-in: ui.select;
+}
+
+.tabs > *.active
+{
+    opacity: 1;
+    color: $menu-text-strong;
+    cursor: pointer;
+    background-color: $menu-panel-bg;
+    pointer-events: none;
+}
+
+
+.container > .spawnmenuleft > .body,
+.container > .spawnmenuright > .body
+{
+    position: relative;
+}
+
+
+.container > .spawnmenuleft > .body > *,
+.container > .spawnmenuright > .body > *
+{
+    position: absolute;
+    height: 100%;
+    width: 100%;
+}
+
+.container > .spawnmenuleft > .body > .hidden,
+.container > .spawnmenuright > .body > .hidden
+{
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.1s linear;
+    transform: translateY( 20px );
+}
+
+.container > .spawnmenuleft > .body > .active,
+.container > .spawnmenuright > .body > .active
+{
+    opacity: 1;
+    transition: all 0.1s linear;
+    transform: translateY( 0px );
+}
+
+.container > .spawnmenuleft,
+.container > .spawnmenuright
+{
+    > .body
+    {
+        background-color: $menu-panel-bg;
+    }
+}
+
+
+.menuinner
+{
+    background-color: #13161a88;
+    border-radius: 8px;
+
+    h1, h2
+    {
+        text-transform: uppercase;
+        font-size: 11px;
+        letter-spacing: 0.1em;
+        opacity: 0.5;
+        font-weight: 800;
+        padding: 8px 4px 2px 4px;
+    }
+}
+
+.spawnmenuright .body
+{
+    .tab
+    {
+        flex-grow: 1;
+        flex-direction: row;
+
+        > .left
+        {
+            flex-grow: 0;
+            flex-shrink: 0;
+            flex-direction: column;
+            width: 180px;
+            padding: 8px;
+
+            .list
+            {
+                flex-direction: column;
+                background-color: #2225;
+                padding: 0.5rem;
+                border-radius: 6px;
+                height: 100%;
+            }
+        }
+
+        > .body
+        {
+            flex-direction: column;
+            flex-grow: 1;
+            padding: 8px;
+            margin: 8px;
+            overflow-x: hidden;
+            overflow-y: scroll;
+        }
+
+        ControlSheet .body
+        {
+            padding: 0;
+            margin: 0;
+        }
+
+        ControlSheet .controlgroup
+        {
+            padding: 0;
+
+            > .body
+            {
+                padding: 0;
+            }
+        }
+
+        ControlSheetGroup
+        {
+            > .body
+            {
+                padding: 0;
+                margin: 0;
+                gap: 2px;
+            }
+        }
+
+        .page
+        {
+            gap: 2px;
+        }
+
+        controlsheetrow, .control-row
+        {
+            width: 100%;
+            background-color: #53698111;
+            padding: 8px;
+            border-radius: 4px;
+            max-height: auto;
+            gap: 4px;
+
+            &:hover
+            {
+                background-color: #53698122;
+
+                > .left
+                {
+                    color: #fff;
+                }
+            }
+
+            > .left
+            {
+                width: 150px;
+                overflow: hidden;
+                flex-shrink: 0;
+                gap: 4px;
+            }
+
+            > .right, > .left
+            {
+                flex-shrink: 0;
+            }
+        }
+    }
+}
+
+VirtualGrid
+{
+    width: 100%;
+    height: 100%;
+    gap: 5px;
+
+    .cell
+    {
+        background-color: #7771;
+        border-radius: $hud-radius-sm;
+        border: 1px solid transparent;
+        cursor: pointer;
+
+        &:hover
+        {
+            background-color: $menu-accent-soft;
+            border-color: rgba($color-accent, 0.4);
+        }
+
+        &:active
+        {
+            background-color: $menu-accent;
+            padding: 2px;
+        }
+    }
+}
+
+MaterialToolPanel,
+.material-tool-panel
+{
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    gap: 8px;
+    overflow: hidden;
+
+    .material-tool-header
+    {
+        width: 100%;
+        min-height: 58px;
+        flex-shrink: 0;
+        align-items: center;
+        justify-content: space-between;
+        background-color: #53698111;
+        border-radius: 6px;
+        padding: 8px;
+    }
+
+    .material-tool-title
+    {
+        flex-grow: 1;
+        flex-shrink: 1;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+
+        .material-icons
+        {
+            font-family: Material Icons;
+            font-size: 24px;
+            color: $menu-accent;
+            flex-shrink: 0;
+        }
+
+        .material-title-copy
+        {
+            flex-direction: column;
+            flex-grow: 1;
+            flex-shrink: 1;
+            min-width: 0;
+        }
+
+        h2
+        {
+            padding: 0;
+            margin: 0;
+            opacity: 1;
+            text-transform: none;
+            letter-spacing: 0;
+            font-size: 15px;
+            line-height: 18px;
+            color: $menu-text-strong;
+        }
+
+        .material-subtitle
+        {
+            color: $menu-text-muted;
+            font-size: 12px;
+            font-weight: 500;
+            width: 100%;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+            overflow: hidden;
+        }
+    }
+
+    .material-reset
+    {
+        flex-shrink: 0;
+        width: 32px;
+        height: 32px;
+        align-items: center;
+        justify-content: center;
+        border-radius: 6px;
+        background-color: #53698122;
+        color: $menu-color;
+
+        .material-icons
+        {
+            font-family: Material Icons;
+            font-size: 18px;
+        }
+
+        &:hover
+        {
+            background-color: $menu-accent-soft;
+            color: white;
+        }
+    }
+
+    .material-tool-controls
+    {
+        width: 100%;
+        flex-shrink: 0;
+        flex-direction: column;
+        gap: 5px;
+    }
+
+    .material-field-label
+    {
+        width: 100%;
+        flex-shrink: 0;
+        color: $menu-text-muted;
+        font-size: 11px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .selected-material
+    {
+        width: 100%;
+        flex-shrink: 0;
+        align-items: center;
+        gap: 8px;
+        height: 38px;
+        padding: 6px;
+        border-radius: 6px;
+        background-color: #53698111;
+    }
+
+    .selected-preview
+    {
+        width: 24px;
+        height: 24px;
+        flex-shrink: 0;
+        border-radius: 50%;
+        background-color: rgba( white, 0.1 );
+        background-size: cover;
+        background-position: center;
+        box-shadow: inset -5px -6px 8px #0008, inset 4px 4px 7px #fff3;
+    }
+
+    .selected-name
+    {
+        flex-grow: 1;
+        flex-shrink: 1;
+        min-width: 0;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        overflow: hidden;
+    }
+
+    .material-filter
+    {
+        width: 100%;
+        flex-shrink: 0;
+    }
+
+    .material-grid
+    {
+        flex-grow: 1;
+        width: 100%;
+        gap: 4px;
+        overflow: hidden;
+    }
+
+    .material-swatch
+    {
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        width: 70px;
+        height: 84px;
+        flex-shrink: 0;
+        padding: 5px;
+        border-radius: 6px;
+        background-color: #53698111;
+        border: 1px solid transparent;
+        color: $menu-color;
+        cursor: pointer;
+
+        &:hover
+        {
+            background-color: #53698122;
+            border-color: rgba($color-accent, 0.35);
+            sound-in: ui.hover;
+        }
+
+        &.active
+        {
+            background-color: $menu-accent-soft;
+            border-color: $menu-accent;
+            color: white;
+        }
+    }
+
+    .material-caption
+    {
+        width: 100%;
+        font-size: 9px;
+        line-height: 10px;
+        text-align: center;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        overflow: hidden;
+    }
+
+    .material-ball
+    {
+        width: 42px;
+        height: 42px;
+        flex-shrink: 0;
+        border-radius: 50%;
+        background-color: rgba( white, 0.12 );
+        background-size: cover;
+        background-position: center;
+        box-shadow: inset -10px -12px 14px #0009, inset 7px 7px 9px #fff4, 0 4px 8px #0006;
+    }
+}

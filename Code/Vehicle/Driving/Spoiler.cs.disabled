@@ -1,0 +1,34 @@
+
+namespace Sandbox.Driving;
+
+public sealed class Spoiler : Component
+{
+	[Property] public GameObject Object { get; private set; }
+	[Property] private Transform TransformOff { get; set; } = global::Transform.Zero;
+	[Property] private Transform TransformOn { get; set; } = global::Transform.Zero;
+	[Property] private float Speed { get; set; } = 1;
+	[Property] private float SpeedThreshold { get; set; } = 400;
+
+	private float _time;
+	private Vehicle Car;
+
+	public float Progress => _time;
+
+	protected override void OnStart()
+	{
+		Car = Components.Get<Vehicle>( FindMode.EverythingInSelfAndAncestors );
+	}
+
+	protected override void OnFixedUpdate()
+	{
+		if ( Car.VehicleCtrl.TotalSpeed >= SpeedThreshold )
+			_time += Speed * Time.Delta;
+		else
+			_time -= Speed * Time.Delta;
+
+		_time = _time.Clamp( 0, 1 );
+
+		Object.LocalTransform = TransformOff.LerpTo( TransformOn, _time );
+
+	}
+}

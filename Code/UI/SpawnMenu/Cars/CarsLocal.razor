@@ -1,0 +1,91 @@
+@using Sandbox;
+@using Sandbox.UI;
+
+@inherits Panel
+@namespace Sandbox
+
+<SpawnMenuContent>
+
+    <Header>
+        <SpawnMenuToolbar>
+            <Left>
+                <TextEntry Placeholder="#spawnmenu.common.search" class="filter menu-input" Value:bind=@Filter />
+            </Left>
+            <Right>
+                <div class="car-colors">
+                    @foreach ( var color in Colors )
+                    {
+                        var selected = color.Tint == SelectedTint;
+                        <button class="car-color @(selected ? "selected" : "")"
+                                title="@color.Name"
+                                style="@($"background-color: {color.Css};")"
+                                @onclick="@(() => SelectColor( color.Tint ))"></button>
+                    }
+                </div>
+            </Right>
+        </SpawnMenuToolbar>
+    </Header>
+
+    <Body>
+        <VirtualGrid Items=@Entries ItemSize=@(140)>
+            <Item Context="item">
+                @if ( item is CarCatalog.Entry entry )
+                {
+                    <SpawnMenuIcon Ident=@($"car:{entry.Path}") Title=@entry.DisplayName Metadata=@CurrentMetadata />
+                }
+            </Item>
+        </VirtualGrid>
+    </Body>
+
+</SpawnMenuContent>
+
+@code
+{
+    private string Filter
+    {
+        get;
+        set { field = value; Rebuild(); }
+    }
+
+    private List<CarCatalog.Entry> Entries = new();
+    private string SelectedTint = "1,1,1,1";
+    private string CurrentMetadata => CarSpawner.SerializeMetadata( SelectedTint, "Vanto" );
+    private static readonly List<CarColorOption> Colors =
+    [
+        new( "White", "1,1,1,1", "#ffffff" ),
+        new( "Black", "0.02,0.02,0.02,1", "#050505" ),
+        new( "Red", "0.9,0.05,0.03,1", "#e60d08" ),
+        new( "Blue", "0.02,0.18,0.85,1", "#052ed9" ),
+        new( "Green", "0.05,0.55,0.18,1", "#0d8c2e" ),
+        new( "Yellow", "1,0.78,0.05,1", "#ffc70d" ),
+        new( "Orange", "1,0.35,0.02,1", "#ff5905" ),
+        new( "Purple", "0.45,0.08,0.85,1", "#7314d9" )
+    ];
+
+    protected override void OnParametersSet()
+    {
+        Rebuild();
+    }
+
+    void Rebuild()
+    {
+        var source = CarCatalog.All;
+
+        if ( !string.IsNullOrWhiteSpace( Filter ) )
+        {
+            source = source.Where( x => x.DisplayName.Contains( Filter, StringComparison.OrdinalIgnoreCase )
+                                      || x.Path.Contains( Filter, StringComparison.OrdinalIgnoreCase ) ).ToList();
+        }
+
+        Entries = source;
+        StateHasChanged();
+    }
+
+    void SelectColor( string tint )
+    {
+        SelectedTint = tint;
+        StateHasChanged();
+    }
+
+    record CarColorOption( string Name, string Tint, string Css );
+}

@@ -1,0 +1,93 @@
+@import "../_variables.scss";
+
+LightsaberCycleBar
+{
+	position: absolute;
+	left: 0;
+	right: 0;
+	top: 50%;
+	margin-top: 80px;
+	flex-direction: row;
+	justify-content: center;
+	pointer-events: none;
+	transition: opacity 0.2s ease;
+
+	.cycle-stack
+	{
+		flex-direction: column;
+		align-items: center;
+		gap: 8px;
+	}
+
+	.cycle-hint
+	{
+		font-size: 10px;
+		font-weight: 700;
+		letter-spacing: 2px;
+		color: $color-text-muted;
+		font-family: Poppins;
+	}
+
+	.cycle-bar
+	{
+		flex-direction: row;
+		gap: 6px;
+		padding: 10px 12px;
+		background-color: $glass-bg;
+		backdrop-filter: $glass-filter;
+		border: $glass-border-width solid $glass-border;
+		border-radius: $radius-sm;
+		box-shadow: $glass-shadow;
+	}
+
+	.slot
+	{
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		width: 44px;
+		height: 52px;
+		background-color: rgba( white, 0.04 );
+		border: 1px solid rgba( white, 0.05 );
+		border-radius: $radius-xs;
+		gap: 1px;
+		padding: 4px 0;
+		transition: $transition-fast;
+	}
+
+	.slot.on-cooldown
+	{
+		background-color: rgba( white, 0.02 );
+	}
+
+	.slot.selected
+	{
+		box-shadow: 0px 0px 12px rgba( 0, 0, 0, 0.4 );
+	}
+
+	.slot-icon
+	{
+		font-family: "Material Icons";
+		font-size: 20px;
+		color: $color-text-bright;
+	}
+
+	.slot-abbrev
+	{
+		font-size: 9px;
+		font-weight: 700;
+		letter-spacing: 0.5px;
+		color: $color-text-muted;
+		font-family: Poppins;
+		margin-top: 1px;
+	}
+
+	.slot-cooldown
+	{
+		font-size: 9px;
+		font-weight: 700;
+		color: $color-text-bright;
+		font-family: Poppins;
+		margin-top: -1px;
+	}
+}

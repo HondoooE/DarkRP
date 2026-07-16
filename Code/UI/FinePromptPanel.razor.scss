@@ -1,0 +1,139 @@
+@import "/UI/Theme.scss";
+
+FinePromptPanel
+{
+	position: absolute;
+	top: 0;
+	left: 0;
+	right: 0;
+	justify-content: center;
+	align-items: flex-start;
+	pointer-events: none;
+	z-index: 420;
+	font-family: $body-font;
+
+	&.context-menu-open
+	{
+		pointer-events: all;
+		z-index: 1300;
+	}
+
+	.fine-card
+	{
+		width: 300px;
+		flex-direction: column;
+		align-items: stretch;
+		background-color: rgba( 8, 10, 13, 0.9 );
+		box-shadow: 0 8px 24px rgba( 0, 0, 0, 0.35 );
+		pointer-events: none;
+	}
+
+	&.context-menu-open .fine-card
+	{
+		pointer-events: all;
+	}
+
+	.fine-header
+	{
+		height: 40px;
+		align-items: center;
+		justify-content: center;
+		background-color: #e84637;
+
+		label
+		{
+			color: white;
+			font-size: 21px;
+			font-weight: 500;
+		}
+	}
+
+	.fine-timer
+	{
+		height: 2px;
+		background-color: rgba( white, 0.25 );
+	}
+
+	.fine-timer-fill
+	{
+		height: 100%;
+		background-color: white;
+		transition: width 0.1s linear;
+	}
+
+	.fine-body
+	{
+		height: 64px;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 1px;
+	}
+
+	.fine-amount
+	{
+		color: white;
+		font-size: 28px;
+		font-weight: 500;
+		line-height: 30px;
+	}
+
+	.fine-issuer
+	{
+		color: rgba( white, 0.8 );
+		font-size: 13px;
+		font-weight: 600;
+	}
+
+	.fine-actions
+	{
+		height: 45px;
+		flex-direction: row;
+	}
+
+	.fine-action
+	{
+		flex: 1;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 1px;
+		border-radius: 0;
+		background-color: #3d97d1;
+		border-left: 1px solid rgba( 0, 0, 0, 0.38 );
+		color: white;
+
+		&:first-child
+		{
+			border-left: 0;
+		}
+
+		label
+		{
+			color: rgba( white, 0.95 );
+			font-size: 17px;
+			font-weight: 500;
+			line-height: 18px;
+		}
+
+		span
+		{
+			color: rgba( white, 0.45 );
+			font-size: 13px;
+			font-weight: 600;
+			line-height: 14px;
+		}
+
+		&:hover
+		{
+			background-color: #4aa9e4;
+			sound-in: ui.hover;
+		}
+
+		&:active
+		{
+			background-color: #2f83bc;
+			sound-in: ui.select;
+		}
+	}
+}

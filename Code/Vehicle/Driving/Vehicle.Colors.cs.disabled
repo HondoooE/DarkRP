@@ -1,0 +1,94 @@
+namespace Sandbox.Driving;
+
+public class PaintingAttribute : PropertyAttribute
+{
+}
+
+public abstract partial class Vehicle
+{
+	private List<ModelRenderer> _cachedBodyModelRenderers;
+
+	private List<ModelRenderer> GetBodyModelRenderers()
+	{
+		if ( _cachedBodyModelRenderers is null )
+		{
+			var body = BodyRenderer;
+			if ( !body.IsValid() ) return null;
+			_cachedBodyModelRenderers = body.Components.GetAll<ModelRenderer>( FindMode.EverythingInSelfAndDescendants ).ToList();
+		}
+		return _cachedBodyModelRenderers;
+	}
+
+	[Saved, Painting, Group( "Painting" ), Sync, Change( nameof( OnTintChanged ) )]
+	public Color Tint { get; set; } = Color.White;
+
+	private void OnTintChanged( Color _, Color value ) => SetTint( value );
+
+	public void SetTint( Color tint )
+	{
+		var renderers = GetBodyModelRenderers();
+		if ( renderers is null ) return;
+		for ( int i = 0; i < renderers.Count; i++ )
+			renderers[i].Tint = tint.WithAlpha( 1 );
+	}
+
+	[Saved, Painting, Group( "Painting" ), Sync, Change( nameof( OnWheelsTintChanged ) )]
+	public Color WheelsTint { get; set; } = Color.White;
+
+	private void OnWheelsTintChanged( Color _, Color newTint ) => SetWheelsTint( newTint );
+
+	public void SetWheelsTint( Color tint )
+	{
+		var renderers = WheelsRenderers;
+		for ( int i = 0; i < renderers.Count; i++ )
+			renderers[i].Tint = tint.WithAlpha( 1 );
+	}
+
+	[Saved, Painting, Group( "Painting" ), Sync, Change( nameof( OnMaterialChanged ) )]
+	public MaterialTypes Material { get; set; }
+
+	private void OnMaterialChanged( MaterialTypes _, MaterialTypes value ) => SetMaterial( value );
+
+	public void SetMaterial( MaterialTypes mat )
+	{
+		var renderers = GetBodyModelRenderers();
+		if ( renderers is null ) return;
+		for ( int i = 0; i < renderers.Count; i++ )
+			renderers[i].Attributes.SetComboEnum( "D_TYPE", mat );
+	}
+
+	[Saved, Painting, Group( "Painting" ), Sync, Change( nameof( OnGlassTintChanged ) )]
+	public Color GlassTint { get; set; } = new Color( 0.02f, 0.02f, 0.02f, 0.7f );
+
+	private void OnGlassTintChanged( Color _, Color newTint ) => SetGlassTint( newTint );
+
+	public void SetGlassTint( Color tint )
+	{
+		var body = BodyRenderer;
+		if ( !body.IsValid() ) return;
+		body.Attributes.Set( "GlassTint", tint );
+	}
+	[Saved, Painting, Group( "Painting" ), Sync, Change( nameof( OnExhaustTintChanged ) )]
+	public Color ExhaustTint { get; set; } = Color.Gray;
+
+	private void OnExhaustTintChanged( Color _, Color value ) => SetExhaustTint( value );
+
+	public void SetExhaustTint( Color tint )
+	{
+		var renderers = ExhaustComponents;
+		for ( int i = 0; i < renderers.Count; i++ )
+			renderers[i].Color = tint.WithAlpha( 1 );
+	}
+
+	[Saved, Painting, Group( "Painting" ), Sync, Change( nameof( OnTireSmokeTintChanged ) )]
+	public Color TireSmokeTint { get; set; } = Color.Gray;
+
+	private void OnTireSmokeTintChanged( Color _, Color value ) => SetTireSmokeTint( value );
+
+	public void SetTireSmokeTint( Color tint )
+	{
+		var wheels = PhysicsBase.Wheels;
+		for ( int i = 0; i < wheels.Count; i++ )
+			wheels[i].SmokeColor = tint.WithAlpha( 1 );
+	}
+}

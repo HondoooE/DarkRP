@@ -1,0 +1,234 @@
+@using Sandbox;
+@using Sandbox.UI;
+@inherits Panel
+@namespace Sandbox
+
+<root>
+    <div class="dupe-toolbar">
+        <div class="dupe-title">
+            <span class="tool-icon">content_copy</span>
+            <div class="title-copy">
+                <h2>Advanced Duplicator</h2>
+                <small>@CopyStatus</small>
+            </div>
+        </div>
+
+        <div class="dupe-actions">
+            <button class="icon-action" Tooltip="#spawnmenu.dupes.refresh" @onclick=@Refresh>
+                <span class="material-icons">refresh</span>
+            </button>
+            <button class="icon-action" Tooltip="#spawnmenu.dupes.new_folder" @onclick=@CreateFolder>
+                <span class="material-icons">create_new_folder</span>
+            </button>
+        </div>
+    </div>
+
+    <div class="dupe-browser">
+        <div class="folder-list">
+            @foreach ( var folder in GetFolders() )
+            {
+                <button class="folder @(SelectedFolder == folder ? "active" : "")" @onclick=@(() => SelectFolder( folder ))>
+                    <span class="material-icons">folder</span>
+                    <span>@folder</span>
+                    <small>@CountFolder( folder )</small>
+                </button>
+            }
+        </div>
+
+        <div class="file-list">
+            @if ( GetFolderEntries().Any() )
+            {
+                @foreach ( var entry in GetFolderEntries() )
+                {
+                    <button class="dupe-file @(IsLoaded( entry ) ? "loaded" : "")" @onclick=@(() => LoadEntry( entry ))>
+                        <div class="thumb" style="background-image: url('@entry.Thumbnail');"></div>
+                        <div class="file-meta">
+                            <span>@GetEntryName( entry )</span>
+                            <small>@GetEntryDetail( entry )</small>
+                        </div>
+                        <IconPanel Text="delete" Tooltip="#spawnmenu.common.delete" @onclick:stopPropagation=@true @onclick=@(() => DeleteEntry( entry )) />
+                    </button>
+                }
+            }
+            else
+            {
+                <div class="empty-folder">
+                    <span class="material-icons">folder_open</span>
+                    <strong>#spawnmenu.dupes.empty_folder</strong>
+                    <small>#spawnmenu.dupes.empty_folder_hint</small>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="save-strip">
+        <div class="save-fields">
+            <TextEntry class="menu-input name-input" Placeholder="#spawnmenu.dupes.name_placeholder" Value:bind=@SaveName />
+        </div>
+        <div class="save-actions">
+            <Button class="menu-action primary" Icon="save" Text="#spawnmenu.common.save" Disabled=@(!CanSave) @onclick=@SaveCurrent />
+            <Button class="menu-action" Icon="clear" Text="#tool.hint.duplicator.clear" Disabled=@(!HasCopy) @onclick=@ClearCopy />
+        </div>
+    </div>
+
+    <section class="dupe-options">
+        <ToggleRow Label="#spawnmenu.dupes.option.original_position" Value="@Mode.PasteAtOriginalPosition" OnChanged="@SetPasteAtOriginalPosition" />
+    </section>
+
+    <div class="dupe-info" onmousedown:preventDefault=@true>
+        <div class="info-title">
+            <span class="material-icons">info</span>
+            <strong>#spawnmenu.dupes.section.information</strong>
+        </div>
+        <div class="info-grid">
+            <div class="info-row">
+                <span>#spawnmenu.dupes.info.name</span>
+                <strong>@InfoName</strong>
+            </div>
+            <div class="info-row">
+                <span>#spawnmenu.dupes.info.objects</span>
+                <strong>@CopiedObjectCount</strong>
+            </div>
+            <div class="info-row">
+                <span>#spawnmenu.dupes.info.max_objects</span>
+                <strong>@DuplicationData.MaxObjects</strong>
+            </div>
+            <div class="info-row">
+                <span>#spawnmenu.dupes.info.folder</span>
+                <strong>@SelectedFolder</strong>
+            </div>
+            <div class="info-row">
+                <span>#spawnmenu.dupes.info.created</span>
+                <strong>@InfoCreated</strong>
+            </div>
+        </div>
+    </div>
+</root>
+
+@code
+{
+    [Parameter] public Duplicator Mode { get; set; }
+
+    string SelectedFolder { get; set; } = Duplicator.DefaultFolder;
+    string SaveName { get; set; } = "";
+    int RefreshNonce { get; set; }
+
+    bool HasCopy => !string.IsNullOrWhiteSpace( Mode?.CopiedJson );
+    bool CanSave => HasCopy && !string.IsNullOrWhiteSpace( SaveName );
+    string CopyStatus => HasCopy ? Game.Language.GetPhrase( "spawnmenu.dupes.copy_ready", new() { { "count", CopiedObjectCount.ToString() } } ) : "#spawnmenu.dupes.no_copy";
+
+    int CopiedObjectCount
+    {
+        get
+        {
+            if ( !DuplicationData.TryDeserialize( Mode?.CopiedJson, out var dupe, out _ ) )
+                return 0;
+
+            return dupe.ObjectCount;
+        }
+    }
+
+    DuplicationData CopiedDupe => DuplicationData.TryDeserialize( Mode?.CopiedJson, out var dupe, out _ ) ? dupe : null;
+    string InfoName => CopiedDupe?.Name ?? SaveName;
+    string InfoCreated => CopiedDupe is { CreatedAt: var created } ? created.ToLocalTime().ToString( "dd-MM-yyyy HH:mm" ) : "-";
+
+    protected override int BuildHash()
+    {
+        return HashCode.Combine(
+            HashCode.Combine( Mode, Mode?.CopiedJson, SelectedFolder, SaveName, RefreshNonce ),
+            Mode?.PasteAtOriginalPosition
+        );
+    }
+
+    protected override void OnParametersSet()
+    {
+        if ( string.IsNullOrWhiteSpace( SelectedFolder ) )
+            SelectedFolder = Duplicator.DefaultFolder;
+
+        if ( string.IsNullOrWhiteSpace( SaveName ) )
+            SaveName = $"Dupe {DateTime.Now:yyyy-MM-dd HH-mm}";
+    }
+
+    IEnumerable<Storage.Entry> Entries => Storage.GetAll( "dupe" ).OrderByDescending( x => x.Created );
+
+    IEnumerable<string> GetFolders()
+    {
+        var folders = Entries.Select( GetEntryFolder ).Where( x => !string.IsNullOrWhiteSpace( x ) ).Distinct().OrderBy( x => x ).ToList();
+        if ( !folders.Contains( Duplicator.DefaultFolder ) )
+            folders.Insert( 0, Duplicator.DefaultFolder );
+
+        if ( !folders.Contains( SelectedFolder ) )
+            folders.Insert( 0, SelectedFolder );
+
+        return folders;
+    }
+
+    IEnumerable<Storage.Entry> GetFolderEntries()
+    {
+        return Entries.Where( x => GetEntryFolder( x ) == SelectedFolder );
+    }
+
+    string GetEntryFolder( Storage.Entry entry ) => entry.GetMeta<string>( "folder" ) ?? Duplicator.DefaultFolder;
+    string GetEntryName( Storage.Entry entry ) => entry.GetMeta<string>( "name" ) ?? "Dupe";
+
+    string GetEntryDetail( Storage.Entry entry )
+    {
+        var count = entry.GetMeta<int>( "object_count" );
+        return count > 0 ? $"{count} objects" : "local dupe";
+    }
+
+    int CountFolder( string folder ) => Entries.Count( x => GetEntryFolder( x ) == folder );
+
+    void SelectFolder( string folder )
+    {
+        SelectedFolder = folder;
+    }
+
+    void CreateFolder()
+    {
+        SelectedFolder = $"Advanced Duplicator {GetFolders().Count()}";
+    }
+
+    void Refresh()
+    {
+        RefreshNonce++;
+    }
+
+    void SaveCurrent()
+    {
+        if ( Mode is null || !CanSave ) return;
+        Mode.Save( SaveName, SelectedFolder );
+        SaveName = $"Dupe {DateTime.Now:yyyy-MM-dd HH-mm}";
+        Refresh();
+    }
+
+    void LoadEntry( Storage.Entry entry )
+    {
+        if ( Mode is null ) return;
+
+        var json = entry.Files.ReadAllText( "/dupe.json" );
+        Mode.Load( json );
+        SaveName = GetEntryName( entry );
+        SelectedFolder = GetEntryFolder( entry );
+    }
+
+    void DeleteEntry( Storage.Entry entry )
+    {
+        entry.Delete();
+        Refresh();
+    }
+
+    void ClearCopy()
+    {
+        Mode?.Clear();
+        Refresh();
+    }
+
+    bool IsLoaded( Storage.Entry entry )
+    {
+        if ( Mode is null || string.IsNullOrWhiteSpace( Mode.CopiedJson ) ) return false;
+        return entry.Files.ReadAllText( "/dupe.json" ) == Mode.CopiedJson;
+    }
+
+    void SetPasteAtOriginalPosition( bool value ) { if ( Mode is not null ) Mode.PasteAtOriginalPosition = value; }
+}

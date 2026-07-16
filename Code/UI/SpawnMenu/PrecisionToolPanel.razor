@@ -1,0 +1,82 @@
+@using Sandbox;
+@using Sandbox.UI;
+@using System.Globalization;
+@inherits Panel
+@namespace Sandbox
+
+<root>
+    <div class="precision-header">
+        <span class="material-icons">gps_fixed</span>
+        <div>
+            <h2>#tool.name.precision</h2>
+            <small>#spawnmenu.precision.description</small>
+        </div>
+    </div>
+
+    <div class="precision-options">
+        <div class="amount-row">
+            <label>#spawnmenu.precision.push_amount</label>
+            <div class="amount-controls">
+                <SliderControl Value="@Mode.PushPullAmount" OnValueChanged="@SetPushPullAmount" Min="@(0.01f)" Max="@(64f)" Step="@(0.01f)" ShowValueTooltip=@(false) NumberFormat="0.##"></SliderControl>
+            </div>
+            <TextEntry class="menu-input precision-value-entry" Value:bind="@PushPullAmountText" Numeric=@(true) NumberFormat="0.##"></TextEntry>
+        </div>
+
+        <ToggleRow Label="#spawnmenu.precision.push_percent" Value="@Mode.PushPullAsPercent" OnChanged="@SetPushPullAsPercent" />
+        <ToggleRow Label="#spawnmenu.precision.rotate_target" Value="@Mode.RotateTarget" OnChanged="@SetRotateTarget" />
+
+        <div class="amount-row">
+            <label>#spawnmenu.precision.rotation_snap</label>
+            <div class="amount-controls">
+                <SliderControl Value="@Mode.RotationSnapDegrees" OnValueChanged="@SetRotationSnapDegrees" Min="@(0.1f)" Max="@(90f)" Step="@(0.1f)" ShowValueTooltip=@(false) NumberFormat="0.#"></SliderControl>
+            </div>
+            <TextEntry class="menu-input precision-value-entry" Value:bind="@RotationSnapDegreesText" Numeric=@(true) NumberFormat="0.#"></TextEntry>
+        </div>
+
+        <ToggleRow Label="#spawnmenu.precision.freeze_target" Value="@Mode.FreezeTarget" OnChanged="@SetFreezeTarget" />
+    </div>
+
+    <div class="precision-help">
+        <div><span class="material-icons">mouse</span><p>#spawnmenu.precision.primary_help</p></div>
+        <div><span class="material-icons">open_with</span><p>#spawnmenu.precision.secondary_help</p></div>
+        <div><span class="material-icons">grid_on</span><p>#spawnmenu.precision.snap_help</p></div>
+    </div>
+</root>
+
+@code
+{
+    [Parameter] public PrecisionTool Mode { get; set; }
+
+    string PushPullAmountText
+    {
+        get => FormatNumber( Mode?.PushPullAmount ?? 0f, "0.##" );
+        set => SetPushPullAmountText( value );
+    }
+
+    string RotationSnapDegreesText
+    {
+        get => FormatNumber( Mode?.RotationSnapDegrees ?? 0f, "0.#" );
+        set => SetRotationSnapDegreesText( value );
+    }
+
+    void SetPushPullAmount( float value ) { if ( Mode is not null ) Mode.PushPullAmount = value; }
+    void SetRotationSnapDegrees( float value ) { if ( Mode is not null ) Mode.RotationSnapDegrees = value; }
+    void SetPushPullAmountText( string value ) => SetPushPullAmount( ParseNumber( value, 0.01f, 64f, Mode?.PushPullAmount ?? 5f ) );
+    void SetRotationSnapDegreesText( string value ) => SetRotationSnapDegrees( ParseNumber( value, 0.1f, 90f, Mode?.RotationSnapDegrees ?? 15f ) );
+    void SetPushPullAsPercent( bool value ) { if ( Mode is not null ) Mode.PushPullAsPercent = value; }
+    void SetRotateTarget( bool value ) { if ( Mode is not null ) Mode.RotateTarget = value; }
+    void SetFreezeTarget( bool value ) { if ( Mode is not null ) Mode.FreezeTarget = value; }
+
+    static string FormatNumber( float value, string format ) => value.ToString( format, CultureInfo.InvariantCulture );
+
+    static float ParseNumber( string value, float min, float max, float fallback )
+    {
+        if ( !float.TryParse( value, NumberStyles.Float, CultureInfo.InvariantCulture, out var parsed ) &&
+            !float.TryParse( value, NumberStyles.Float, CultureInfo.CurrentCulture, out parsed ) )
+        {
+            return fallback;
+        }
+
+        return parsed.Clamp( min, max );
+    }
+}

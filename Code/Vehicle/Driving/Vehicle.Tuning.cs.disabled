@@ -1,0 +1,282 @@
+using Sandbox.Database.Dto;
+using VeloX;
+using static VeloX.Differential;
+
+namespace Sandbox.Driving;
+
+public abstract partial class Vehicle
+{
+	[Property, Group( "Customs" ), Sync] public NetDictionary<TuningType, int> TuningLevels { get; set; } = [];
+	[Saved, ClientEditable, Range( 0, 1f ), Property, Group( "Traction" ), Change( nameof( OnTurboBoostChanged ) ), Sync]
+	public float TurboBoost { get; set; }
+
+	private void OnTurboBoostChanged( float oldValue, float newValue ) => UpdateTurboPower();
+	private void UpdateTurboPower()
+	{
+		var pb = PhysicsBase;
+		if ( pb?.Engine is null ) return;
+		float engineLvl = Math.Clamp( TuningLevels.GetValueOrDefault( TuningType.Engine, 0 ), 0, 5 );
+		pb.Engine.PowerMult = (1f + (engineLvl * 0.1f) * TurboBoost) * FuelPowerMult;
+	}
+
+	// --- Powertrain Resources ---
+
+	[Saved, Property, Sync, Group( "Resources" ), Change( nameof( OnEngineResourceChanged ) )]
+	public EngineResource EngineResource { get; set; }
+
+	[Saved, Property, Sync, Group( "Resources" ), Change( nameof( OnTransmissionResourceChanged ) )]
+	public TransmissionResource TransmissionResource { get; set; }
+
+	[Saved, Property, Sync, Group( "Resources" ), Change( nameof( OnDifferentialResourceChanged ) )]
+	public DifferentialResource DifferentialResource { get; set; }
+
+	private void OnEngineResourceChanged( EngineResource oldValue, EngineResource newValue )
+		=> ApplyEngineResource( newValue );
+
+	private void OnTransmissionResourceChanged( TransmissionResource oldValue, TransmissionResource newValue )
+		=> ApplyTransmissionResource( newValue );
+
+	private void OnDifferentialResourceChanged( DifferentialResource oldValue, DifferentialResource newValue )
+		=> ApplyDifferentialResource( newValue );
+
+	private void ApplyEngineResource( EngineResource resource )
+	{
+		var pb = PhysicsBase;
+		if ( resource is null || !pb.IsValid() ) return;
+		resource.ApplyTo( pb.Engine );
+		UpdateTurboPower();
+	}
+
+	private void ApplyTransmissionResource( TransmissionResource resource )
+	{
+		var pb = PhysicsBase;
+		if ( !pb.IsValid() ) return;
+
+		if ( resource is not null )
+			resource.ApplyTo( pb.Transmission );
+
+		EnsureGearingOverrides();
+		ApplyGearingTuning();
+	}
+
+	/// <summary>
+	/// Make sure <see cref="ForwardGearRatios"/>, <see cref="ReverseGearRatios"/> and
+	/// <see cref="FinalGearRatio"/> are populated. Falls back to the equipped
+	/// <see cref="TransmissionResource"/> and finally to the values that the
+	/// <see cref="Transmission"/> component already has on the prefab.
+	/// </summary>
+	private void EnsureGearingOverrides()
+	{
+		var transmission = PhysicsBase?.Transmission;
+		if ( transmission?.GearingProfile is null ) return;
+
+		var resource = TransmissionResource;
+		var fwdSource = (resource?.ForwardGears) ?? transmission.GearingProfile.ForwardGears;
+		var revSource = (resource?.ReverseGears) ?? transmission.GearingProfile.ReverseGears;
+		float finalSource = resource?.FinalGearRatio ?? transmission.FinalGearRatio;
+
+		if ( ForwardGearRatios is null || ForwardGearRatios.Count == 0
+			|| (fwdSource is not null && ForwardGearRatios.Count != fwdSource.Count) )
+		{
+			ForwardGearRatios = fwdSource?.ToNetList() ?? [];
+		}
+
+		if ( ReverseGearRatios is null || ReverseGearRatios.Count == 0
+			|| (revSource is not null && ReverseGearRatios.Count != revSource.Count) )
+		{
+			ReverseGearRatios = revSource?.ToNetList() ?? [];
+		}
+
+		if ( FinalGearRatio <= 0f )
+			FinalGearRatio = finalSource;
+	}
+
+	/// <summary>
+	/// Repopulates the per-gear edit lists from the equipped <see cref="TransmissionResource"/>,
+	/// or — if none is equipped — from the values currently on the <see cref="Transmission"/> component.
+	/// </summary>
+	public void ResetGearingOverrides()
+	{
+		if ( string.IsNullOrEmpty( GameObject.PrefabInstanceSource ) )
+			throw new Exception( "Something wrong" );
+
+		// pizda)
+		var transmission = GameObject.GetPrefab( GameObject.PrefabInstanceSource ).Components.Get<VeloXBase>().Transmission;
+
+		var fwd = transmission?.GearingProfile?.ForwardGears;
+		var rev = transmission?.GearingProfile?.ReverseGears;
+		float final = transmission?.FinalGearRatio ?? 0f;
+
+		ForwardGearRatios = fwd?.ToNetList() ?? [];
+		ReverseGearRatios = rev?.ToNetList() ?? [];
+		FinalGearRatio = final;
+		ApplyGearingTuning();
+	}
+
+	private void ApplyGearingTuning()
+	{
+		var pb = PhysicsBase;
+		var transmission = pb?.Transmission;
+		if ( transmission?.GearingProfile is null ) return;
+
+		// If we don't have any per-gear overrides yet (e.g. fresh spawn before a resource was applied),
+		// keep the values that are already on the gearing profile.
+		if ( ForwardGearRatios is { Count: > 0 } )
+			transmission.GearingProfile.ForwardGears = [.. ForwardGearRatios];
+
+		if ( ReverseGearRatios is { Count: > 0 } )
+			transmission.GearingProfile.ReverseGears = [.. ReverseGearRatios];
+
+		if ( FinalGearRatio > 0f )
+			transmission.FinalGearRatio = FinalGearRatio;
+
+		transmission.LoadGearsFromGearingProfile();
+	}
+
+	/// <summary>
+	/// Per-forward-gear ratios. Edited from the garage on a per-gear basis.
+	/// Persisted manually in <see cref="Vehicle.SaveTo"/> / <see cref="Vehicle.FromDto"/>.
+	/// </summary>
+	[Property, Sync, Group( "Powertrain" ), Change( nameof( OnForwardGearRatiosChanged ) )]
+	public NetList<float> ForwardGearRatios { get; set; } = [];
+
+	private void OnForwardGearRatiosChanged( NetList<float> _, NetList<float> __ ) => ApplyGearingTuning();
+
+	/// <summary>
+	/// Per-reverse-gear ratios. Edited from the garage on a per-gear basis.
+	/// Persisted manually in <see cref="Vehicle.SaveTo"/> / <see cref="Vehicle.FromDto"/>.
+	/// </summary>
+	[Property, Sync, Group( "Powertrain" ), Change( nameof( OnReverseGearRatiosChanged ) )]
+	public NetList<float> ReverseGearRatios { get; set; } = [];
+
+	private void OnReverseGearRatiosChanged( NetList<float> _, NetList<float> __ ) => ApplyGearingTuning();
+
+	/// <summary>
+	/// Final drive ratio override. 0 means "use the value from the equipped <see cref="TransmissionResource"/>".
+	/// </summary>
+	[Property, Sync, Group( "Powertrain" ), Change( nameof( OnFinalGearRatioChanged ) )]
+	public float FinalGearRatio { get; set; }
+
+	private void OnFinalGearRatioChanged( float _, float __ ) => ApplyGearingTuning();
+
+	public void SetForwardGearRatio( int index, float value )
+	{
+		if ( ForwardGearRatios is null || index < 0 || index >= ForwardGearRatios.Count ) return;
+		ForwardGearRatios[index] = value;
+		ApplyGearingTuning();
+	}
+
+	public void SetReverseGearRatio( int index, float value )
+	{
+		if ( ReverseGearRatios is null || index < 0 || index >= ReverseGearRatios.Count ) return;
+		ReverseGearRatios[index] = value;
+		ApplyGearingTuning();
+	}
+
+	private void ApplyDifferentialResource( DifferentialResource resource )
+	{
+		var pb = PhysicsBase;
+		if ( resource is null || !pb.IsValid() ) return;
+		resource.ApplyTo( pb.Differential );
+	}
+
+	[Saved, Property, Group( "Customs" ), Sync, Change( nameof( OnDifferentialTypeChanged ) )]
+	public DifferentialType DifferentialType { get; set; }
+
+	private void OnDifferentialTypeChanged( DifferentialType _, DifferentialType value ) => SetDifferentialType( value );
+
+	public void SetDifferentialType( DifferentialType type )
+	{
+		var pb = PhysicsBase;
+		if ( pb?.Differential is null ) return;
+		pb.Differential.Type = type;
+	}
+
+	[Saved, Property, Group( "Customs" ), Sync, Change( nameof( OnEquippedTireChanged ) )]
+	public TireType EquippedTire { get; set; } = TireType.Default;
+
+	private void OnEquippedTireChanged( TireType _, TireType value ) => ApplyTires( value );
+
+	private static readonly Dictionary<TireType, string> TirePaths = new()
+	{
+		[TireType.Default] = "frictions/default.tire",
+		[TireType.Sport] = "frictions/sport.tire",
+		[TireType.Performance] = "frictions/performance.tire",
+		[TireType.Drift] = "frictions/drift.tire",
+		[TireType.Comfort] = "frictions/comfort.tire",
+		[TireType.OffRoad] = "frictions/offroad.tire",
+		[TireType.AllTerrain] = "frictions/allterrain.tire",
+		[TireType.Economy] = "frictions/economy.tire",
+		[TireType.SemiSlick] = "frictions/semislick.tire",
+		[TireType.Slick] = "frictions/slick.tire",
+		[TireType.Track] = "frictions/track.tire",
+		[TireType.Drag] = "frictions/drag.tire",
+	};
+
+	public static TirePreset GetTirePreset( TireType type )
+	{
+		if ( TirePaths.TryGetValue( type, out var path ) )
+		{
+			var preset = ResourceLibrary.Get<TirePreset>( path );
+			if ( preset is not null )
+				return preset;
+		}
+		return TirePreset.Default;
+	}
+
+	public void ApplyTires( TireType type )
+	{
+		var pb = PhysicsBase;
+		if ( !pb.IsValid() ) return;
+
+		var preset = GetTirePreset( type ) ?? TirePreset.Default;
+		if ( preset is null ) return;
+		foreach ( var wheel in pb.Wheels )
+		{
+			if ( wheel.IsValid() )
+				wheel.Tire = preset;
+		}
+	}
+
+	private float _baseFrontalCd = -1f;
+
+	public void ApplyTuningToVehicle()
+	{
+		var pb = PhysicsBase;
+		if ( !pb.IsValid() ) return;
+
+		var engine = pb.Engine;
+		var transmission = pb.Transmission;
+
+		// Apply resources first — they set the base values
+		ApplyEngineResource( EngineResource );
+		ApplyTransmissionResource( TransmissionResource );
+		ApplyDifferentialResource( DifferentialResource );
+
+		float engineLvl = Math.Clamp( TuningLevels.GetValueOrDefault( TuningType.Engine, 0 ), 0, 5 );
+		float turbolvl = Math.Clamp( TuningLevels.GetValueOrDefault( TuningType.Turbo, 0 ), 0, 5 );
+		float aeroLvl = Math.Clamp( TuningLevels.GetValueOrDefault( TuningType.Aero, 0 ), 0, 5 );
+		float brakeLvl = Math.Clamp( TuningLevels.GetValueOrDefault( TuningType.Brakes, 0 ), 0, 5 );
+
+		// Engine: Increase peak power/torque by 10% per level (max +50% at lvl 5)
+		engine.PowerMult = (1f + (engineLvl * 0.1f) * TurboBoost) * FuelPowerMult;
+		engine.RPMMult = 1f + (turbolvl * 0.05f);
+
+		// Brakes: +12% force per level, +20% heat capacity per level
+		pb.BrakeForceMult = 1f + brakeLvl * 0.12f;
+		pb.BrakeHeatCapacity = 1f + brakeLvl * 0.20f;
+
+		// Aero: Reduce frontal drag coefficient by 5% per level (max -25% at lvl 5)
+		var ctrlType = TypeLibrary.GetType( VehicleCtrl.GetType() );
+		var frontalProp = ctrlType?.GetProperty( "FrontalCd" );
+		if ( frontalProp is not null )
+		{
+			if ( _baseFrontalCd < 0 )
+				_baseFrontalCd = (float)frontalProp.GetValue( VehicleCtrl );
+			frontalProp.SetValue( VehicleCtrl, _baseFrontalCd * (1f - aeroLvl * 0.05f) );
+		}
+
+		// Tires
+		ApplyTires( EquippedTire );
+	}
+}

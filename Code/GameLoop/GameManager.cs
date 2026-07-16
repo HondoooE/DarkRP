@@ -1,0 +1,469 @@
+using Sandbox.UI;
+
+public sealed partial class GameManager : GameObjectSystem<GameManager>, Component.INetworkListener, ISceneStartup, IScenePhysicsEvents, ICleanupEvents, Global.ISaveEvents
+{
+	public GameManager( Scene scene ) : base( scene )
+	{
+	}
+
+	void ISceneStartup.OnHostInitialize()
+	{
+		NetworkSession.EnsureLobby();
+
+		CityLawManager.Ensure( Scene );
+		JobVoteManager.Ensure( Scene );
+		GangManager.Ensure( Scene );
+	}
+
+	void Component.INetworkListener.OnActive( Connection channel )
+	{
+		channel.CanSpawnObjects = false;
+
+		var playerData = CreatePlayerInfo( channel );
+		SpawnPlayer( playerData );
+		CheckConnectionAchievement( channel );
+		CheckFriendsOnlineStat();
+
+		Scene.Get<Chat>()?.AddSystemText( $"{channel.DisplayName} has joined the game", "👋" );
+	}
+
+	/// <summary>
+	/// Called when someone leaves the server. This will only be called for the host.
+	/// </summary>
+	void Component.INetworkListener.OnDisconnected( Connection channel )
+	{
+		Player.FindForConnection( channel )?.SaveRoleplayData();
+		CleanupSystem.CleanupPlayer( channel );
+
+		var pd = PlayerData.For( channel );
+		if ( pd is not null )
+		{
+			pd.GameObject.Destroy();
+		}
+
+		UndoSystem.Current?.RemovePlayer( channel.SteamId );
+
+		if ( _kickedPlayers.Remove( channel.Id ) ) return;
+		if ( BanSystem.Current?.IsBanned( channel.SteamId ) ?? false ) return;
+
+		Scene.Get<Chat>()?.AddSystemText( $"{channel.DisplayName} has left the game", "👋" );
+	}
+
+	private PlayerData CreatePlayerInfo( Connection channel )
+	{
+		var existingPlayerInfo = PlayerData.For( channel );
+		if ( existingPlayerInfo.IsValid() )
+			return existingPlayerInfo;
+
+		var go = new GameObject( true, $"PlayerInfo - {channel.DisplayName}" );
+		var data = go.AddComponent<PlayerData>();
+		data.SteamId = (long)channel.SteamId;
+		data.PlayerId = channel.Id;
+		data.DisplayName = channel.DisplayName;
+
+		go.NetworkSpawn( null );
+		go.Network.SetOwnerTransfer( OwnerTransfer.Fixed );
+
+		return data;
+	}
+
+	public void SpawnPlayer( Connection connection ) => SpawnPlayer( PlayerData.For( connection ) );
+
+	public void SpawnPlayer( PlayerData playerData )
+	{
+		Assert.NotNull( playerData, "PlayerData is null" );
+		Assert.True( Networking.IsHost, $"Client tried to SpawnPlayer: {playerData.DisplayName}" );
+
+		// does this player data already have a player?
+		if ( Scene.GetAll<Player>().Any( x => x.PlayerId == playerData.PlayerId || x.Network.Owner?.Id == playerData.PlayerId ) )
+			return;
+
+		// Find a spawn location for this player
+		var startLocation = FindSpawnLocation().WithScale( 1 );
+
+		// Fire pre-respawn event — listeners can modify spawn location
+		var respawnEvent = new PlayerRespawnEvent { PlayerData = playerData, SpawnLocation = startLocation };
+		Global.IPlayerEvents.Post( x => x.OnPlayerRespawning( respawnEvent ) );
+		startLocation = respawnEvent.SpawnLocation;
+
+		// Spawn this object and make the client the owner
+		var playerGo = GameObject.Clone( "/prefabs/engine/player.prefab", new CloneConfig { Name = playerData.DisplayName, StartEnabled = false, Transform = startLocation } );
+
+		var player = playerGo.Components.Get<Player>( true );
+		player.PlayerData = playerData;
+		player.LoadRoleplayData();
+		player.EnsureValidJobDefinition();
+
+		var owner = Connection.Find( playerData.PlayerId );
+		playerGo.NetworkSpawn( owner );
+		AdminSystem.Current?.RefreshPlayerRole( player );
+
+		Local.IPlayerEvents.PostToGameObject( player.GameObject, x => x.OnSpawned() );
+		Global.IPlayerEvents.Post( x => x.OnPlayerSpawned( player ) );
+	}
+
+	void Global.ISaveEvents.AfterLoad( string filename )
+	{
+		if ( !Networking.IsHost ) return;
+
+		CityLawManager.Ensure( Scene );
+		GangManager.Ensure( Scene );
+
+		// Make sure we spawn any players that weren't included in the loaded save
+		foreach ( var connection in Connection.All )
+		{
+			var playerData = CreatePlayerInfo( connection );
+			SpawnPlayer( playerData );
+		}
+	}
+
+	public void SpawnPlayerDelayed( PlayerData playerData )
+	{
+		GameTask.RunInThreadAsync( async () =>
+		{
+			await Task.Delay( 4000 );
+			await GameTask.MainThread();
+			if ( Current is not null )
+				Current.SpawnPlayer( playerData );
+		} );
+	}
+
+	/// <summary>
+	/// Find the most appropriate place to respawn
+	/// </summary>
+	public Transform FindSpawnLocation()
+	{
+		//
+		// If we have any SpawnPoint components in the scene, then use those
+		//
+		var spawnPoints = Scene.GetAllComponents<SpawnPoint>().ToArray();
+
+		if ( spawnPoints.Length == 0 )
+		{
+			return Transform.Zero;
+		}
+
+		return Random.Shared.FromArray( spawnPoints ).Transform.World;
+	}
+
+	[Rpc.Broadcast( NetFlags.HostOnly )]
+	private static void SendMessage( string msg )
+	{
+		Log.Info( msg );
+	}
+
+	/// <summary>
+	/// Called on the host when a played is killed
+	/// </summary>
+	public void OnDeath( Player player, DamageInfo dmg )
+	{
+		Assert.True( Networking.IsHost );
+
+		Assert.True( player.IsValid(), "Player invalid" );
+		Assert.True( player.PlayerData.IsValid(), $"{player.GameObject.Name}'s PlayerData invalid" );
+
+		DeathWeaponRestoreSystem.RecordDeathLoadout( player );
+
+		var source = dmg.Attacker?.GetComponentInParent<IKillSource>( true );
+		if ( source == null ) return;
+
+		var isSuicide = source is Player p && p == player;
+
+		if ( !isSuicide )
+			source.OnKill( player.GameObject );
+
+		// Fire kill event on the killer if they're a player
+		if ( !isSuicide && source is Player killer )
+		{
+			var killEvent = new PlayerKillEvent { Player = killer, Victim = player.GameObject, DamageInfo = dmg };
+			Local.IPlayerEvents.PostToGameObject( killer.GameObject, x => x.OnKill( killEvent ) );
+			Global.IPlayerEvents.Post( x => x.OnPlayerKill( killEvent ) );
+		}
+
+		player.PlayerData.Deaths++;
+
+		var weapon = dmg.Weapon;
+		var w = weapon.IsValid() ? weapon.GetComponentInChildren<IKillIcon>() : null;
+		var damageTags = dmg.Tags.ToString() + ( isSuicide ? " suicide" : "" );
+		var isGrenadeDeath = dmg.Tags.Contains( DamageTags.Grenade );
+		var hideSuicideAttacker = isSuicide && !isGrenadeDeath;
+		var attackerTags = hideSuicideAttacker ? "" : source.Tags;
+		var attackerName = hideSuicideAttacker ? null : source.DisplayName;
+		var attackerSteamId = hideSuicideAttacker ? 0L : source.SteamId;
+		var attackerPosition = hideSuicideAttacker || !dmg.Attacker.IsValid() ? default : dmg.Attacker.WorldPosition;
+		Scene.RunEvent<Feed>( x => x.NotifyKill( player.DisplayName, attackerName, attackerSteamId, damageTags, attackerTags, "", w?.DisplayIcon ) );
+		var weaponName = GetWeaponLogName( weapon, dmg.Tags );
+		RoleplayLogSystem.AddDeath( player, source as Player, attackerName, attackerSteamId, weaponName, damageTags, player.WorldPosition, attackerPosition, dmg.Position );
+
+		if ( string.IsNullOrEmpty( attackerName ) )
+		{
+			SendMessage( $"{player.DisplayName} died (tags: {dmg.Tags})" );
+		}
+		else if ( weapon.IsValid() || weaponName != "-" )
+		{
+			SendMessage( $"{attackerName} killed {(isSuicide ? "self" : player.DisplayName)} with {weaponName} (tags: {dmg.Tags})" );
+		}
+		else
+		{
+			SendMessage( $"{attackerName} killed {(isSuicide ? "self" : player.DisplayName)} (tags: {dmg.Tags})" );
+		}
+	}
+
+	/// <summary>
+	/// Called on the host when an NPC is killed. Credits the attacker and adds a kill feed entry.
+	/// </summary>
+	public void OnNpcDeath( string npcName, DamageInfo dmg )
+	{
+		Assert.True( Networking.IsHost );
+
+		var source = dmg.Attacker?.GetComponent<IKillSource>();
+		source?.OnKill( dmg.Attacker );
+
+		var w = dmg.Weapon.IsValid() ? dmg.Weapon.GetComponentInChildren<IKillIcon>() : null;
+		var attackerName = source?.DisplayName;
+		var attackerSteamId = source?.SteamId ?? 0L;
+		var attackerTags = source?.Tags ?? "";
+
+		Scene.RunEvent<Feed>( x => x.NotifyKill( npcName, attackerName, attackerSteamId, dmg.Tags.ToString(), attackerTags, "npc", w?.DisplayIcon ) );
+	}
+
+	static string GetWeaponLogName( GameObject weapon )
+	{
+		return GetWeaponLogName( weapon, null );
+	}
+
+	static string GetWeaponLogName( GameObject weapon, TagSet tags )
+	{
+		if ( !weapon.IsValid() )
+			return tags?.Contains( DamageTags.Grenade ) == true ? "Grenade" : "-";
+
+		var carryable = weapon.GetComponentInChildren<BaseCarryable>();
+		if ( carryable.IsValid() && !string.IsNullOrWhiteSpace( carryable.DisplayName ) )
+			return carryable.DisplayName;
+
+		return string.IsNullOrWhiteSpace( weapon.Name ) ? "-" : weapon.Name;
+	}
+
+	/// <summary>
+	/// Change a property, remotely
+	/// </summary>
+	[Rpc.Host]
+	public static void ChangeProperty( Component c, string propertyName, object value )
+	{
+		if ( !c.IsValid() ) return;
+		if ( !CanModifyInspectedObject( c.GameObject, Rpc.Caller, out var reason ) )
+		{
+			SendInspectorDeniedNotice( Rpc.Caller, reason );
+			return;
+		}
+
+		var tl = TypeLibrary.GetType( c.GetType() );
+		if ( tl is null ) return;
+
+		var prop = tl.GetProperty( propertyName );
+		if ( prop is null ) return;
+
+		prop.SetValue( c, value );
+
+		// Broadcast the change to everyone
+
+		// BUG - this is optimal I think, but doesn't work??
+		// c.GameObject.Network.Refresh( c );
+
+		c.GameObject.Network?.Refresh();
+	}
+
+	/// <summary>
+	/// Apply a debounced batch of morph changes to a <see cref="SkinnedModelRenderer"/>,
+	/// replicated to all clients. Only the morphs present in the batch are modified.
+	/// </summary>
+	[Rpc.Host]
+	public static void ApplyMorphBatch( SkinnedModelRenderer smr, string morphsJson )
+	{
+		if ( !smr.IsValid() ) return;
+		if ( !CanModifyInspectedObject( smr.GameObject, Rpc.Caller, out var reason ) )
+		{
+			SendInspectorDeniedNotice( Rpc.Caller, reason );
+			return;
+		}
+
+		smr.GameObject.GetOrAddComponent<MorphState>().ApplyBatch( morphsJson );
+	}
+
+	/// <summary>
+	/// Apply a full morph preset (as json), and captures with <see cref="MorphState"/> which replicates changes to other clients
+	/// </summary>
+	[Rpc.Host]
+	public static void ApplyFacePosePreset( SkinnedModelRenderer smr, string morphsJson )
+	{
+		if ( !smr.IsValid() ) return;
+		if ( !CanModifyInspectedObject( smr.GameObject, Rpc.Caller, out var reason ) )
+		{
+			SendInspectorDeniedNotice( Rpc.Caller, reason );
+			return;
+		}
+
+		smr.GameObject.GetOrAddComponent<MorphState>().ApplyPreset( morphsJson );
+	}
+
+	[Rpc.Host]
+	public static async void ChangeMaterialOverride( ModelRenderer renderer, int materialIndex, string materialPath )
+	{
+		var caller = Rpc.Caller;
+		if ( !renderer.IsValid() ) return;
+		if ( !CanModifyInspectedObject( renderer.GameObject, caller, out var reason ) )
+		{
+			SendInspectorDeniedNotice( caller, reason );
+			return;
+		}
+
+		Material material = null;
+
+		if ( !string.IsNullOrEmpty( materialPath ) )
+		{
+			material = Material.Load( materialPath );
+			material ??= await Cloud.Load<Material>( materialPath );
+		}
+
+		if ( !renderer.IsValid() ) return;
+		if ( !CanModifyInspectedObject( renderer.GameObject, caller, out reason ) )
+		{
+			SendInspectorDeniedNotice( caller, reason );
+			return;
+		}
+
+		renderer.Materials.SetOverride( materialIndex, material );
+
+		renderer.GameObject.Network?.Refresh();
+	}
+
+	/// <summary>
+	/// Delete an object from the Inspector context menu.
+	/// </summary>
+	[Rpc.Host]
+	public static void DeleteInspectedObject( GameObject go )
+	{
+		if ( !go.IsValid() || go.IsProxy ) return;
+		if ( go.Tags.Has( "player" ) ) return;
+
+		if ( !CanModifyInspectedObject( go, Rpc.Caller, out var reason ) )
+		{
+			SendInspectorDeniedNotice( Rpc.Caller, reason );
+			return;
+		}
+
+		go.Destroy();
+	}
+
+	/// <summary>
+	/// Break (gib) a prop from the Inspector context menu.
+	/// </summary>
+	[Rpc.Host]
+	public static void BreakInspectedProp( Prop prop )
+	{
+		if ( !prop.IsValid() || prop.IsProxy ) return;
+		if ( !CanModifyInspectedObject( prop.GameObject, Rpc.Caller, out var reason ) )
+		{
+			SendInspectorDeniedNotice( Rpc.Caller, reason );
+			return;
+		}
+
+		var damageable = prop.GetComponent<Component.IDamageable>();
+		if ( damageable is null ) return;
+
+		var dmg = new DamageInfo( 999999, null, null );
+		dmg.Tags.Add( DamageTags.GibAlways );
+		damageable.OnDamage( in dmg );
+	}
+
+	static bool CanModifyInspectedObject( GameObject go, Connection caller, out string reason )
+	{
+		reason = null;
+
+		if ( !go.IsValid() || go.IsProxy )
+			return false;
+
+		if ( caller is null )
+			return false;
+
+		if ( caller.IsHost || AdminSystem.Current?.HasAdminAccess( caller ) == true )
+			return true;
+
+		if ( !ObjectAccess.TryGetOwnable( go, out var ownable ) || ownable.Owner is null )
+		{
+			reason = "Only admins can interact with server-owned objects.";
+			return false;
+		}
+
+		if ( ownable.Owner != caller )
+		{
+			reason = "You can only interact with objects you own.";
+			return false;
+		}
+
+		return true;
+	}
+
+	static void SendInspectorDeniedNotice( Connection caller, string reason )
+	{
+		if ( caller is null || string.IsNullOrWhiteSpace( reason ) )
+			return;
+
+		Notices.SendNotice( caller, "block", Color.Red, reason, 3 );
+	}
+
+	[Rpc.Host]
+	public static void GiveSpawnerWeaponAt( string type, string path, int slot, string data = null, string icon = null, string title = null )
+	{
+		var player = Player.FindForConnection( Rpc.Caller );
+		if ( player is null ) return;
+
+		var inventory = player.GetComponent<PlayerInventory>();
+		if ( !inventory.IsValid() ) return;
+
+		if ( slot < 0 || slot >= inventory.MaxSlots ) return;
+
+		ISpawner s = type switch
+		{
+			"prop" or "mount" => new PropSpawner( path ),
+			"car" => new CarSpawner( path, data ),
+			"entity" or "sent" => new EntitySpawner( path ),
+			"dupe" when data is not null => DuplicatorSpawner.FromJson( data, title, icon ),
+			_ => null
+		};
+
+		if ( s is null ) return;
+
+		var loadout = player.GetComponent<PlayerLoadout>();
+
+		// If there's already a spawner weapon in this slot, just update
+		if ( inventory.GetSlot( slot ) is SpawnerWeapon existingSpawner )
+		{
+			existingSpawner.SetSpawner( s );
+			inventory.SwitchWeapon( existingSpawner );
+			loadout?.SaveLoadout();
+			return;
+		}
+
+		// Slot is occupied by something else — don't replace it
+		if ( inventory.GetSlot( slot ).IsValid() ) return;
+
+		inventory.Pickup( "weapons/spawner/spawner.prefab", slot, false );
+		var spawner = inventory.GetSlot( slot ) as SpawnerWeapon;
+		if ( !spawner.IsValid() ) return;
+
+		spawner.SetSpawner( s );
+		inventory.SwitchWeapon( spawner );
+		loadout?.SaveLoadout();
+	}
+
+	void IScenePhysicsEvents.OnOutOfBounds( Rigidbody body )
+	{
+		body.DestroyGameObject();
+	}
+
+	public void OnCleanup( int removedObjects, int restoredObjects )
+	{
+		Notices.AddNotice( "cleaning_services", Color.Green, $"Cleanup! Removed {removedObjects} objects, restored {restoredObjects} objects." );
+	}
+}

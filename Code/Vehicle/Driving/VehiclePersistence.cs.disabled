@@ -1,0 +1,102 @@
+using Sandbox.Database.Dto;
+
+namespace Sandbox.Driving;
+
+/// <summary>
+/// Handles automatic property mapping between <see cref="Vehicle"/> and <see cref="VehicleDto"/>
+/// for all properties marked with <see cref="SavedAttribute"/>.
+/// Complex types (NetDictionary, NetList&lt;Sticker&gt;) are handled manually in
+/// <see cref="Vehicle.FromDto"/> / <see cref="Vehicle.SaveTo"/>.
+/// </summary>
+public static class VehiclePersistence
+{
+	private record struct PropertyMapping( PropertyDescription VehicleProp, PropertyDescription DtoProp );
+
+	/// <summary>
+	/// Per-runtime-type cache of [Saved] mappings so each Vehicle subclass is scanned only once.
+	/// </summary>
+	[SkipHotload]
+	private static Dictionary<Type, List<PropertyMapping>> _mappingsPerType = [];
+
+	private static List<PropertyMapping> GetMappings( Type vehicleType )
+	{
+		if ( _mappingsPerType.TryGetValue( vehicleType, out var cached ) )
+			return cached;
+
+		cached = [];
+		_mappingsPerType[vehicleType] = cached;
+
+		var vehicleDesc = TypeLibrary.GetType( vehicleType );
+		var dtoDesc = TypeLibrary.GetType<VehicleDto>();
+
+		if ( vehicleDesc is null || dtoDesc is null )
+		{
+			Log.Warning( "VehiclePersistence: TypeLibrary descriptors not available" );
+			return cached;
+		}
+
+		foreach ( var prop in vehicleDesc.Properties )
+		{
+			var saved = prop.GetCustomAttribute<SavedAttribute>();
+			if ( saved is null ) continue;
+
+			var dtoName = saved.Name ?? prop.Name;
+			var dtoProp = dtoDesc.GetProperty( dtoName );
+			if ( dtoProp is null )
+			{
+				Log.Warning( $"VehiclePersistence: [Saved] property '{prop.Name}' on {vehicleType.Name} has no matching VehicleDto property '{dtoName}'" );
+				continue;
+			}
+
+			cached.Add( new( prop, dtoProp ) );
+		}
+
+		return cached;
+	}
+
+	/// <summary>
+	/// Copies all <see cref="SavedAttribute"/>-marked properties from a <see cref="VehicleDto"/> to a <see cref="Vehicle"/>.
+	/// </summary>
+	public static void Load( Vehicle vehicle, VehicleDto dto )
+	{
+		var mappings = GetMappings( vehicle.GetType() );
+
+		foreach ( var map in mappings )
+		{
+			try
+			{
+				var value = map.DtoProp.GetValue( dto );
+
+				// Nullable → non-nullable: keep Vehicle default when DTO value is null.
+				if ( value is null && map.VehicleProp.PropertyType.IsValueType )
+					continue;
+				map.VehicleProp.SetValue( vehicle, value );
+			}
+			catch ( Exception ex )
+			{
+				Log.Warning( $"VehiclePersistence.Load: '{map.VehicleProp.Name}': {ex.Message}" );
+			}
+		}
+	}
+
+	/// <summary>
+	/// Copies all <see cref="SavedAttribute"/>-marked properties from a <see cref="Vehicle"/> to a <see cref="VehicleDto"/>.
+	/// </summary>
+	public static void Save( Vehicle vehicle, VehicleDto dto )
+	{
+		var mappings = GetMappings( vehicle.GetType() );
+
+		foreach ( var map in mappings )
+		{
+			try
+			{
+				var value = map.VehicleProp.GetValue( vehicle );
+				map.DtoProp.SetValue( dto, value );
+			}
+			catch ( Exception ex )
+			{
+				Log.Warning( $"VehiclePersistence.Save: '{map.VehicleProp.Name}': {ex.Message}" );
+			}
+		}
+	}
+}

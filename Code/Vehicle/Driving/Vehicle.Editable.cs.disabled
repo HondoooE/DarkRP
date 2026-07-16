@@ -1,0 +1,200 @@
+using Sandbox.Database.Dto;
+using static VeloX.Differential;
+
+namespace Sandbox.Driving;
+
+public abstract partial class Vehicle
+{
+	[Saved, Sync, ClientEditable, Range( -1, 1 ), Property, Group( "Suspension" ), Change( nameof( OnSuspensionLengthChanged ) )]
+	public float SuspensionLength { get; set; }
+
+	private void OnSuspensionLengthChanged( float _, float value ) => UpdateSuspension();
+
+	[Saved, Sync, ClientEditable, Range( 0.9f, 1.1f ), Property, Group( "Suspension" ), Change( nameof( OnSuspensionStiffnessChanged ) )]
+	public float SuspensionStiffness { get; set; } = 1;
+
+	private void OnSuspensionStiffnessChanged( float _, float value ) => UpdateSuspension();
+
+	[Saved, Sync, ClientEditable, Range( -0.3f, 0.3f ), Property, Group( "Suspension" ), Change( nameof( OnSuspensionOffsetChanged ) )]
+	public float SuspensionOffset { get; set; }
+
+	private void OnSuspensionOffsetChanged( float _, float value ) => UpdateSuspension();
+
+	[Saved( Name = "Mass" ), Sync, ClientEditable, Range( 0.8f, 1.2f ), Property, Group( "Mass" ), Change( nameof( OnMassChanged ) )]
+	public float EditableMass { get; set; }
+
+	private void OnMassChanged( float _, float value ) => SetMass( value );
+
+	public void SetMass( float mass )
+	{
+		if ( VehicleCtrl.IsValid() )
+			VehicleCtrl.OffsetMass = mass;
+	}
+
+	[Saved, Sync, ClientEditable, Range( -0.5f, 0.5f ), Property, Group( "Mass" ), Change( nameof( OnMassCenterXChanged ) )]
+	public float MassCenterX { get; set; }
+
+	private void OnMassCenterXChanged( float _, float value ) => UpdateMassCenter();
+
+	[Saved, Sync, ClientEditable, Range( -0.2f, 0.2f ), Property, Group( "Mass" ), Change( nameof( OnMassCenterZChanged ) )]
+	public float MassCenterZ { get; set; }
+
+	private void OnMassCenterZChanged( float _, float value ) => UpdateMassCenter();
+
+	[Saved, Sync, ClientEditable, Range( -0.15f, 0.15f ), Property, Group( "Traction" ), Change( nameof( OnGripOffsetChanged ) )]
+	public float GripOffset { get; set; }
+
+	private void OnGripOffsetChanged( float _, float value ) => SetGripOffset( value );
+
+	public void SetGripOffset( float offset )
+	{
+		var pb = PhysicsBase;
+		if ( pb.IsValid() )
+			pb.GripOffset = offset;
+	}
+
+	[Saved( Name = "Caster" ), Sync, ClientEditable, Range( -45f, 45f ), Property, Group( "Steering" ), Change( nameof( OnCasterChanged ) )]
+	public float EditableCaster { get; set; }
+
+	private void OnCasterChanged( float _, float value ) => SetCaster( value );
+
+	public void SetCaster( float caster )
+	{
+		var pb = PhysicsBase;
+		if ( pb.IsValid() )
+			pb.Caster = caster;
+	}
+
+	public void UpdateSuspension()
+	{
+		var pb = PhysicsBase;
+		if ( pb is null ) return;
+		foreach ( var item in pb.Wheels )
+		{
+			if ( item.IsFront )
+				item.LengthOffset = SuspensionLength + SuspensionOffset;
+			else
+				item.LengthOffset = SuspensionLength - SuspensionOffset;
+			item.StiffnessOffset = SuspensionStiffness;
+		}
+	}
+
+	private void UpdateMassCenter()
+	{
+		if ( VehicleCtrl.IsValid() )
+			VehicleCtrl.Body.MassCenterOverride = VehicleCtrl.InitMassCenter + new Vector3( MassCenterX, 0, MassCenterZ ) * 10f;
+	}
+
+	// --- DTO Persistence ---
+
+	public virtual void FromDto( VehicleDto dto )
+	{
+		InventoryId = dto.Id;
+
+		// Auto-map all [Saved] properties (colors, suspension, steering, etc.)
+		VehiclePersistence.Load( this, dto );
+
+		// License plate
+		if ( dto.License is null || !dto.License.IsValid )
+			dto.License = PlateFormats.Generate( "jp" );
+
+		// Complex types that require manual conversion
+		TuningLevels = dto.TuningLevels.ToNetDictionary() ?? [];
+		EquippedTire = dto.EquippedTire;
+
+		ForwardGearRatios = dto.ForwardGearRatios?.Count > 0 ? [.. dto.ForwardGearRatios] : [];
+		ReverseGearRatios = dto.ReverseGearRatios?.Count > 0 ? [.. dto.ReverseGearRatios] : [];
+		FinalGearRatio = dto.FinalGearRatio ?? 0f;
+
+		Stickers = dto.Stickers?.Select( Sticker.FromDto ).Where( s => s is not null ).ToList().ToNetList() ?? [];
+
+		ApplyGearingTuning();
+	}
+
+	/// <summary>
+	/// Writes the current vehicle state into an existing <see cref="VehicleDto"/> in-place.
+	/// </summary>
+	public virtual void SaveTo( VehicleDto dto )
+	{
+		dto.PrefabPath = PrefabPath;
+
+		// Auto-map all [Saved] properties
+		VehiclePersistence.Save( this, dto );
+
+		// Complex types that require manual conversion
+		dto.TuningLevels = TuningLevels.ToRegularDictionary();
+		dto.EquippedTire = EquippedTire;
+		dto.ForwardGearRatios = ForwardGearRatios?.Count > 0 ? [.. ForwardGearRatios] : null;
+		dto.ReverseGearRatios = ReverseGearRatios?.Count > 0 ? [.. ReverseGearRatios] : null;
+		dto.FinalGearRatio = FinalGearRatio > 0f ? FinalGearRatio : null;
+		dto.Stickers = Stickers?.Where( s => s is not null ).Select( s => s.ToDto() ).ToList() ?? [];
+	}
+
+	/// <summary>
+	/// Creates a new <see cref="VehicleDto"/> snapshot of the current vehicle state.
+	/// </summary>
+	public VehicleDto ToDto()
+	{
+		var dto = new VehicleDto { Id = InventoryId };
+		SaveTo( dto );
+		return dto;
+	}
+
+	/// <summary>
+	/// Persists the current vehicle state to the owner's inventory and saves player data.
+	/// </summary>
+	public void SaveToInventory()
+	{
+		var pData = PlayerData.For( Owner );
+		if ( !pData.IsValid() ) return;
+
+		var dto = pData.FindVehicle( InventoryId );
+		if ( dto is null ) return;
+
+		SaveTo( dto );
+		pData.Save();
+	}
+
+	/// <summary>
+	/// Persists only runtime-changeable state (fuel, dirt) to the inventory DTO.
+	/// Unlike <see cref="SaveToInventory"/>, this does NOT overwrite properties
+	/// that are already saved immediately by their respective buy/change methods.
+	/// </summary>
+	protected virtual void SaveRuntimeStateToInventory()
+	{
+		var pData = PlayerData.For( Owner );
+		if ( !pData.IsValid() ) return;
+
+		var dto = pData.FindVehicle( InventoryId );
+		if ( dto is null ) return;
+
+		dto.CurrentFuelType = CurrentFuelType;
+		dto.CurrentFuel = CurrentFuel;
+		dto.DirtAmount = _localDirtAmount;
+		pData.Save();
+	}
+
+	/// <summary>
+	/// Applies all [Saved] visual and physics properties to the vehicle.
+	/// Called on spawn so that networked values loaded from persistence are reflected.
+	/// </summary>
+	protected virtual void ApplyAllSavedProperties()
+	{
+		// Painting
+		SetTint( Tint );
+		SetWheelsTint( WheelsTint );
+		SetMaterial( Material );
+		SetGlassTint( GlassTint );
+		SetExhaustTint( ExhaustTint );
+
+		// Suspension & steering
+		UpdateSuspension();
+		SetMass( EditableMass );
+		UpdateMassCenter();
+		SetGripOffset( GripOffset );
+		SetCaster( EditableCaster );
+
+		// Drivetrain
+		SetDifferentialType( DifferentialType );
+	}
+}

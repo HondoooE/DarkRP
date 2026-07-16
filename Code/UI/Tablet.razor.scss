@@ -1,0 +1,1520 @@
+.tablet-root {
+	position: absolute;
+	top: 0;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	width: 100%;
+	height: 100%;
+	justify-content: center;
+	align-items: center;
+	font-family: Inter, Poppins, sans-serif;
+	color: white;
+	z-index: 8800;
+	pointer-events: none;
+}
+
+.tablet-root .tablet-backdrop {
+	position: absolute;
+	top: 0;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	background-color: rgba(0, 0, 0, 0.22);
+	opacity: 0;
+	transition: opacity 0.22s ease;
+	pointer-events: none;
+}
+
+.tablet-root .tablet-shell {
+	width: 86vw;
+	height: 48.375vw;
+	max-width: 1500px;
+	max-height: 84vh;
+	min-width: 1180px;
+	min-height: 664px;
+	padding: 34px;
+	border-radius: 24px;
+	background-color: #050607;
+	box-shadow: 0 34px 120px rgba(0, 0, 0, 0.72);
+	transform: translateY(1100px) scale(0.94);
+	opacity: 0;
+	transition: transform 0.34s ease-out, opacity 0.2s ease;
+	pointer-events: all;
+}
+
+.tablet-root .tablet-screen {
+	position: relative;
+	width: 100%;
+	height: 100%;
+	overflow: hidden;
+	border-radius: 10px;
+	background-color: #4b245f;
+	background-image: linear-gradient(130deg, #ef4d26 0%, #d9d4df 28%, #34194f 56%, #f05f2a 78%, #7b5b91 100%);
+	pointer-events: all;
+}
+
+.tablet-root .tablet-status {
+	position: absolute;
+	top: 0;
+	left: 16px;
+	right: 16px;
+	height: 34px;
+	align-items: center;
+	justify-content: space-between;
+	text-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
+	z-index: 120;
+}
+
+.tablet-root .tablet-status.app-status {
+	left: 0;
+	right: 0;
+	padding: 0 16px;
+	background-color: #030405;
+}
+
+.tablet-root .tablet-status.home-status {
+	top: 12px;
+	height: 28px;
+	background-color: transparent;
+}
+
+.tablet-root .tablet-status label {
+	font-size: 24px;
+	font-weight: 800;
+	color: white;
+}
+
+.tablet-root .status-icons {
+	align-items: center;
+	gap: 8px;
+}
+
+.tablet-root .status-icons i {
+	font-family: Material Icons;
+	font-size: 26px;
+	color: white;
+}
+
+.tablet-root .tablet-apps {
+	position: absolute;
+	top: 0;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	pointer-events: all;
+	z-index: 20;
+}
+
+.tablet-root .tablet-app {
+	position: absolute;
+	width: 148px;
+	height: 170px;
+	flex-direction: column;
+	align-items: center;
+	justify-content: flex-start;
+	gap: 10px;
+	text-shadow: 0 2px 8px rgba(0, 0, 0, 0.72);
+	background-color: transparent;
+	border: 0;
+	border-radius: 0;
+	padding: 0;
+	pointer-events: all;
+	z-index: 21;
+}
+
+.tablet-root .tablet-app.visual {
+	pointer-events: none;
+}
+
+.tablet-root .tablet-app .app-icon,
+.tablet-root .tablet-app .app-icon i,
+.tablet-root .tablet-app label {
+	pointer-events: none;
+}
+
+.tablet-root .app-hitbox {
+	position: absolute;
+	width: 148px;
+	height: 170px;
+	background-color: transparent;
+	cursor: pointer;
+	pointer-events: all;
+	z-index: 80;
+}
+
+.tablet-root .app-hitbox:hover ~ .police-visual .app-icon {
+	transform: scale(1.05);
+	sound-in: ui.hover;
+}
+
+.tablet-root .app-hitbox:hover ~ .tablet-app .app-icon {
+	transform: scale(1.03);
+}
+
+.tablet-root .tablet-app label {
+	width: 148px;
+	height: 32px;
+	justify-content: center;
+	text-align: center;
+	font-size: 22px;
+	font-weight: 700;
+	color: white;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	overflow: hidden;
+}
+
+.tablet-root .app-icon {
+	width: 118px;
+	height: 118px;
+	border-radius: 22px;
+	align-items: center;
+	justify-content: center;
+	box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32);
+}
+
+.tablet-root .app-icon i {
+	font-family: Material Icons;
+	font-size: 68px;
+	color: white;
+}
+
+.tablet-root .app-icon.chrome { background: linear-gradient(135deg, #e94335 0%, #f6c346 38%, #169f5c 70%, #2b69d1 100%); }
+.tablet-root .app-icon.gallery { background: linear-gradient(135deg, #00bcd4 0%, #2fd26f 34%, #ffd332 66%, #ff4b57 100%); }
+.tablet-root .app-icon.maps { background: linear-gradient(135deg, #2aa65a 0%, #f7d553 44%, #e84a3a 100%); }
+.tablet-root .app-icon.messenger { background-color: #3c79e6; }
+.tablet-root .app-icon.mobilepay { background-color: #f7f9ff; }
+.tablet-root .app-icon.mobilepay i { color: #113c67; }
+.tablet-root .app-icon.police { background-color: #0e4d87; }
+.tablet-root .app-icon.settings { background: linear-gradient(135deg, #98adba 0%, #4f6470 100%); }
+.tablet-root .app-icon.appstore { background: linear-gradient(135deg, #08b7ef 0%, #18d36f 54%, #f4c63d 100%); }
+
+.tablet-root .tablet-home-indicator {
+	position: absolute;
+	left: 50%;
+	bottom: 24px;
+	width: 52px;
+	height: 10px;
+	border-radius: 999px;
+	background-color: white;
+	transform: translateX(-50%);
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+	border: 0;
+	cursor: pointer;
+	padding: 0;
+	pointer-events: all;
+	z-index: 140;
+}
+
+.tablet-root .tablet-bottom-bar {
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	height: 44px;
+	background-color: #030405;
+	z-index: 120;
+	pointer-events: none;
+}
+
+.tablet-root.open {
+	pointer-events: all;
+}
+
+.tablet-root.open .tablet-backdrop {
+	opacity: 1;
+}
+
+.tablet-root.open .tablet-shell {
+	opacity: 1;
+	transform: translateY(0) scale(1);
+}
+
+.tablet-root .police-app {
+	position: absolute;
+	top: 34px;
+	left: 0;
+	right: 0;
+	bottom: 44px;
+	flex-direction: column;
+	background-color: #eeeeee;
+	color: #aeb0b4;
+}
+
+.tablet-root .police-header {
+	height: 86px;
+	width: 100%;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	background-color: #113f5a;
+	box-shadow: 0 2px 5px rgba(0, 0, 0, 0.18);
+}
+
+.tablet-root .police-actions {
+	position: absolute;
+	left: 12px;
+	top: 12px;
+	height: 60px;
+	flex-direction: row;
+	gap: 10px;
+}
+
+.tablet-root .police-actions-right {
+	left: auto;
+	right: 12px;
+}
+
+.tablet-root .police-actions button {
+	width: 118px;
+	height: 60px;
+	border: 0;
+	border-radius: 0;
+	align-items: center;
+	justify-content: center;
+	background-color: #1c3c5a;
+	cursor: pointer;
+}
+
+.tablet-root .police-actions button:hover {
+	background-color: #244c70;
+	sound-in: ui.hover;
+}
+
+.tablet-root .police-actions button label {
+	color: white;
+	font-size: 14px;
+	font-weight: 700;
+	text-align: center;
+}
+
+.tablet-root .police-title {
+	color: white;
+	font-size: 52px;
+	font-weight: 400;
+	letter-spacing: 0;
+	text-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.tablet-root .laws-panel {
+	width: 100%;
+	flex-grow: 1;
+	flex-direction: column;
+	background-color: #eeeeee;
+}
+
+.tablet-root .laws-title {
+	width: 100%;
+	height: 58px;
+	align-items: center;
+	justify-content: center;
+	text-align: center;
+	color: #b8b9bd;
+	font-size: 34px;
+	font-weight: 400;
+	border-bottom: 2px solid #d7d7d7;
+}
+
+.tablet-root .laws-list {
+	width: 100%;
+	flex-grow: 1;
+	flex-direction: column;
+	background-color: #eeeeee;
+}
+
+.tablet-root .law-row {
+	width: 100%;
+	min-height: 36px;
+	align-items: center;
+	flex-direction: row;
+	border-bottom: 1px solid #dddddd;
+	background-color: #eeeeee;
+}
+
+.tablet-root .law-row.editable:hover {
+	background-color: #e6edf2;
+}
+
+.tablet-root .law-row label {
+	color: #6f747c;
+	font-size: 24px;
+	font-weight: 400;
+}
+
+.tablet-root .law-text {
+	flex-grow: 1;
+	width: 100%;
+	height: 100%;
+	padding-left: 8px;
+	align-items: center;
+	color: #6f747c;
+	font-size: 24px;
+	font-weight: 400;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.tablet-root .law-row.editable .law-text {
+	cursor: pointer;
+	color: #424852;
+}
+
+.tablet-root .law-input {
+	flex-grow: 1;
+	height: 100%;
+	min-height: 32px;
+	padding: 0 10px;
+	border: 0;
+	border-radius: 0;
+	background-color: white;
+	color: #30343a;
+	font-size: 22px;
+	font-weight: 500;
+}
+
+.tablet-root .law-input textentry {
+	color: #30343a;
+}
+
+.tablet-root .law-action {
+	width: 82px;
+	height: 100%;
+	border: 0;
+	border-radius: 0;
+	align-items: center;
+	justify-content: center;
+	cursor: pointer;
+}
+
+.tablet-root .law-action label {
+	color: white;
+	font-size: 14px;
+	font-weight: 800;
+	text-align: center;
+}
+
+.tablet-root .law-delete {
+	background-color: #9f3232;
+}
+
+.tablet-root .law-save {
+	background-color: #1f6f4a;
+}
+
+.tablet-root .law-cancel {
+	background-color: #5f6670;
+}
+
+.tablet-root .law-action:hover {
+	filter: brightness(1.12);
+	sound-in: ui.hover;
+}
+
+.tablet-root .chrome-app {
+	position: absolute;
+	top: 34px;
+	left: 0;
+	right: 0;
+	bottom: 44px;
+	flex-direction: column;
+	background-color: #ffffff;
+	color: #202124;
+}
+
+.tablet-root .chrome-window-bar {
+	width: 100%;
+	height: 38px;
+	flex-direction: row;
+	align-items: center;
+	background-color: #e9edf2;
+	border-bottom: 1px solid #d0d4da;
+}
+
+.tablet-root .chrome-window-controls {
+	width: 62px;
+	height: 100%;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	gap: 7px;
+}
+
+.tablet-root .chrome-dot {
+	width: 10px;
+	height: 10px;
+	border-radius: 50%;
+}
+
+.tablet-root .chrome-dot.red { background-color: #ff5f57; }
+.tablet-root .chrome-dot.yellow { background-color: #ffbd2e; }
+.tablet-root .chrome-dot.green { background-color: #28c840; }
+
+.tablet-root .chrome-tab {
+	width: 210px;
+	height: 32px;
+	margin-top: 6px;
+	padding: 0 12px;
+	align-items: center;
+	justify-content: space-between;
+	background-color: #dfe3e8;
+	border-top-left-radius: 8px;
+	border-top-right-radius: 8px;
+	border: 0;
+	cursor: pointer;
+}
+
+.tablet-root .chrome-tab.active {
+	background-color: #ffffff;
+}
+
+.tablet-root .chrome-tab label {
+	color: #202124;
+	font-size: 14px;
+	font-weight: 600;
+}
+
+.tablet-root .chrome-tab i,
+.tablet-root .chrome-new-tab i,
+.tablet-root .chrome-toolbar i {
+	font-family: Material Icons;
+	color: #4f5661;
+}
+
+.tablet-root .chrome-tab i {
+	font-size: 16px;
+	cursor: pointer;
+}
+
+.tablet-root .chrome-new-tab,
+.tablet-root .chrome-toolbar button {
+	width: 34px;
+	height: 34px;
+	border: 0;
+	border-radius: 0;
+	background-color: transparent;
+	align-items: center;
+	justify-content: center;
+	cursor: pointer;
+}
+
+.tablet-root .chrome-toolbar {
+	width: 100%;
+	height: 38px;
+	flex-direction: row;
+	align-items: center;
+	gap: 4px;
+	padding: 0 10px;
+	background-color: #ffffff;
+	border-bottom: 1px solid #e0e0e0;
+}
+
+.tablet-root .chrome-toolbar button:hover,
+.tablet-root .chrome-new-tab:hover {
+	background-color: #eef1f4;
+	sound-in: ui.hover;
+}
+
+.tablet-root .chrome-toolbar button.disabled {
+	opacity: 0.35;
+}
+
+.tablet-root .chrome-toolbar button.disabled:hover {
+	background-color: transparent;
+}
+
+.tablet-root .chrome-address {
+	height: 28px;
+	flex-grow: 1;
+	flex-direction: row;
+	align-items: center;
+	gap: 8px;
+	padding: 0 12px;
+	border-radius: 999px;
+	background-color: #f1f3f4;
+}
+
+.tablet-root .chrome-address i {
+	font-family: Material Icons;
+	font-size: 16px;
+	color: #4285f4;
+}
+
+.tablet-root .chrome-address label {
+	color: #4f5661;
+	font-size: 14px;
+	font-weight: 500;
+}
+
+.tablet-root .chrome-address-input {
+	flex-grow: 1;
+	height: 100%;
+	border: 0;
+	border-radius: 0;
+	background-color: transparent;
+	color: #3c4043;
+	font-size: 14px;
+	font-weight: 500;
+	padding: 0;
+}
+
+.tablet-root .chrome-page {
+	width: 100%;
+	flex-grow: 1;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	padding-bottom: 96px;
+	background-color: white;
+}
+
+.tablet-root .gloogle-logo {
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	margin-bottom: 30px;
+}
+
+.tablet-root .gloogle-logo label {
+	font-size: 76px;
+	font-weight: 500;
+	letter-spacing: 0;
+}
+
+.tablet-root .gloogle-logo .blue { color: #4285f4; }
+.tablet-root .gloogle-logo .red { color: #ea4335; }
+.tablet-root .gloogle-logo .yellow { color: #fbbc05; }
+.tablet-root .gloogle-logo .green { color: #34a853; }
+
+.tablet-root .gloogle-search {
+	width: 520px;
+	height: 42px;
+	flex-direction: row;
+	align-items: center;
+	justify-content: space-between;
+	padding: 0 16px;
+	border-radius: 999px;
+	background-color: #f1f3f4;
+	box-shadow: 0 1px 4px rgba(60, 64, 67, 0.12);
+}
+
+.tablet-root .gloogle-search label {
+	color: #3c4043;
+	font-size: 14px;
+	font-weight: 500;
+}
+
+.tablet-root .gloogle-search-input {
+	flex-grow: 1;
+	height: 100%;
+	border: 0;
+	border-radius: 0;
+	background-color: transparent;
+	color: #3c4043;
+	font-size: 14px;
+	font-weight: 500;
+	padding: 0;
+}
+
+.tablet-root .gloogle-search i {
+	font-family: Material Icons;
+	color: #4285f4;
+	font-size: 20px;
+}
+
+.tablet-root .gloogle-shortcuts {
+	margin-top: 42px;
+	flex-direction: row;
+	align-items: flex-start;
+	justify-content: center;
+	gap: 34px;
+}
+
+.tablet-root .gloogle-shortcut {
+	width: 78px;
+	flex-direction: column;
+	align-items: center;
+	gap: 10px;
+	border: 0;
+	border-radius: 0;
+	background-color: transparent;
+	cursor: pointer;
+}
+
+.tablet-root .gloogle-shortcut:hover .shortcut-icon {
+	background-color: #e8eaed;
+	sound-in: ui.hover;
+}
+
+.tablet-root .shortcut-icon {
+	width: 42px;
+	height: 42px;
+	border-radius: 50%;
+	align-items: center;
+	justify-content: center;
+	background-color: #f1f3f4;
+}
+
+.tablet-root .shortcut-icon i {
+	font-family: Material Icons;
+	font-size: 24px;
+	color: #5f6368;
+}
+
+.tablet-root .shortcut-icon.silkroad i { color: #8b5cf6; }
+.tablet-root .shortcut-icon.metube i { color: #ff0000; }
+.tablet-root .shortcut-icon.switch i { color: #6441a5; }
+.tablet-root .shortcut-icon.aliexpress i { color: #f45b2a; }
+
+.tablet-root .gloogle-shortcut label {
+	width: 100%;
+	color: #202124;
+	font-size: 12px;
+	font-weight: 700;
+	text-align: center;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.tablet-root .chrome-result-page,
+.tablet-root .chrome-error-page {
+	width: 100%;
+	flex-grow: 1;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	background-color: white;
+	padding-bottom: 80px;
+}
+
+.tablet-root .chrome-result-page .shortcut-icon {
+	width: 72px;
+	height: 72px;
+	margin-bottom: 20px;
+}
+
+.tablet-root .chrome-result-page .shortcut-icon i {
+	font-size: 42px;
+}
+
+.tablet-root .chrome-result-title {
+	color: #202124;
+	font-size: 34px;
+	font-weight: 800;
+	text-align: center;
+}
+
+.tablet-root .chrome-result-url {
+	margin-top: 8px;
+	color: #188038;
+	font-size: 16px;
+	font-weight: 600;
+	text-align: center;
+}
+
+.tablet-root .chrome-error-code {
+	color: #202124;
+	font-size: 76px;
+	font-weight: 800;
+	text-align: center;
+}
+
+.tablet-root .chrome-error-title {
+	margin-top: 6px;
+	color: #3c4043;
+	font-size: 26px;
+	font-weight: 700;
+	text-align: center;
+}
+
+.tablet-root .chrome-error-query {
+	margin-top: 12px;
+	color: #70757a;
+	font-size: 16px;
+	font-weight: 500;
+	text-align: center;
+}
+
+.tablet-root .silkroad-page {
+	position: relative;
+	width: 100%;
+	height: 100%;
+	flex-direction: column;
+	background-color: #ffffff;
+	color: #1f3d1f;
+	font-family: Georgia, "Times New Roman", serif;
+}
+
+.tablet-root .silkroad-header {
+	width: 100%;
+	height: 86px;
+	flex-direction: row;
+	align-items: center;
+	border-bottom: 2px solid #777777;
+	background-color: white;
+	padding: 8px 14px;
+}
+
+.tablet-root .silkroad-brandmark {
+	width: 54px;
+	height: 54px;
+	align-items: center;
+	justify-content: center;
+	margin-right: 10px;
+}
+
+.tablet-root .silkroad-brandmark i {
+	font-family: Material Icons;
+	font-size: 50px;
+	color: #0b5f11;
+}
+
+.tablet-root .silkroad-brand {
+	flex-direction: column;
+	justify-content: center;
+}
+
+.tablet-root .silkroad-name {
+	color: #209420;
+	font-size: 34px;
+	font-weight: 800;
+	line-height: 34px;
+}
+
+.tablet-root .silkroad-subtitle {
+	color: #209420;
+	font-size: 15px;
+	font-weight: 800;
+	font-style: italic;
+}
+
+.tablet-root .silkroad-account {
+	margin-left: auto;
+	flex-direction: column;
+	align-items: flex-end;
+	gap: 8px;
+}
+
+.tablet-root .silkroad-account label {
+	color: #196619;
+	font-size: 13px;
+	font-weight: 800;
+	margin-left: 14px;
+}
+
+.tablet-root .silkroad-body {
+	width: 100%;
+	flex-grow: 1;
+	flex-direction: row;
+	background-color: white;
+}
+
+.tablet-root .silkroad-sidebar {
+	width: 190px;
+	height: 100%;
+	flex-direction: column;
+	border-right: 2px solid #777777;
+	padding: 10px 6px;
+}
+
+.tablet-root .silkroad-sidebar-title {
+	color: #2c7f2c;
+	font-size: 16px;
+	font-weight: 800;
+	margin-bottom: 8px;
+}
+
+.tablet-root .silkroad-sidebar button {
+	width: 100%;
+	height: 24px;
+	border: 0;
+	border-radius: 0;
+	background-color: transparent;
+	align-items: center;
+	justify-content: flex-start;
+	cursor: pointer;
+}
+
+.tablet-root .silkroad-sidebar button:hover label {
+	color: #0f4f0f;
+	text-decoration: underline;
+}
+
+.tablet-root .silkroad-sidebar button.active {
+	background-color: #eaf4e8;
+}
+
+.tablet-root .silkroad-sidebar button.active label {
+	color: #0b5f11;
+	font-weight: 900;
+}
+
+.tablet-root .silkroad-sidebar button label {
+	color: #1e7a34;
+	font-size: 13px;
+	font-weight: 600;
+	text-align: left;
+}
+
+.tablet-root .silkroad-content {
+	flex-grow: 1;
+	height: 100%;
+	flex-direction: column;
+	padding: 14px 10px;
+}
+
+.tablet-root .silkroad-section-title {
+	color: #222222;
+	font-size: 34px;
+	font-weight: 500;
+	margin-bottom: 4px;
+}
+
+.tablet-root .silkroad-hero {
+	width: 100%;
+	height: 245px;
+	flex-direction: column;
+	justify-content: space-between;
+	border: 2px solid #1d1d1d;
+	background-color: #cf690c;
+	background-image: linear-gradient(180deg, #d96f0d 0%, #c45b08 100%);
+	overflow: hidden;
+}
+
+.tablet-root .silkroad-hero.hidden,
+.tablet-root .silkroad-copy.hidden {
+	display: none;
+}
+
+.tablet-root .silkroad-weapons-grid {
+	width: 100%;
+	flex-grow: 1;
+	flex-direction: row;
+	flex-wrap: wrap;
+	align-content: flex-start;
+	gap: 12px;
+	overflow: scroll;
+	padding-bottom: 14px;
+}
+
+.tablet-root .silkroad-weapon-card {
+	width: 31%;
+	min-width: 230px;
+	height: 196px;
+	flex-direction: column;
+	border: 1px solid #2d2d2d;
+	background-color: #ffffff;
+}
+
+.tablet-root .silkroad-weapon-art {
+	width: 100%;
+	height: 96px;
+	align-items: center;
+	justify-content: center;
+	background-color: #efefef;
+	border-bottom: 1px solid #999999;
+}
+
+.tablet-root .silkroad-weapon-art.has-image {
+	background-size: cover;
+	background-position: center;
+	background-repeat: no-repeat;
+}
+
+.tablet-root .silkroad-weapon-art i {
+	font-family: Material Icons;
+	font-size: 34px;
+	color: #1d1d1d;
+}
+
+.tablet-root .silkroad-weapon-copy {
+	width: 100%;
+	flex-grow: 1;
+	flex-direction: column;
+	padding: 8px 10px;
+}
+
+.tablet-root .silkroad-weapon-name {
+	color: #222222;
+	font-size: 20px;
+	font-weight: 900;
+}
+
+.tablet-root .silkroad-weapon-description {
+	margin-top: 4px;
+	color: #333333;
+	font-size: 12px;
+	font-weight: 600;
+}
+
+.tablet-root .silkroad-weapon-price {
+	margin-top: auto;
+	color: #222222;
+	font-size: 13px;
+	font-weight: 800;
+}
+
+.tablet-root .silkroad-buy-button {
+	width: 100%;
+	height: 34px;
+	border: 0;
+	border-radius: 0;
+	background-color: #050505;
+	align-items: center;
+	justify-content: center;
+	cursor: pointer;
+}
+
+.tablet-root .silkroad-buy-button:hover {
+	background-color: #222222;
+	sound-in: ui.hover;
+}
+
+.tablet-root .silkroad-buy-button label {
+	color: white;
+	font-size: 14px;
+	font-weight: 900;
+}
+
+.tablet-root .silkroad-checkout {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	width: 430px;
+	min-height: 0;
+	flex-direction: column;
+	align-self: flex-start;
+	padding: 10px 16px 18px 16px;
+	background-color: #ffffff;
+	border: 1px solid #d6d6d6;
+	box-shadow: 0 8px 18px rgba(0, 0, 0, 0.18);
+	transform: translate(-50%, -50%);
+	z-index: 20;
+	pointer-events: all;
+}
+
+.tablet-root .silkroad-checkout-heading {
+	position: relative;
+	width: 100%;
+	height: 38px;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	border-bottom: 1px solid #cccccc;
+}
+
+.tablet-root .silkroad-checkout-brand {
+	position: absolute;
+	left: 0;
+	top: 0;
+	height: 38px;
+	align-items: center;
+	justify-content: center;
+}
+
+.tablet-root .silkroad-checkout-brand label {
+	color: #222222;
+	font-size: 28px;
+	font-weight: 300;
+	letter-spacing: 0;
+	text-align: left;
+}
+
+.tablet-root .silkroad-checkout-title {
+	width: 100%;
+	color: #222222;
+	font-size: 24px;
+	font-weight: 900;
+	text-align: center;
+	padding: 0 98px 0 48px;
+}
+
+.tablet-root .silkroad-checkout-back {
+	position: absolute;
+	right: 0;
+	top: 5px;
+	width: 92px;
+	height: 28px;
+	border: 0;
+	border-radius: 0;
+	background-color: #101010;
+	align-items: center;
+	justify-content: center;
+	cursor: pointer;
+}
+
+.tablet-root .silkroad-checkout-back label {
+	color: #d0d0d0;
+	font-size: 14px;
+	font-weight: 800;
+	text-align: center;
+}
+
+.tablet-root .silkroad-checkout-back:hover {
+	background-color: #242424;
+	sound-in: ui.hover;
+}
+
+.tablet-root .silkroad-checkout-row {
+	width: 100%;
+	flex-direction: column;
+	gap: 6px;
+	padding: 12px 0;
+	border-bottom: 1px solid #cccccc;
+}
+
+.tablet-root .silkroad-checkout-row > label,
+.tablet-root .silkroad-checkout-quantity > label,
+.tablet-root .silkroad-checkout-total > label:first-child {
+	color: #a5a5a5;
+	font-size: 12px;
+	font-weight: 700;
+}
+
+.tablet-root .silkroad-checkout-select {
+	width: 250px;
+	height: 28px;
+	margin-left: auto;
+	flex-direction: row;
+	align-items: center;
+	justify-content: space-between;
+	padding: 0 8px;
+	background-color: #101010;
+}
+
+.tablet-root .silkroad-checkout-select label {
+	color: #ffffff;
+	font-size: 13px;
+	font-weight: 700;
+}
+
+.tablet-root .silkroad-checkout-select i {
+	font-family: Material Icons;
+	color: #bdbdbd;
+	font-size: 18px;
+}
+
+.tablet-root .silkroad-checkout-note {
+	width: 100%;
+	color: #a5a5a5;
+	font-size: 11px;
+	font-weight: 700;
+	text-align: left;
+}
+
+.tablet-root .silkroad-checkout-quantity {
+	width: 100%;
+	flex-direction: column;
+	gap: 6px;
+	padding: 12px 0;
+	border-bottom: 1px solid #cccccc;
+}
+
+.tablet-root .silkroad-checkout-quantity div {
+	width: 190px;
+	margin-left: auto;
+	flex-direction: row;
+	align-items: center;
+	justify-content: space-between;
+}
+
+.tablet-root .silkroad-checkout-quantity button {
+	width: 38px;
+	height: 28px;
+	border: 0;
+	border-radius: 0;
+	background-color: transparent;
+	cursor: pointer;
+}
+
+.tablet-root .silkroad-checkout-quantity button label {
+	color: #222222;
+	font-size: 24px;
+	font-weight: 800;
+}
+
+.tablet-root .silkroad-checkout-amount {
+	width: 62px;
+	height: 28px;
+	align-items: center;
+	justify-content: center;
+	color: #9a9b2a;
+	font-size: 16px;
+	font-weight: 800;
+	border: 1px solid #d8d88a;
+	background-color: #ffffd7;
+	text-align: center;
+}
+
+.tablet-root .silkroad-checkout-total {
+	width: 100%;
+	flex-direction: row;
+	align-items: flex-end;
+	justify-content: space-between;
+	padding: 12px 0;
+	border-bottom: 1px solid #cccccc;
+}
+
+.tablet-root .silkroad-checkout-total > label:last-child {
+	color: #4a4a4a;
+	font-size: 28px;
+	font-weight: 500;
+}
+
+.tablet-root .silkroad-confirm-button {
+	width: 250px;
+	height: 36px;
+	margin-top: 14px;
+	margin-left: auto;
+	border: 0;
+	border-radius: 0;
+	background-color: #101010;
+	align-items: center;
+	justify-content: center;
+	cursor: pointer;
+}
+
+.tablet-root .silkroad-confirm-button:hover {
+	background-color: #242424;
+	sound-in: ui.hover;
+}
+
+.tablet-root .silkroad-confirm-button label {
+	color: #d0d0d0;
+	font-size: 20px;
+	font-weight: 500;
+}
+
+.tablet-root .silkroad-hero-copy {
+	width: 100%;
+	flex-direction: column;
+	padding: 14px 18px;
+}
+
+.tablet-root .silkroad-product-title {
+	color: #fff7ef;
+	font-size: 32px;
+	font-weight: 800;
+	text-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
+}
+
+.tablet-root .silkroad-product-kicker {
+	margin-top: 8px;
+	color: #2a1405;
+	font-size: 14px;
+	font-weight: 800;
+}
+
+.tablet-root .silkroad-crates {
+	width: 100%;
+	height: 96px;
+	flex-direction: row;
+	justify-content: flex-end;
+	align-items: flex-end;
+	gap: 18px;
+	padding: 0 26px 14px 0;
+	background-image: linear-gradient(90deg, #3d2c20 0%, #7b6c59 58%, #c7b184 100%);
+}
+
+.tablet-root .silkroad-crate {
+	width: 96px;
+	height: 58px;
+	align-items: flex-start;
+	justify-content: center;
+	background-color: #c7c0a6;
+	border: 3px solid #4e6e8d;
+	transform: skewX(-12deg);
+}
+
+.tablet-root .silkroad-crate.small {
+	width: 84px;
+	height: 50px;
+}
+
+.tablet-root .silkroad-crate label {
+	color: white;
+	font-size: 18px;
+	font-weight: 800;
+	text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+	transform: skewX(12deg);
+}
+
+.tablet-root .silkroad-copy {
+	width: 100%;
+	flex-direction: column;
+	gap: 8px;
+	padding: 12px 6px;
+}
+
+.tablet-root .silkroad-copy label {
+	color: #1e1e1e;
+	font-size: 14px;
+	font-weight: 600;
+}
+
+.tablet-root .silkroad-copy .silkroad-warning {
+	color: #111111;
+	font-size: 15px;
+	font-weight: 900;
+	text-align: center;
+}
+
+.tablet-root .mobilepay-app {
+	position: absolute;
+	top: 34px;
+	left: 0;
+	right: 0;
+	bottom: 44px;
+	flex-direction: column;
+	background-color: white;
+	color: #30343a;
+}
+
+.tablet-root .mobilepay-header {
+	position: relative;
+	width: 100%;
+	height: 58px;
+	align-items: center;
+	justify-content: center;
+	background-color: #103241;
+}
+
+.tablet-root .mobilepay-header label {
+	color: white;
+	font-size: 34px;
+	font-weight: 300;
+}
+
+.tablet-root .mobilepay-back {
+	position: absolute;
+	left: 16px;
+	top: 6px;
+	width: 48px;
+	height: 46px;
+	border: 0;
+	border-radius: 0;
+	background-color: transparent;
+	align-items: center;
+	justify-content: center;
+	cursor: pointer;
+}
+
+.tablet-root .mobilepay-back i {
+	font-family: Material Icons;
+	font-size: 38px;
+	color: white;
+}
+
+.tablet-root .mobilepay-recipient-view,
+.tablet-root .mobilepay-transfer-view {
+	position: relative;
+	width: 100%;
+	flex-grow: 1;
+	flex-direction: column;
+	align-items: center;
+	background-color: white;
+}
+
+.tablet-root .mobilepay-title {
+	width: 100%;
+	height: 40px;
+	align-items: center;
+	justify-content: center;
+	text-align: center;
+	color: #30343a;
+	font-size: 28px;
+	font-weight: 800;
+	border-bottom: 1px solid #dddddd;
+}
+
+.tablet-root .mobilepay-recipient-list {
+	width: 520px;
+	flex-grow: 1;
+	flex-direction: column;
+	overflow: scroll;
+	margin-bottom: 58px;
+}
+
+.tablet-root .mobilepay-recipient {
+	width: 100%;
+	min-height: 34px;
+	border: 0;
+	border-radius: 0;
+	background-color: white;
+	border-bottom: 1px solid #dddddd;
+	align-items: center;
+	justify-content: center;
+	cursor: pointer;
+}
+
+.tablet-root .mobilepay-recipient:hover {
+	background-color: #eef5f7;
+	sound-in: ui.hover;
+}
+
+.tablet-root .mobilepay-recipient.test-recipient {
+	background-color: #f7f7f7;
+}
+
+.tablet-root .mobilepay-recipient label {
+	color: #3c4046;
+	font-size: 26px;
+	font-weight: 400;
+	text-align: center;
+}
+
+.tablet-root .mobilepay-searchbar {
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	height: 58px;
+	align-items: center;
+	justify-content: center;
+	background-color: #103241;
+}
+
+.tablet-root .mobilepay-search,
+.tablet-root .mobilepay-amount {
+	width: 520px;
+	height: 42px;
+	border: 0;
+	border-radius: 0;
+	background-color: #072631;
+	color: white;
+	padding: 0 12px;
+	font-size: 22px;
+}
+
+.tablet-root .mobilepay-target-name {
+	margin-top: 48px;
+	color: #30343a;
+	font-size: 34px;
+	font-weight: 500;
+	text-align: center;
+}
+
+.tablet-root .mobilepay-transfer-title {
+	width: 520px;
+	height: 40px;
+	align-items: center;
+	justify-content: center;
+	text-align: center;
+	color: #30343a;
+	font-size: 28px;
+	font-weight: 800;
+	border-bottom: 1px solid #dddddd;
+}
+
+.tablet-root .mobilepay-test-note {
+	margin-top: 8px;
+	color: #7b8088;
+	font-size: 18px;
+	font-weight: 700;
+	text-align: center;
+}
+
+.tablet-root .mobilepay-amount-display {
+	width: 100%;
+	flex-grow: 1;
+	align-items: center;
+	justify-content: center;
+	background-color: white;
+}
+
+.tablet-root .mobilepay-amount-display label {
+	color: #092d38;
+	font-size: 58px;
+	font-weight: 800;
+	text-align: center;
+}
+
+.tablet-root .mobilepay-keypad {
+	width: 100%;
+	height: 256px;
+	align-items: center;
+	justify-content: flex-start;
+	flex-direction: column;
+	background-color: #103241;
+	padding-top: 0;
+	padding-bottom: 0;
+}
+
+.tablet-root .mobilepay-keypad-row {
+	width: 384px;
+	height: 64px;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+}
+
+.tablet-root .mobilepay-key {
+	width: 128px;
+	height: 64px;
+	border: 0;
+	border-radius: 0;
+	align-items: center;
+	justify-content: center;
+	background-color: #103241;
+	border-left: 1px solid rgba(255, 255, 255, 0.045);
+	border-top: 1px solid rgba(255, 255, 255, 0.045);
+	cursor: pointer;
+}
+
+.tablet-root .mobilepay-key:hover {
+	background-color: #16485c;
+	sound-in: ui.hover;
+}
+
+.tablet-root .mobilepay-key label {
+	color: white;
+	font-size: 54px;
+	font-weight: 800;
+	text-align: center;
+}
+
+.tablet-root .mobilepay-send-key label {
+	color: #61bde2;
+	font-size: 22px;
+	font-weight: 800;
+}
+
+.tablet-root .mobilepay-transfer-view .mobilepay-amount {
+	margin-top: 34px;
+	background-color: #eef1f3;
+	color: #20242a;
+	border-bottom: 2px solid #103241;
+	text-align: center;
+}
+
+.tablet-root .mobilepay-balance {
+	margin-top: 16px;
+	color: #6f747c;
+	font-size: 20px;
+	font-weight: 500;
+}
+
+.tablet-root .mobilepay-send {
+	margin-top: 28px;
+	width: 220px;
+	height: 52px;
+	border: 0;
+	border-radius: 0;
+	background-color: #103241;
+	align-items: center;
+	justify-content: center;
+	cursor: pointer;
+}
+
+.tablet-root .mobilepay-send:hover {
+	background-color: #16485c;
+	sound-in: ui.hover;
+}
+
+.tablet-root .mobilepay-send label {
+	color: white;
+	font-size: 22px;
+	font-weight: 800;
+}

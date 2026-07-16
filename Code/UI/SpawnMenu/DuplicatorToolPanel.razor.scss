@@ -1,0 +1,400 @@
+@import "/UI/Theme.scss";
+
+DuplicatorToolPanel
+{
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+    height: 100%;
+    overflow-y: scroll;
+    padding-right: 4px;
+
+    .dupe-toolbar, .save-strip, .dupe-options, .dupe-info
+    {
+        background-color: #53698111;
+        border-radius: 6px;
+        border: 1px solid rgba( white, 0.04 );
+    }
+
+    .dupe-toolbar
+    {
+        flex-shrink: 0;
+        min-height: 54px;
+        padding: 8px;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .dupe-title
+    {
+        align-items: center;
+        gap: 8px;
+        flex-grow: 1;
+        min-width: 0;
+
+        .tool-icon
+        {
+            font-family: Material Icons;
+            font-size: 26px;
+            color: $color-accent;
+            flex-shrink: 0;
+        }
+
+        .title-copy
+        {
+            flex-direction: column;
+            min-width: 0;
+            flex-grow: 1;
+        }
+
+        h2
+        {
+            padding: 0;
+            margin: 0;
+            font-size: 15px;
+            color: white;
+            opacity: 1;
+            text-transform: none;
+            letter-spacing: 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        small
+        {
+            color: rgba( white, 0.55 );
+            font-size: 12px;
+            font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+    }
+
+    .dupe-actions
+    {
+        gap: 5px;
+        flex-shrink: 0;
+
+        .icon-action
+        {
+            width: 30px;
+            height: 30px;
+            border-radius: 4px;
+            background-color: rgba( white, 0.06 );
+            border: 1px solid rgba( white, 0.06 );
+            color: rgba( white, 0.78 );
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            cursor: pointer;
+
+            .material-icons
+            {
+                font-family: Material Icons;
+                font-size: 17px;
+            }
+
+            &:hover
+            {
+                background-color: rgba( $color-accent, 0.18 );
+                color: white;
+            }
+        }
+    }
+
+    .dupe-browser
+    {
+        height: 210px;
+        flex-shrink: 0;
+        gap: 6px;
+    }
+
+    .folder-list
+    {
+        width: 155px;
+        flex-direction: column;
+        gap: 4px;
+        overflow-y: scroll;
+        background-color: #070b0f66;
+        border-radius: 6px;
+        padding: 6px;
+    }
+
+    .folder
+    {
+        min-height: 34px;
+        align-items: center;
+        gap: 7px;
+        padding: 0 8px;
+        border-radius: 4px;
+        color: rgba( white, 0.78 );
+        background-color: transparent;
+        border: 0;
+        text-align: left;
+        cursor: pointer;
+
+        .material-icons
+        {
+            font-family: Material Icons;
+            color: rgba( $color-accent, 0.8 );
+            font-size: 19px;
+        }
+
+        span:nth-child( 2 )
+        {
+            flex-grow: 1;
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+
+        small
+        {
+            color: rgba( white, 0.45 );
+            font-size: 11px;
+            flex-shrink: 0;
+        }
+
+        &:hover
+        {
+            background-color: rgba( white, 0.06 );
+            color: white;
+        }
+
+        &.active
+        {
+            background-color: rgba( $color-accent, 0.18 );
+            color: white;
+        }
+    }
+
+    .file-list
+    {
+        flex-grow: 1;
+        flex-direction: column;
+        gap: 4px;
+        overflow-y: scroll;
+        background-color: #070b0f44;
+        border-radius: 6px;
+        padding: 6px;
+    }
+
+    .dupe-file
+    {
+        height: 52px;
+        flex-shrink: 0;
+        align-items: center;
+        gap: 7px;
+        padding: 6px;
+        border-radius: 5px;
+        border: 1px solid transparent;
+        background-color: rgba( white, 0.045 );
+        color: white;
+        cursor: pointer;
+
+        &:hover
+        {
+            background-color: rgba( white, 0.075 );
+            border-color: rgba( $color-accent, 0.25 );
+        }
+
+        &.loaded
+        {
+            border-color: rgba( $color-accent, 0.55 );
+            background-color: rgba( $color-accent, 0.13 );
+        }
+
+        .thumb
+        {
+            width: 40px;
+            height: 40px;
+            flex-shrink: 0;
+            border-radius: 4px;
+            background-size: cover;
+            background-position: center;
+            background-color: rgba( white, 0.08 );
+        }
+
+        .file-meta
+        {
+            flex-direction: column;
+            flex-grow: 1;
+            overflow: hidden;
+
+            span
+            {
+                font-size: 12px;
+                white-space: nowrap;
+                text-overflow: ellipsis;
+                overflow: hidden;
+            }
+
+            small
+            {
+                color: rgba( white, 0.48 );
+                font-size: 11px;
+            }
+        }
+
+        IconPanel
+        {
+            width: 28px;
+            height: 28px;
+            border-radius: 4px;
+            color: rgba( white, 0.6 );
+
+            &:hover
+            {
+                color: white;
+                background-color: rgba( #ff5454, 0.18 );
+            }
+        }
+    }
+
+    .empty-folder
+    {
+        flex-grow: 1;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        gap: 4px;
+        color: rgba( white, 0.55 );
+
+        .material-icons
+        {
+            font-family: Material Icons;
+            font-size: 44px;
+            color: rgba( white, 0.28 );
+        }
+    }
+
+    .save-strip
+    {
+        flex-direction: column;
+        flex-shrink: 0;
+        padding: 7px;
+        gap: 6px;
+
+        .save-fields, .save-actions
+        {
+            width: 100%;
+            gap: 6px;
+        }
+
+        .save-fields
+        {
+            height: 36px;
+        }
+
+        .save-actions
+        {
+            height: 34px;
+        }
+
+        .menu-input
+        {
+            flex-grow: 1;
+            min-width: 0;
+        }
+
+        .name-input
+        {
+            flex-grow: 1.25;
+        }
+
+        .menu-action
+        {
+            min-width: 88px;
+            height: 34px;
+            justify-content: center;
+            flex-shrink: 0;
+            white-space: nowrap;
+        }
+
+        .menu-action.primary
+        {
+            flex-grow: 1;
+        }
+    }
+
+    .dupe-options
+    {
+        flex-direction: column;
+        flex-shrink: 0;
+        padding: 6px;
+        gap: 3px;
+    }
+
+    .info-grid
+    {
+        flex-direction: column;
+        gap: 4px;
+        color: rgba( white, 0.65 );
+        font-size: 12px;
+
+        .info-row
+        {
+            min-height: 24px;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 0 6px;
+            border-radius: 4px;
+            background-color: rgba( white, 0.025 );
+
+            span
+            {
+                flex-shrink: 0;
+                color: rgba( white, 0.55 );
+            }
+
+            strong
+            {
+                color: white;
+                font-size: 12px;
+                min-width: 0;
+                flex-grow: 1;
+                justify-content: flex-end;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+        }
+    }
+
+    .dupe-info
+    {
+        flex-direction: column;
+        flex-shrink: 0;
+        padding: 9px;
+        gap: 8px;
+        pointer-events: none;
+        user-select: none;
+
+        .info-title
+        {
+            align-items: center;
+            gap: 6px;
+            color: white;
+
+            .material-icons
+            {
+                font-family: Material Icons;
+                font-size: 18px;
+                color: $color-accent;
+            }
+
+            strong
+            {
+                font-size: 12px;
+            }
+        }
+
+        .info-grid
+        {
+            width: 100%;
+        }
+    }
+}

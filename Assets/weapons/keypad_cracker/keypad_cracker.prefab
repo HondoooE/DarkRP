@@ -1,0 +1,90 @@
+{
+	"RootObject": {
+		"__guid": "d4e5f6a7-c001-4b00-a001-000000000001",
+		"__version": 1,
+		"Flags": 0,
+		"Name": "keypad_cracker",
+		"Position": "0,0,0",
+		"Rotation": "0,0,0,1",
+		"Scale": "1,1,1",
+		"Tags": "",
+		"Enabled": true,
+		"NetworkMode": 1,
+		"NetworkInterpolation": true,
+		"NetworkOrphaned": 1,
+		"OwnerTransfer": 1,
+		"Components": [
+			{
+				"__type": "KeypadCrackerWeapon",
+				"__guid": "d4e5f6a7-c001-4b00-a001-000000000002",
+				"__enabled": true,
+				"DisplayIcon": {
+					"$compiler": "texture",
+					"$source": "svgsource",
+					"data": {
+						"Size": "512,256",
+						"Source": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><svg width=\"512\" height=\"256\" viewBox=\"0 0 512 256\" xmlns=\"http://www.w3.org/2000/svg\"><path fill=\"#ffffff\" transform=\"translate(132, 4) scale(10.3)\" d=\"M17,3H7c-1.1,0-2,.9-2,2v14c0,1.1,.9,2,2,2h10c1.1,0,2-.9,2-2V5c0-1.1-.9-2-2-2ZM9,19h-2v-2h2v2Zm0-4h-2v-2h2v2Zm8,4h-6v-2h6v2Zm-6-4v-2h2v2h-2Zm6,0h-2v-2h2v2Zm0-4H7V5h10v6Z\" fill-rule=\"evenodd\"/></svg>",
+						"Colorize": true,
+						"TargetColor": "1,1,1,1",
+						"Rotate": 0,
+						"FlipVertical": false,
+						"FlipHorizontal": false,
+						"Padding": {
+							"Size": "0,0",
+							"Position": "0,0"
+						}
+					}
+				},
+				"DisplayName": "Keypad Cracker",
+				"HoldType": "HoldItem",
+				"InventoryOrder": 0,
+				"InventorySlot": 2,
+				"OnComponentDestroy": null,
+				"OnComponentDisabled": null,
+				"OnComponentEnabled": null,
+				"OnComponentFixedUpdate": null,
+				"OnComponentStart": null,
+				"OnComponentUpdate": null,
+				"ParentBone": "hold_r",
+				"Value": 1,
+				"ViewModelPrefab": {
+				"_type": "gameobject",
+				"prefab": "weapons/toolgun/toolgun_vm.prefab"
+			},
+				"WorldModelPrefab": {
+					"_type": "gameobject",
+					"prefab": "weapons/toolgun/toolgun_wm.prefab"
+				}
+			}
+		],
+		"Children": [],
+		"__properties": {
+			"NetworkInterpolation": true,
+			"TimeScale": 1,
+			"WantsSystemScene": true,
+			"Metadata": {},
+			"NavMesh": {
+				"Enabled": false,
+				"IncludeStaticBodies": true,
+				"IncludeKeyframedBodies": true,
+				"EditorAutoUpdate": true,
+				"AgentHeight": 64,
+				"AgentRadius": 16,
+				"AgentStepSize": 18,
+				"AgentMaxSlope": 40,
+				"ExcludedBodies": "",
+				"IncludedBodies": ""
+			}
+		},
+		"__variables": []
+	},
+	"ResourceVersion": 2,
+	"ShowInMenu": false,
+	"MenuPath": null,
+	"MenuIcon": null,
+	"DontBreakAsTemplate": false,
+	"__references": [
+		"facepunch.v_first_person_arms_human#122024"
+	],
+	"__version": 2
+}

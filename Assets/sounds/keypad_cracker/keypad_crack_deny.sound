@@ -1,0 +1,17 @@
+{
+  "UI": false,
+  "Volume": "0.80,0.80,0",
+  "Pitch": "1",
+  "Decibels": 55,
+  "SelectionMode": "Random",
+  "Sounds": [
+    "sounds/keypad_cracker/keypad_crack_deny.mp3"
+  ],
+  "Occlusion": true,
+  "AirAbsorption": true,
+  "Transmission": true,
+  "OcclusionRadius": 64,
+  "DistanceAttenuation": true,
+  "Distance": 1200,
+  "MaximumDistance": 400
+}

@@ -1,0 +1,29 @@
+@using Sandbox;
+@using Sandbox.UI;
+@inherits Panel
+@namespace Sandbox
+
+<root>
+    <div class="linker-header">
+        <span class="material-icons">link</span>
+        <div>
+            <h2>#tool.name.linker</h2>
+            <small>#spawnmenu.linker.description</small>
+        </div>
+    </div>
+
+    <div class="linker-action">
+        <Button class="menu-action primary" Icon="link" Text="#spawnmenu.linker.link_all" @onclick=@LinkAllProps />
+        <small>#spawnmenu.linker.link_all_hint</small>
+    </div>
+</root>
+
+@code
+{
+    [Parameter] public LinkerTool Mode { get; set; }
+
+    void LinkAllProps()
+    {
+        Mode?.LinkAllProps();
+    }
+}

@@ -1,0 +1,46 @@
+@using Sandbox
+@using Sandbox.UI
+@inherits PanelComponent
+@namespace Sandbox
+
+<root style="@RootStyle">
+	<label style="@TextStyle">@ScreenText</label>
+</root>
+
+@code
+{
+	TextScreen Screen => GetComponent<TextScreen>();
+
+	string ScreenText => Screen.IsValid() ? Screen.Text : "";
+
+	string RootStyle => "width: 100%; height: 100%; align-items: center; justify-content: center;";
+
+	string TextStyle
+	{
+		get
+		{
+			if ( !Screen.IsValid() )
+				return "";
+
+			var color = ToCssColor( Screen.TextColor );
+			var font = string.IsNullOrWhiteSpace( Screen.FontName ) ? "Poppins" : Screen.FontName;
+			return $"font-family: {font}; font-size: {Screen.TextSize}px; font-weight: 800; color: {color}; text-stroke: 2px rgba(0, 0, 0, 0.85); white-space: pre; text-align: center; transform: scaleX(-1); transform-origin: center;";
+		}
+	}
+
+	static string ToCssColor( Color color )
+	{
+		var r = Math.Clamp( color.r * 255.0f, 0.0f, 255.0f );
+		var g = Math.Clamp( color.g * 255.0f, 0.0f, 255.0f );
+		var b = Math.Clamp( color.b * 255.0f, 0.0f, 255.0f );
+		return $"rgba({r:0}, {g:0}, {b:0}, {color.a:0.###})";
+	}
+
+	protected override int BuildHash()
+	{
+		if ( !Screen.IsValid() )
+			return 0;
+
+		return HashCode.Combine( Screen.Text, Screen.FontName, Screen.TextSize, Screen.TextColor );
+	}
+}

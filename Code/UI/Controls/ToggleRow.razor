@@ -1,0 +1,21 @@
+@using Sandbox;
+@using Sandbox.UI;
+@inherits Panel
+@namespace Sandbox
+
+<root class="toggle-row @(Value ? "checked" : "")" @onclick=@Toggle>
+    <span class="check">@(Value ? "check_box" : "check_box_outline_blank")</span>
+    <label>@Label</label>
+</root>
+
+@code
+{
+    [Parameter] public string Label { get; set; }
+    [Parameter] public bool Value { get; set; }
+    [Parameter] public Action<bool> OnChanged { get; set; }
+
+    void Toggle()
+    {
+        OnChanged?.Invoke( !Value );
+    }
+}

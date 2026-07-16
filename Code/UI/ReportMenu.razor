@@ -1,0 +1,161 @@
+@using Sandbox;
+@using Sandbox.UI;
+@using Sandbox.Utility;
+@namespace Sandbox
+@inherits PanelComponent
+
+<root>
+    @if ( IsOpen )
+    {
+        <div class="report-window">
+            <div class="report-close" @onclick="@Close">x</div>
+
+            <div class="report-brand">
+                <label class="report-brand-main">Nx</label>
+                <label class="report-brand-sub">Rapport</label>
+            </div>
+
+            <div class="report-content">
+                <div class="report-presets">
+                    <button class="preset wide" @onclick="@(() => SubmitPreset( "RDM" ))"><label>RDM</label></button>
+                    <button class="preset wide" @onclick="@(() => SubmitPreset( "RDA" ))"><label>RDA</label></button>
+                    <button class="preset wide" @onclick="@(() => SubmitPreset( "NLR" ))"><label>NLR</label></button>
+                    <button class="preset wide" @onclick="@(() => SubmitPreset( "Stuck" ))"><label>Stuck</label></button>
+
+                    <div class="preset-row">
+                        <button class="preset half" @onclick="@(() => SubmitPreset( "Cop bait" ))"><label>Cop bait</label></button>
+                        <button class="preset half" @onclick="@(() => SubmitPreset( "Propblock" ))"><label>Propblock</label></button>
+                    </div>
+
+                    <div class="preset-row">
+                        <button class="preset half" @onclick="@(() => SubmitPreset( "Job abuse" ))"><label>Job abuse</label></button>
+                        <button class="preset half" @onclick="@(() => SubmitPreset( "Grimt sprog" ))"><label>Grimt sprog</label></button>
+                    </div>
+
+                    <button class="preset wide" @onclick="@(() => SubmitPreset( "CDM" ))"><label>CDM</label></button>
+                </div>
+
+                <div class="report-divider"></div>
+
+                <div class="report-custom">
+                    <div class="custom-title">Eller skriv din egen besked</div>
+                    <TextEntry @ref="MessageEntry"
+                               class="report-message"
+                               Multiline="@true"
+                               Value:bind="@Message"
+                               onsubmit="@SubmitReport" />
+                    <button class="send-button" @onclick="@SubmitReport">
+                        <label>Send</label>
+                    </button>
+                </div>
+            </div>
+        </div>
+    }
+
+</root>
+
+@code
+{
+    public static ReportMenu Instance { get; private set; }
+    public static bool IsOpenLocally => Instance?.IsOpen == true;
+
+    TextEntry MessageEntry = default;
+    string Message = "";
+    bool IsOpen;
+    bool WantsFocus;
+
+    protected override void OnStart()
+    {
+        Instance = this;
+    }
+
+    protected override void OnDestroy()
+    {
+        if ( Instance == this )
+            Instance = null;
+    }
+
+    protected override void OnUpdate()
+    {
+        SetClass( "visible", IsOpen );
+
+        if ( IsOpen && WantsFocus && MessageEntry is not null )
+        {
+            WantsFocus = false;
+            MessageEntry.Focus();
+        }
+    }
+
+    public void OpenReport( string initialMessage = "" )
+    {
+        Message = NormalizeMessage( initialMessage );
+        IsOpen = true;
+        WantsFocus = true;
+        StateHasChanged();
+    }
+
+    void Close()
+    {
+        IsOpen = false;
+        WantsFocus = false;
+        MessageEntry?.Blur();
+        StateHasChanged();
+    }
+
+    void SubmitPreset( string preset )
+    {
+        SubmitReport( preset );
+    }
+
+    void SubmitReport()
+    {
+        SubmitReport( Message );
+    }
+
+    void SubmitReport( string reportMessage )
+    {
+        var message = NormalizeMessage( reportMessage );
+        if ( string.IsNullOrWhiteSpace( message ) )
+            return;
+
+        RequestSubmitReport( message );
+        Close();
+        ReportQueueIndicator.ShowLocal( Scene, message );
+    }
+
+    [Rpc.Host]
+    void RequestSubmitReport( string message )
+    {
+        message = NormalizeMessage( message ).Truncate( 500 );
+        if ( string.IsNullOrWhiteSpace( message ) )
+            return;
+
+        var caller = Rpc.Caller;
+        if ( caller is null )
+            return;
+
+        var chat = Game.ActiveScene?.Get<Chat>();
+        if ( chat is null )
+            return;
+
+        foreach ( var connection in Connection.All )
+        {
+            if ( AdminSystem.Current?.HasAdminAccess( connection ) == true )
+            {
+                chat.AddAdminActionTextTo( connection, "CASE", caller.DisplayName, message );
+            }
+        }
+
+        CaseSystem.SubmitReport( caller, message );
+        chat.AddReportSentTextTo( caller, message );
+    }
+
+    static string NormalizeMessage( string value )
+    {
+        return string.Join( " ", (value ?? string.Empty).Trim().Split( ' ', StringSplitOptions.RemoveEmptyEntries ) );
+    }
+    protected override int BuildHash()
+    {
+        return HashCode.Combine( IsOpen, Message, WantsFocus );
+    }
+}

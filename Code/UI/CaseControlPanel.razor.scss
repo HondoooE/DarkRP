@@ -1,0 +1,251 @@
+CaseControlPanel {
+	position: absolute;
+	right: 5px;
+	bottom: 0;
+	font-family: Arial, sans-serif;
+	pointer-events: none;
+	z-index: 92;
+
+	&.context-menu-open {
+		pointer-events: all;
+		z-index: 1300;
+	}
+
+	.case-control {
+		width: 330px;
+		flex-direction: column;
+		background-color: rgba( #f0f0f0, 0.94 );
+		border: 1px solid rgba( black, 0.3 );
+		box-shadow: 0 5px 16px rgba( black, 0.35 );
+		pointer-events: none;
+	}
+
+	&.context-menu-open .case-control {
+		pointer-events: all;
+	}
+
+	&.context-menu-open button {
+		cursor: pointer;
+		pointer-events: all;
+	}
+
+	.case-control-header {
+		position: relative;
+		height: 28px;
+		align-items: center;
+		background-color: rgba( #333, 0.95 );
+		color: white;
+		font-size: 12px;
+		text-shadow: none;
+	}
+
+	.case-menu-icon,
+	.case-row-icon {
+		width: 38px;
+		height: 100%;
+		align-items: center;
+		justify-content: center;
+		flex-direction: column;
+		gap: 4px;
+		background-color: transparent;
+		border: 0;
+		text-shadow: none;
+
+		span {
+			width: 16px;
+			height: 2px;
+			background-color: rgba( white, 0.9 );
+		}
+	}
+
+	.case-control-header > label {
+		flex-grow: 1;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+		overflow: hidden;
+	}
+
+	.case-isolate {
+		width: 64px;
+		height: 22px;
+		margin-left: auto;
+		margin-right: 5px;
+		align-items: center;
+		justify-content: center;
+		background-color: rgba( #444, 0.95 );
+		border: 1px solid rgba( white, 0.7 );
+		color: white;
+		font-size: 11px;
+		text-shadow: none;
+	}
+
+	.case-control-buttons {
+		height: 48px;
+		padding: 5px;
+		flex-direction: row;
+		gap: 7px;
+
+		> button,
+		.case-split-buttons {
+			flex-grow: 1;
+			width: 0;
+		}
+
+		button {
+			height: 38px;
+			align-items: center;
+			justify-content: center;
+			background-color: #4aa3dc;
+			color: white;
+			font-size: 11px;
+			text-shadow: none;
+		}
+	}
+
+	.case-split-buttons {
+		height: 38px;
+		flex-direction: column;
+		gap: 2px;
+
+		button {
+			width: 100%;
+			height: 18px;
+		}
+	}
+
+	.case-scene-row,
+	.case-footer {
+		position: relative;
+		height: 28px;
+		align-items: center;
+		border-top: 1px solid rgba( black, 0.18 );
+		color: #202020;
+		font-size: 11px;
+		text-shadow: none;
+	}
+
+	.case-scene-row {
+		height: 30px;
+		padding-right: 7px;
+	}
+
+	.case-scene-row .case-row-icon span,
+	.case-footer .case-row-icon span {
+		background-color: rgba( black, 0.75 );
+	}
+
+	.case-footer .case-row-icon {
+		flex-shrink: 0;
+	}
+
+	.case-scene-text,
+	.case-footer > label {
+		flex-grow: 1;
+		width: 0;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	.case-scene-actions {
+		width: 112px;
+		min-width: 112px;
+		height: 24px;
+		justify-content: flex-end;
+		align-items: center;
+		flex-shrink: 0;
+	}
+
+	.case-scene-actions-single {
+		width: 76px;
+		min-width: 76px;
+		height: 24px;
+		justify-content: center;
+		align-items: center;
+		flex-shrink: 0;
+		margin-right: -7px;
+	}
+
+	.case-scene-action,
+	.case-scene-action-single {
+		width: 50px;
+		min-width: 50px;
+		height: 20px;
+		margin-left: 5px;
+		align-items: center;
+		justify-content: center;
+		background-color: #4aa3dc;
+		border: 1px solid rgba( white, 0.45 );
+		box-shadow: inset 0 -1px 0 rgba( black, 0.18 );
+		color: white;
+		font-size: 11px;
+		text-shadow: none;
+		padding: 0;
+
+		label {
+			width: 100%;
+			height: 100%;
+			align-items: center;
+			justify-content: center;
+			background-color: transparent;
+			color: white;
+			text-shadow: none;
+		}
+	}
+
+	.case-scene-action-single {
+		width: 52px;
+		min-width: 52px;
+		margin-left: 0;
+	}
+
+	.case-scene-action-label {
+		width: 100%;
+		height: 100%;
+		align-items: center;
+		justify-content: center;
+		text-align: center;
+	}
+
+	.case-dropdown {
+		position: absolute;
+		width: 112px;
+		flex-direction: column;
+		background-color: rgba( #1d1d1d, 0.96 );
+		border: 1px solid rgba( white, 0.18 );
+		box-shadow: 0 4px 12px rgba( black, 0.35 );
+		z-index: 4;
+
+		button {
+			width: 100%;
+			height: 24px;
+			align-items: center;
+			justify-content: flex-start;
+			padding-left: 7px;
+			background-color: transparent;
+			color: rgba( white, 0.9 );
+			font-size: 11px;
+			text-shadow: none;
+		}
+
+		button:hover {
+			background-color: rgba( #4aa3dc, 0.55 );
+		}
+
+		button.danger {
+			background-color: rgba( #b63331, 0.95 );
+		}
+	}
+
+	.case-dropdown-header {
+		left: 0;
+		right: auto;
+		top: 28px;
+	}
+
+	.case-dropdown-row {
+		left: 0;
+		right: auto;
+		bottom: 28px;
+	}
+}

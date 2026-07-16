@@ -1,0 +1,183 @@
+@using Sandbox;
+@using Sandbox.UI;
+@inherits Panel
+@namespace Sandbox
+
+<root class="material-tool-panel" style="flex-direction: column; width: 100%; height: 100%; gap: 8px; overflow: hidden;">
+	<div class="material-tool-header" style="width: 100%; min-height: 58px; flex-shrink: 0; align-items: center; justify-content: space-between; background-color: #53698111; border-radius: 6px; padding: 8px;">
+		<div class="material-tool-title" style="flex-grow: 1; flex-shrink: 1; align-items: center; gap: 8px; min-width: 0;">
+			<div style="width: 24px; height: 24px; flex-shrink: 0; border-radius: 50%; background-image: url( @SelectedThumb ); background-size: contain; background-repeat: no-repeat; background-position: center; background-color: transparent;"></div>
+			<div class="material-title-copy" style="flex-direction: column; flex-grow: 1; flex-shrink: 1; min-width: 0;">
+				<div style="font-size: 15px; line-height: 18px; color: white; font-weight: 800; white-space: nowrap;">Material</div>
+				<div class="material-subtitle" style="width: 100%; color: rgba(255, 255, 255, 0.58); font-size: 12px; font-weight: 500; white-space: nowrap; text-overflow: ellipsis; overflow: hidden;">@SelectedName</div>
+			</div>
+		</div>
+
+		<div class="material-reset" Tooltip="#tool.hint.material.reset" @onclick=@ClearSelection style="width: 32px; height: 32px; flex-shrink: 0; align-items: center; justify-content: center; border-radius: 6px; background-color: #53698122; color: white; font-size: 11px; cursor: pointer;">
+			Reset
+		</div>
+	</div>
+
+	<div class="material-tool-controls" style="width: 100%; flex-shrink: 0; flex-direction: column; gap: 5px;">
+		<div class="material-field-label" style="width: 100%; flex-shrink: 0; color: rgba(255, 255, 255, 0.58); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Material to apply:</div>
+		<div class="selected-material" style="width: 100%; height: 38px; flex-shrink: 0; align-items: center; gap: 8px; padding: 6px; border-radius: 6px; background-color: #53698111;">
+			<div class="selected-preview" style="width: 24px; height: 24px; flex-shrink: 0; border-radius: 50%; background-image: url( @SelectedThumb ); background-size: contain; background-repeat: no-repeat; background-position: center; background-color: transparent;"></div>
+			<div class="selected-name" style="flex-grow: 1; flex-shrink: 1; min-width: 0; white-space: nowrap; text-overflow: ellipsis; overflow: hidden;">@SelectedName</div>
+		</div>
+
+		<div class="material-field-label" style="width: 100%; flex-shrink: 0; color: rgba(255, 255, 255, 0.58); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Quick Filter:</div>
+		<TextEntry class="menu-input material-filter" style="width: 100%; flex-shrink: 0;" Value:bind=@Filter HasClearButton />
+	</div>
+
+	<div class="material-grid" style="flex-grow: 1; width: 100%; flex-direction: row; flex-wrap: wrap; align-content: flex-start; gap: 4px; overflow-y: scroll; overflow-x: hidden;">
+		@foreach ( var entry in FilteredMaterials )
+		{
+			<div @key=@entry.Path class="material-cell" style="width: 24%; height: 88px; flex-shrink: 0; padding: 2px;">
+				<div class="material-swatch @(IsSelected( entry ) ? "active" : "")" Tooltip="@entry.Path" @onclick=@(() => SelectMaterial( entry.Path )) style="@GetSwatchStyle( entry )">
+					<div class="material-ball" style="width: 44px; height: 44px; flex-shrink: 0; border-radius: 50%; background-image: url( @entry.ThumbUrl ); background-size: contain; background-repeat: no-repeat; background-position: center; background-color: transparent;"></div>
+					<div class="material-caption" style="width: 100%; font-size: 9px; line-height: 10px; text-align: center; white-space: nowrap; text-overflow: ellipsis; overflow: hidden;">@entry.Name</div>
+				</div>
+			</div>
+		}
+	</div>
+</root>
+
+@code
+{
+	[Parameter]
+	public MaterialTool Mode { get; set; }
+
+	string Filter { get; set; }
+	List<MaterialEntry> Materials { get; set; } = new();
+	bool LoadedCloudMaterials { get; set; }
+
+	IEnumerable<MaterialEntry> FilteredMaterials
+	{
+		get
+		{
+			if ( string.IsNullOrWhiteSpace( Filter ) )
+				return Materials;
+
+			var query = Filter.Trim();
+			return Materials.Where( x => x.Name.Contains( query, StringComparison.OrdinalIgnoreCase )
+				|| x.Path.Contains( query, StringComparison.OrdinalIgnoreCase ) );
+		}
+	}
+
+	string SelectedName => GetDisplayName( Mode?.SelectedMaterial );
+	string SelectedThumb => GetSelectedThumb();
+
+	protected override void OnParametersSet()
+	{
+		if ( Materials.Count > 0 ) return;
+
+		var resourceMaterials = ResourceLibrary.GetAll<Resource>()
+			.Where( IsMaterialPickerResource )
+			.Select( x => x.ResourcePath );
+
+		var loadedMaterials = ResourceLibrary.GetAll<Material>()
+			.Where( x => !string.IsNullOrWhiteSpace( x.ResourcePath ) )
+			.Select( x => x.ResourcePath );
+
+		Materials = GetCatalogMaterials()
+			.Concat( resourceMaterials.Concat( loadedMaterials )
+			.Where( x => !string.IsNullOrWhiteSpace( x ) )
+			.Select( x => new MaterialEntry( x, GetDisplayName( x ), $"thumb:{x}" ) ) )
+			.DistinctBy( x => x.Path )
+			.OrderBy( x => x.Name )
+			.ToList();
+
+		if ( !LoadedCloudMaterials )
+			_ = LoadCloudMaterials();
+	}
+
+	async Task LoadCloudMaterials()
+	{
+		LoadedCloudMaterials = true;
+
+		var result = await Package.FindAsync( "sort:popular type:material" );
+		if ( result?.Packages is null )
+			return;
+
+		var cloudMaterials = result.Packages
+			.Where( x => !string.IsNullOrWhiteSpace( x.FullIdent ) )
+			.Select( x => new MaterialEntry( x.FullIdent, x.Title, x.Thumb ) );
+
+		Materials = Materials.Concat( cloudMaterials )
+			.DistinctBy( x => x.Path )
+			.OrderBy( x => x.Name )
+			.ToList();
+
+		StateHasChanged();
+	}
+
+	void SelectMaterial( string path )
+	{
+		if ( Mode is null ) return;
+
+		Mode.SelectedMaterial = path;
+		Mode.SaveCookies();
+		StateHasChanged();
+	}
+
+	void ClearSelection()
+	{
+		if ( Mode is null ) return;
+
+		Mode.SelectedMaterial = null;
+		Mode.SaveCookies();
+		StateHasChanged();
+	}
+
+	bool IsSelected( MaterialEntry material )
+	{
+		return string.Equals( Mode?.SelectedMaterial, material.Path, StringComparison.OrdinalIgnoreCase );
+	}
+
+	string GetSwatchStyle( MaterialEntry material )
+	{
+		var selected = IsSelected( material );
+		var background = selected ? "rgba(0, 148, 255, 0.22)" : "#53698111";
+		var border = selected ? "#0094ff" : "transparent";
+
+		background = selected ? background : "transparent";
+
+		return $"flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 100%; height: 84px; flex-shrink: 0; padding: 5px; border-radius: 6px; background-color: {background}; border: 1px solid {border}; color: white; cursor: pointer;";
+	}
+
+	static string GetDisplayName( string path )
+	{
+		if ( string.IsNullOrWhiteSpace( path ) )
+			return "None";
+
+		return System.IO.Path.GetFileNameWithoutExtension( path ) ?? path;
+	}
+
+	string GetSelectedThumb()
+	{
+		var selected = Materials.FirstOrDefault( x => string.Equals( x.Path, Mode?.SelectedMaterial, StringComparison.OrdinalIgnoreCase ) );
+		if ( selected is not null )
+			return selected.ThumbUrl;
+
+		return string.IsNullOrWhiteSpace( Mode?.SelectedMaterial )
+			? string.Empty
+			: $"thumb:{Mode.SelectedMaterial}";
+	}
+
+	static bool IsMaterialPickerResource( Resource resource )
+	{
+		if ( resource is null || string.IsNullOrWhiteSpace( resource.ResourcePath ) )
+			return false;
+
+		var extension = System.IO.Path.GetExtension( resource.ResourcePath )?.TrimStart( '.' );
+		return extension.Equals( "material", StringComparison.OrdinalIgnoreCase )
+			|| extension.Equals( "vmat", StringComparison.OrdinalIgnoreCase );
+	}
+
+	static IEnumerable<MaterialEntry> GetCatalogMaterials()
+	{
+		yield return new MaterialEntry( "materials/w210/wood.vmat", "Wood", "/ui/materials/wood.webp" );
+	}
+
+	record MaterialEntry( string Path, string Name, string ThumbUrl );
+}

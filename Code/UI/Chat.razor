@@ -1,0 +1,630 @@
+﻿@using Sandbox;
+@using Sandbox.UI;
+@using Sandbox.Utility
+@namespace Sandbox
+@inherits PanelComponent
+
+<root>
+
+    <div class="closed-output">
+        @foreach (var entry in VisibleClosedEntries)
+        {
+            <div class="chat_line">
+                @if ( IsAdminActionEntry( entry ) )
+                {
+                    <div class="admin-action-prefix @GetAdminActionPrefixClass(entry)">@entry.author:</div>
+                    <div class="admin-action-name">@entry.subject</div>
+                    <div class="message">@entry.action</div>
+                }
+                else if ( IsCaseInfoTitleEntry( entry ) )
+                {
+                    <div class="case-info-pipe">|</div>
+                    <div class="case-info-title">@GetCaseInfoText( entry.author )</div>
+                }
+                else if ( IsCaseInfoEntry( entry ) )
+                {
+                    <div class="case-info-pipe">|</div>
+                    <div class="case-info-label">@GetCaseInfoText( entry.author ):</div>
+                    <div class="case-info-value @entry.subject">@entry.message</div>
+                }
+                else if ( IsReportSentEntry( entry ) )
+                {
+                    <div class="report-sent-prefix">@entry.author:</div>
+                    <div class="message">@entry.message</div>
+                }
+                else
+                {
+                    <div class="author @GetAuthorClass(entry)">@entry.author:</div>
+                    <div class="message">@entry.message</div>
+                }
+            </div>
+        }
+    </div>
+
+    <div class="chat-window"
+         @onmouseleave="@StopScrollbarDrag"
+         @onmouseup="@StopScrollbarDrag">
+        <div class="chat-filter">Filtre</div>
+        <div class="scroll-button up" onclick="@ScrollOpenChatUp">▲</div>
+        <div class="scroll-track">
+            @foreach ( var scrollStep in ScrollSteps )
+            {
+                <div class="scroll-zone"
+                     @onmousedown="@(() => StartScrollbarDrag( scrollStep ))"
+                     @onmouseover="@(() => ContinueScrollbarDrag( scrollStep ))"></div>
+            }
+        </div>
+        <div class="scroll-thumb" style="@GetScrollThumbStyle()"></div>
+        <div class="scroll-button down" onclick="@ScrollOpenChatDown">▼</div>
+
+        <div class="output">
+        @foreach (var entry in VisibleOpenEntries)
+        {
+            <div class="chat_line">
+                @if ( IsAdminActionEntry( entry ) )
+                {
+                    <div class="admin-action-prefix @GetAdminActionPrefixClass(entry)">@entry.author:</div>
+                    <div class="admin-action-name">@entry.subject</div>
+                    <div class="message">@entry.action</div>
+                }
+                else if ( IsCaseInfoTitleEntry( entry ) )
+                {
+                    <div class="case-info-pipe">|</div>
+                    <div class="case-info-title">@GetCaseInfoText( entry.author )</div>
+                }
+                else if ( IsCaseInfoEntry( entry ) )
+                {
+                    <div class="case-info-pipe">|</div>
+                    <div class="case-info-label">@GetCaseInfoText( entry.author ):</div>
+                    <div class="case-info-value @entry.subject">@entry.message</div>
+                }
+                else if ( IsReportSentEntry( entry ) )
+                {
+                    <div class="report-sent-prefix">@entry.author:</div>
+                    <div class="message">@entry.message</div>
+                }
+                else
+                {
+                    <div class="author @GetAuthorClass(entry)">@entry.author:</div>
+                    <div class="message">@entry.message</div>
+                }
+            </div>
+        }
+        </div>
+    </div>
+
+    <div class="input">
+        <label>Sig :</label>
+        <TextEntry @ref="InputBox" onsubmit="@ChatFinished"></TextEntry>
+        @if (Suggestions.Count > 0)
+        {
+            <div class="command_preview">
+                @foreach (var suggestion in Suggestions)
+                {
+                    <div class="command_suggestion">
+                        <div class="command_usage">@suggestion.Usage</div>
+                        <div class="command_description">@suggestion.Description</div>
+                        @if (!string.IsNullOrWhiteSpace(suggestion.AccessText))
+                        {
+                            <div class="command_access">@suggestion.AccessText</div>
+                        }
+                    </div>
+                }
+            </div>
+        }
+    </div>
+
+</root>
+
+@code
+{
+    TextEntry InputBox = default;
+    string LastInputText = "";
+    bool LastInputFocused;
+    bool IsOpen;
+    TimeUntil CanSubmitChat;
+    const int MaxEntries = 50;
+    const float ClosedMessageLifetime = 8.0f;
+    const int MaxOpenVisibleEntries = 8;
+    int OpenScrollOffset;
+    bool IsDraggingScrollbar;
+
+    public static bool IsOpenLocally { get; private set; }
+
+    public record Entry( ulong steamid, string author, string message, RealTimeSince timeSinceAdded, string kind = "", string subject = "", string action = "" );
+    List<Entry> Entries = new();
+    List<ChatCommandPreview> Suggestions = new();
+    IEnumerable<Entry> VisibleClosedEntries => Entries
+        .Where( entry => entry.timeSinceAdded < ClosedMessageLifetime )
+        .TakeLast( 7 );
+    IEnumerable<Entry> VisibleOpenEntries => Entries
+        .Skip( Math.Max( 0, Entries.Count - MaxOpenVisibleEntries - OpenScrollOffset ) )
+        .Take( MaxOpenVisibleEntries );
+    IEnumerable<int> ScrollSteps => Enumerable.Range( 0, Math.Max( 1, Entries.Count - MaxOpenVisibleEntries + 1 ) );
+
+    protected override void OnUpdate()
+    {
+        if (InputBox is null)
+            return;
+
+        Panel.AcceptsFocus = false;
+
+        if ( Input.Pressed( "chat" ) && !IsOpen )
+        {
+            OpenChat();
+        }
+
+        UpdateCommandSuggestions();
+
+        SetClass( "open", IsOpen );
+        SetClass( "hide", Player.FindLocalPlayer()?.WantsHideHud ?? false );
+    }
+
+    void ChatFinished()
+    {
+        if ( !IsOpen || !CanSubmitChat )
+            return;
+
+        var text = InputBox.Text;
+        InputBox.Text = "";
+        CloseChat();
+
+        if (string.IsNullOrWhiteSpace(text))
+            return;
+
+        if ( TryOpenReportFromChat( text ) )
+        {
+            StateHasChanged();
+            return;
+        }
+
+        if (ChatCommandSystem.IsCommandInput(text))
+        {
+            RequestRunCommand(text);
+            StateHasChanged();
+            return;
+        }
+
+        RequestSendChat( text );
+    }
+
+    bool TryOpenReportFromChat( string text )
+    {
+        text = text?.Trim() ?? "";
+        if ( !text.StartsWith( "@" ) )
+            return false;
+
+        var reportText = text[1..].Trim();
+        if ( reportText == "." )
+            reportText = "";
+
+        Game.ActiveScene?.Get<ReportMenu>()?.OpenReport( reportText );
+        return true;
+    }
+
+    void UpdateCommandSuggestions()
+    {
+        var text = InputBox.Text ?? "";
+        var focused = IsOpen && InputBox.HasFocus;
+        if (text == LastInputText && focused == LastInputFocused)
+            return;
+
+        LastInputText = text;
+        LastInputFocused = focused;
+        Suggestions = focused
+            ? ChatCommandSystem.GetPreviews(text, Player.FindLocalPlayer()).ToList()
+            : new();
+        StateHasChanged();
+    }
+
+    void OpenChat()
+    {
+        IsOpen = true;
+        IsOpenLocally = true;
+        OpenScrollOffset = 0;
+        CanSubmitChat = 0.15f;
+        InputBox.Focus();
+        StateHasChanged();
+    }
+
+    void CloseChat()
+    {
+        IsOpen = false;
+        IsOpenLocally = false;
+        IsDraggingScrollbar = false;
+        InputBox.Blur();
+        Suggestions.Clear();
+        LastInputText = "";
+        LastInputFocused = false;
+        StateHasChanged();
+    }
+
+    protected override void OnMouseWheel( Vector2 delta )
+    {
+        if ( !IsOpen || MathF.Abs( delta.y ) < 0.01f )
+            return;
+
+        ScrollOpenChat( delta.y > 0 ? -1 : 1 );
+    }
+
+    void ScrollOpenChatUp()
+    {
+        ScrollOpenChat( 1 );
+    }
+
+    void ScrollOpenChatDown()
+    {
+        ScrollOpenChat( -1 );
+    }
+
+    void ScrollOpenChat( int direction )
+    {
+        var maxOffset = Math.Max( 0, Entries.Count - MaxOpenVisibleEntries );
+        var nextOffset = Math.Clamp( OpenScrollOffset + direction, 0, maxOffset );
+
+        if ( nextOffset == OpenScrollOffset )
+            return;
+
+        OpenScrollOffset = nextOffset;
+        StateHasChanged();
+    }
+
+    void StartScrollbarDrag( int step )
+    {
+        IsDraggingScrollbar = true;
+        SetScrollbarOffsetFromStep( step );
+    }
+
+    void ContinueScrollbarDrag( int step )
+    {
+        if ( !IsDraggingScrollbar )
+            return;
+
+        SetScrollbarOffsetFromStep( step );
+    }
+
+    void StopScrollbarDrag()
+    {
+        IsDraggingScrollbar = false;
+    }
+
+    void SetScrollbarOffsetFromStep( int step )
+    {
+        var maxOffset = Math.Max( 0, Entries.Count - MaxOpenVisibleEntries );
+        if ( maxOffset <= 0 )
+        {
+            OpenScrollOffset = 0;
+            StateHasChanged();
+            return;
+        }
+
+        var nextOffset = Math.Clamp( maxOffset - step, 0, maxOffset );
+        if ( nextOffset == OpenScrollOffset )
+            return;
+
+        OpenScrollOffset = nextOffset;
+        StateHasChanged();
+    }
+
+    protected override void OnDestroy()
+    {
+        if ( IsOpen )
+        {
+            IsOpenLocally = false;
+        }
+    }
+
+	[Rpc.Host]
+    public void RequestRunCommand( string message )
+    {
+        message = message.Truncate(300);
+
+        if (string.IsNullOrWhiteSpace(message))
+            return;
+
+        ChatCommandSystem.TryExecute(Rpc.Caller, message);
+    }
+
+	[Rpc.Host]
+    public void RequestSendChat( string message )
+    {
+        message = message.Truncate(300);
+
+        if (string.IsNullOrWhiteSpace(message))
+            return;
+
+        if (GameManager.IsChatGagged(Rpc.Caller))
+        {
+            AddSystemTextTo(Rpc.Caller, "You are gagged.", "!");
+            return;
+        }
+
+        BroadcastPlayerText(Rpc.Caller, message);
+    }
+
+    [ConCmd( "say" )]
+    private static void Say( string msg )
+    {
+       var chat = Game.ActiveScene.GetAll<Chat>()
+                                .FirstOrDefault();
+
+       if ( Application.IsDedicatedServer )
+       {
+           chat.AddSystemText( msg );
+       }
+       else
+       {
+           chat.AddSystemText( msg );
+       }
+    }
+
+    public void BroadcastPlayerText( Connection source, string message )
+    {
+        message = message.Truncate( 300 );
+
+        if (string.IsNullOrWhiteSpace(message))
+            return;
+
+        var author = source.DisplayName;
+        var steamid = source.SteamId;
+
+		Log.Info($"{author}: {message}");
+
+		if ( source == Connection.Local && message.Contains( "colmore", StringComparison.OrdinalIgnoreCase ) )
+		{
+			Sandbox.Services.Stats.Increment( "secret_phrase", 1 );
+        }
+
+        var filteredName = Steam.FilterName(author, steamid);
+        message = Steam.FilterChat(message, steamid);
+
+        AddText(steamid, filteredName, message);
+	}
+
+	[Rpc.Broadcast]
+    public void AddText( ulong steamid, string author, string message )
+    {
+        message = message.Truncate( 300 );
+
+        if (string.IsNullOrWhiteSpace(message))
+            return;
+
+        AddEntry(new Entry(steamid, author, message, 0.0f));
+        StateHasChanged();
+    }
+
+	[Rpc.Broadcast( NetFlags.HostOnly )]
+    public void AddSystemText( string message, string icon = "ℹ️" )
+    {
+        message = message.Truncate(300);
+
+        if (string.IsNullOrWhiteSpace(message))
+            return;
+
+        AddEntry(new Entry(0, icon, message, 0.0f));
+        StateHasChanged();
+    }
+
+	[Rpc.Broadcast( NetFlags.HostOnly )]
+    public void AddTeleportText( string subject, string action )
+    {
+        subject = subject?.Trim().Truncate( 64 ) ?? "";
+        action = action?.Trim().Truncate( 220 ) ?? "";
+
+        if ( string.IsNullOrWhiteSpace( subject ) || string.IsNullOrWhiteSpace( action ) )
+            return;
+
+        AddEntry( new Entry( 0, "TP", "", 0.0f, "tp", subject, action ) );
+        StateHasChanged();
+    }
+
+	[Rpc.Broadcast( NetFlags.HostOnly )]
+    public void AddAdminActionText( string prefix, string subject, string action )
+    {
+        prefix = prefix?.Trim().TrimEnd( ':' ).Truncate( 16 ) ?? "";
+        subject = subject?.Trim().Truncate( 64 ) ?? "";
+        action = action?.Trim().Truncate( 220 ) ?? "";
+
+        if ( string.IsNullOrWhiteSpace( prefix ) || string.IsNullOrWhiteSpace( subject ) || string.IsNullOrWhiteSpace( action ) )
+            return;
+
+        AddEntry( new Entry( 0, prefix.ToUpperInvariant(), "", 0.0f, prefix.ToLowerInvariant(), subject, action ) );
+        StateHasChanged();
+    }
+
+	[Rpc.Broadcast( NetFlags.HostOnly )]
+    public void AddReportSentText( string message )
+    {
+        message = message?.Trim().Truncate( 300 ) ?? "";
+
+        if ( string.IsNullOrWhiteSpace( message ) )
+            return;
+
+        AddEntry( new Entry( 0, "Dig til staff", message, 0.0f, "report-sent" ) );
+        StateHasChanged();
+    }
+
+	[Rpc.Broadcast( NetFlags.HostOnly )]
+    public void AddCaseTakenInfoText( string reporterName, string steamId, string message )
+    {
+        reporterName = reporterName?.Trim().Truncate( 64 ) ?? "";
+        steamId = steamId?.Trim().Truncate( 64 ) ?? "";
+        message = message?.Trim().Truncate( 300 ) ?? "";
+
+        if ( string.IsNullOrWhiteSpace( reporterName ) || string.IsNullOrWhiteSpace( steamId ) || string.IsNullOrWhiteSpace( message ) )
+            return;
+
+        AddEntry( new Entry( 0, "---- NY CASE", "", 0.0f, "case-info-title" ) );
+        AddEntry( new Entry( 0, "Navn", reporterName, 0.0f, "case-info", "name" ) );
+        AddEntry( new Entry( 0, "SteamID", steamId, 0.0f, "case-info", "steamid" ) );
+        AddEntry( new Entry( 0, "Besked", message, 0.0f, "case-info", "message" ) );
+        AddEntry( new Entry( 0, "--------------", "", 0.0f, "case-info-title" ) );
+        StateHasChanged();
+    }
+
+    void AddEntry( Entry entry )
+    {
+        Entries.Add( entry );
+
+        if ( Entries.Count > MaxEntries )
+        {
+            Entries.RemoveRange( 0, Entries.Count - MaxEntries );
+        }
+
+        OpenScrollOffset = Math.Clamp( OpenScrollOffset, 0, Math.Max( 0, Entries.Count - MaxOpenVisibleEntries ) );
+    }
+
+    public void AddSystemTextTo( Connection target, string message, string icon = "ℹ️" )
+    {
+        if (!Networking.IsHost || target is null)
+            return;
+
+        using (Rpc.FilterInclude(target))
+        {
+            AddSystemText(message, icon);
+        }
+    }
+
+    public void AddTeleportTextTo( Connection target, string subject, string action )
+    {
+        if ( !Networking.IsHost || target is null )
+            return;
+
+        using ( Rpc.FilterInclude( target ) )
+        {
+            AddTeleportText( subject, action );
+        }
+    }
+
+    public void AddAdminActionTextTo( Connection target, string prefix, string subject, string action )
+    {
+        if ( !Networking.IsHost || target is null )
+            return;
+
+        using ( Rpc.FilterInclude( target ) )
+        {
+            AddAdminActionText( prefix, subject, action );
+        }
+    }
+
+    public void AddReportSentTextTo( Connection target, string message )
+    {
+        if ( !Networking.IsHost || target is null )
+            return;
+
+        using ( Rpc.FilterInclude( target ) )
+        {
+            AddReportSentText( message );
+        }
+    }
+
+    public void AddCaseTakenInfoTextTo( Connection target, string reporterName, string steamId, string message )
+    {
+        if ( !Networking.IsHost || target is null )
+            return;
+
+        using ( Rpc.FilterInclude( target ) )
+        {
+            AddCaseTakenInfoText( reporterName, steamId, message );
+        }
+    }
+
+    public void AddTeleportTextToAllExcept( Connection excludedTarget, string subject, string action )
+    {
+        if ( !Networking.IsHost )
+            return;
+
+        foreach ( var connection in Connection.All )
+        {
+            if ( connection == excludedTarget )
+                continue;
+
+            AddTeleportTextTo( connection, subject, action );
+        }
+    }
+
+    string GetAuthorClass( Entry entry )
+    {
+        if ( entry.steamid == 0 )
+            return "system";
+
+        return "player";
+    }
+
+    bool IsAdminActionEntry( Entry entry )
+    {
+        return string.Equals( entry.kind, "tp", StringComparison.OrdinalIgnoreCase )
+            || string.Equals( entry.kind, "hp", StringComparison.OrdinalIgnoreCase )
+            || string.Equals( entry.kind, "armor", StringComparison.OrdinalIgnoreCase );
+    }
+
+    bool IsReportSentEntry( Entry entry )
+    {
+        return string.Equals( entry.kind, "report-sent", StringComparison.OrdinalIgnoreCase );
+    }
+
+    bool IsCaseInfoTitleEntry( Entry entry )
+    {
+        return string.Equals( entry.kind, "case-info-title", StringComparison.OrdinalIgnoreCase );
+    }
+
+    bool IsCaseInfoEntry( Entry entry )
+    {
+        return string.Equals( entry.kind, "case-info", StringComparison.OrdinalIgnoreCase );
+    }
+
+    string GetCaseInfoText( string value )
+    {
+        return (value ?? "").TrimStart( '|', ' ' );
+    }
+
+    string GetAdminActionPrefixClass( Entry entry )
+    {
+        return string.Equals( entry.kind, "tp", StringComparison.OrdinalIgnoreCase )
+            ? "tp"
+            : "utility";
+    }
+
+    string GetScrollThumbStyle()
+    {
+        var maxOffset = Math.Max( 0, Entries.Count - MaxOpenVisibleEntries );
+        if ( maxOffset == 0 )
+            return "top: 54px; height: 112px;";
+
+        var progress = 1.0f - (OpenScrollOffset / (float)maxOffset);
+        var trackTop = 54.0f;
+        var trackHeight = 110.0f;
+        var thumbHeight = MathF.Max( 28.0f, trackHeight * (MaxOpenVisibleEntries / (float)Entries.Count) );
+        var top = trackTop + (trackHeight - thumbHeight) * progress;
+
+        return $"top: {top}px; height: {thumbHeight}px;";
+    }
+
+    protected override int BuildHash()
+    {
+        var hash = new HashCode();
+        hash.Add( IsOpen );
+        hash.Add( OpenScrollOffset );
+        hash.Add( Entries.Count );
+        hash.Add( Suggestions.Count );
+        hash.Add( Player.FindLocalPlayer()?.WantsHideHud ?? false );
+
+        if ( !IsOpen )
+        {
+            hash.Add( MathF.Floor( Time.Now ) );
+        }
+
+        foreach ( var entry in Entries )
+        {
+            hash.Add( entry.steamid );
+            hash.Add( entry.author );
+            hash.Add( entry.message );
+            hash.Add( entry.kind );
+            hash.Add( entry.subject );
+            hash.Add( entry.action );
+        }
+
+        return hash.ToHashCode();
+    }
+
+}

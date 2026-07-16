@@ -1,0 +1,44 @@
+@import "/UI/Theme.scss";
+
+Inventory
+{
+    position: absolute;
+    top: $deadzone-y;
+    left: 0;
+    width: 100%;
+    justify-content: center;
+    font-size: 18px;
+    color: $color-accent;
+    gap: 4px;
+    z-index: 1050;
+    pointer-events: none;
+    opacity: 1;
+    transition: opacity 0.16s ease, transform 0.16s ease;
+
+    &.hidden
+    {
+        opacity: 0;
+        transform: translateY( -18px );
+    }
+
+    &.spawnmenu-open
+    {
+        opacity: 0.75;
+        transform: translateY( -32px );
+
+        HotbarPresetsButton
+        {
+            opacity: 1;
+        }
+
+        InventorySlot .index
+        {
+            opacity: 0;
+        }
+    }
+
+    &.hidden.spawnmenu-open
+    {
+        opacity: 0;
+    }
+}

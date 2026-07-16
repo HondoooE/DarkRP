@@ -1,0 +1,107 @@
+{
+	"RootObject": {
+		"__guid": "c1c2c3c4-d5d6-4e7e-8f8f-9a9acccccccc",
+		"__version": 1,
+		"Flags": 0,
+		"Name": "taser",
+		"Position": "0,0,0",
+		"Rotation": "0,0,0,1",
+		"Scale": "1,1,1",
+		"Tags": "",
+		"Enabled": true,
+		"NetworkMode": 1,
+		"NetworkInterpolation": true,
+		"NetworkOrphaned": 1,
+		"OwnerTransfer": 1,
+		"Components": [
+			{
+				"__type": "TaserWeapon",
+				"__guid": "d1d2d3d4-e5e6-4f7f-8a8a-9b9bdddddddd",
+				"__enabled": true,
+				"AmmoResource": null,
+				"CanCancelReload": false,
+				"ClipContents": 0,
+				"ClipMaxSize": 0,
+				"Damage": 0,
+				"DeployTime": 0.5,
+				"DisplayIcon": {
+					"$compiler": "texture",
+					"$source": "svgsource",
+					"data": {
+						"Size": "512,512",
+						"Source": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><path d=\"M11 21h-1l1-7H7.5c-.58 0-.57-.32-.38-.66.19-.34.05-.08.07-.12C8.48 10.94 10.42 7.54 13 3h1l-1 7h3.5c.49 0 .56.33.47.51l-.07.15C12.96 17.55 11 21 11 21z\"/></svg>",
+						"Colorize": true,
+						"TargetColor": "1,1,1,1",
+						"Rotate": 0,
+						"FlipVertical": false,
+						"FlipHorizontal": false,
+						"Padding": {
+							"Size": "0,0",
+							"EdgeSize": "0,0"
+						}
+					},
+					"compiled": "textures/generated/svgsource/taser_icon.vtex"
+				},
+				"DisplayName": "Taser",
+				"FireSound": "sounds/taser/taser_shock.sound",
+				"HitSound": "sounds/taser/taser_shock.sound",
+				"HoldType": "Pistol",
+				"IncrementalReloading": false,
+				"InventoryOrder": 6,
+				"InventorySlot": 2,
+				"IsSelfAmmo": false,
+				"OnComponentDestroy": null,
+				"OnComponentDisabled": null,
+				"OnComponentEnabled": null,
+				"OnComponentFixedUpdate": null,
+				"OnComponentStart": null,
+				"OnComponentUpdate": null,
+				"ParentBone": "hold_r",
+				"PrimaryFireRate": 15,
+				"Range": 250,
+				"RechargeSeconds": 15,
+				"ReloadTime": 0,
+				"SecondaryFireRate": 0.2,
+				"StartingAmmo": 0,
+				"UsesAmmo": false,
+				"UsesClips": false,
+				"Value": 0,
+				"ViewModelPrefab": {
+					"_type": "gameobject",
+					"prefab": "weapons/taser/taser_vm.prefab"
+				},
+				"WorldModelPrefab": {
+					"_type": "gameobject",
+					"prefab": "weapons/taser/taser_wm.prefab"
+				}
+			}
+		],
+		"Children": [],
+		"__properties": {
+			"NetworkInterpolation": true,
+			"TimeScale": 1,
+			"WantsSystemScene": true,
+			"Metadata": {},
+			"NavMesh": {
+				"Enabled": false,
+				"IncludeStaticBodies": true,
+				"IncludeKeyframedBodies": true,
+				"EditorAutoUpdate": true,
+				"AgentHeight": 64,
+				"AgentRadius": 16,
+				"AgentStepSize": 18,
+				"AgentMaxSlope": 40,
+				"ExcludedBodies": "",
+				"IncludedBodies": ""
+			}
+		},
+		"__variables": []
+	},
+	"ResourceVersion": 2,
+	"ShowInMenu": false,
+	"MenuPath": null,
+	"MenuIcon": null,
+	"DontBreakAsTemplate": false,
+	"__references": [],
+	"__version": 2
+}

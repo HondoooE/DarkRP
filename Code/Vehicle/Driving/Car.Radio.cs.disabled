@@ -1,0 +1,129 @@
+using Sandbox.Audio;
+
+namespace Sandbox.Driving;
+
+public sealed partial class Car : IRadioListener
+{
+	private static Mixer RadioMixer = Mixer.FindMixerByName( "Radio" );
+	private MusicPlayer MusicPlayer;
+
+	[Sync] public RadioEntry CurrentRadio { get; private set; }
+	private string _loadedUrl;
+
+	// Range at which a *remote* vehicle's radio is audible. The MusicPlayer's
+	// own Falloff curve still drives the actual attenuation; this is the
+	// outer bound that decides whether we even bother instantiating the
+	// stream. Slightly larger than MusicPlayer.Distance (750) so the stream
+	// is ready a beat before the player crosses into the audible zone.
+	private const float RemoteAudibleRange = 1100f;
+	private const float RemoteAudibleRangeSq = RemoteAudibleRange * RemoteAudibleRange;
+
+	private void LoadStream( string url )
+	{
+		if ( _loadedUrl == url && MusicPlayer is not null )
+			return;
+
+		UnloadStream();
+
+		MusicPlayer = MusicPlayer.PlayUrl( url );
+		MusicPlayer.Distance = 750;
+		MusicPlayer.Falloff = new Curve( new List<Curve.Frame>
+		{
+			new( 0f, 1 ),
+			new( 1f, 0f, MathF.PI, -MathF.PI ),
+		} );
+		MusicPlayer.Volume = VolumeSettings.RadioVolume;
+		_loadedUrl = url;
+	}
+
+	private void UnloadStream()
+	{
+		MusicPlayer?.Stop();
+		MusicPlayer?.Dispose();
+		MusicPlayer = null;
+		_loadedUrl = null;
+	}
+
+	private void UpdateRadio()
+	{
+		if ( Application.IsHeadless )
+			return;
+
+		var cam = Scene.Camera;
+		if ( !cam.IsValid() )
+		{
+			UnloadStream();
+			return;
+		}
+
+		var hasStation = CurrentRadio is not null && !string.IsNullOrEmpty( CurrentRadio.url );
+		if ( !hasStation )
+		{
+			UnloadStream();
+			return;
+		}
+
+		var isLocal = Player.Local?.CurrentVehicle == this;
+		var inSomeVehicle = Player.Local?.IsInAnyVehicle ?? false;
+
+		// Remote radios play spatially when:
+		//   • I'm on foot — always hear nearby cars (the world ambience case).
+		//   • I'm in a different car — only if ListenToOthersRadio is ON
+		//     (otherwise the driver's seat stays focused on their own stream).
+		// Distance check is squared-magnitude so we don't pay sqrt for every
+		// car every frame; UnloadStream() on out-of-range cars releases the
+		// stream slot entirely (no decoder thread running for distant cars).
+		bool playRemote = false;
+		if ( !isLocal )
+		{
+			bool allowed = !inSomeVehicle || RadioSettings.ListenToOthersRadio;
+			if ( allowed )
+			{
+				var distSq = (WorldPosition - cam.WorldPosition).LengthSquared;
+				playRemote = distSq <= RemoteAudibleRangeSq;
+			}
+		}
+
+		if ( !isLocal && !playRemote )
+		{
+			UnloadStream();
+			return;
+		}
+
+		if ( MusicPlayer is null || _loadedUrl != CurrentRadio.url )
+		{
+			LoadStream( CurrentRadio.url );
+		}
+
+		if ( MusicPlayer is null )
+			return;
+
+		RadioMixer ??= Mixer.FindMixerByName( "Radio" );
+
+		// Local driver: pin audio to the camera so radio is full-volume "in
+		// the cockpit" regardless of head orientation.
+		// Remote car: pin to the car itself so the MusicPlayer's spatial
+		// falloff curve produces a real 3D source you can drive past.
+		MusicPlayer.Position = isLocal ? cam.WorldPosition : WorldPosition;
+		MusicPlayer.TargetMixer = RadioMixer;
+		MusicPlayer.Volume = VolumeSettings.RadioVolume;
+	}
+
+	private void CleanupRadio()
+	{
+		UnloadStream();
+	}
+
+	void IRadioListener.OnChange( RadioEntry radio )
+	{
+		if ( CurrentRadio == radio )
+			return;
+		CurrentRadio = radio;
+	}
+
+	void IRadioListener.OnVolumeChange( float volume )
+	{
+		VolumeSettings.RadioVolume = volume / 100f;
+		Settings.Save();
+	}
+}

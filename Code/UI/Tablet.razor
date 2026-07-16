@@ -1,0 +1,1301 @@
+@using Sandbox;
+@using Sandbox.UI;
+@namespace Sandbox
+@inherits PanelComponent
+
+<root class="tablet-root">
+	<div class="tablet-backdrop"></div>
+	<div class="tablet-shell">
+		<div class="tablet-screen">
+			<div class="tablet-status @(ActiveApp == TabletAppId.Home ? "home-status" : "app-status")">
+				<label>@CurrentTime</label>
+				<div class="status-icons">
+					<i>wifi</i>
+					<i>battery_full</i>
+				</div>
+			</div>
+
+			@if ( ActiveApp == TabletAppId.Home )
+			{
+				<div class="tablet-apps">
+					@for ( var i = 0; i < Apps.Length; i++ )
+					{
+						var app = Apps[i];
+						var appStyle = GetAppStyle( i );
+
+						<div class="tablet-app visual @(app.Id == TabletAppId.PoliceCitizen ? "police-visual" : "")" style="@appStyle">
+							<div class="app-icon @app.ClassName">
+								<i>@app.Icon</i>
+							</div>
+							<label>@app.Title</label>
+						</div>
+					}
+
+					<div class="app-hitbox police-citizen-hitbox"
+						style="@GetAppStyle( 5 )"
+						@onclick="@(() => OpenApp( TabletAppId.PoliceCitizen ))">
+					</div>
+					<div class="app-hitbox mobilepay-hitbox"
+						style="@GetAppStyle( 4 )"
+						@onclick="@(() => OpenApp( TabletAppId.MobilePay ))">
+					</div>
+					<div class="app-hitbox chrome-hitbox"
+						style="@GetAppStyle( 0 )"
+						@onclick="@(() => OpenApp( TabletAppId.Chrome ))">
+					</div>
+				</div>
+			}
+			else if ( ActiveApp == TabletAppId.Chrome )
+			{
+				<div class="chrome-app">
+					<div class="chrome-window-bar">
+						<div class="chrome-window-controls">
+							<div class="chrome-dot red"></div>
+							<div class="chrome-dot yellow"></div>
+							<div class="chrome-dot green"></div>
+						</div>
+						@for ( var i = 0; i < SafeChromeTabs.Count; i++ )
+						{
+							var tabIndex = i;
+							var tab = SafeChromeTabs[i];
+							<button class="chrome-tab @(tabIndex == ActiveChromeTabIndex ? "active" : "")" @onclick="@(() => SwitchChromeTab( tabIndex ))">
+								<label>@GetChromeTabTitle( tab )</label>
+								<i @onclick="@(() => CloseChromeTab( tabIndex ))">close</i>
+							</button>
+						}
+						<button class="chrome-new-tab" @onclick="@CreateChromeTab">
+							<i>add</i>
+						</button>
+					</div>
+					<div class="chrome-toolbar">
+						<button class="@(!CanChromeGoBack ? "disabled" : "")" @onclick="@ChromeGoBack"><i>arrow_back</i></button>
+						<button class="@(!CanChromeGoForward ? "disabled" : "")" @onclick="@ChromeGoForward"><i>arrow_forward</i></button>
+						<button @onclick="@ChromeReload"><i>refresh</i></button>
+						<div class="chrome-address">
+							<i>language</i>
+							<TextEntry class="chrome-address-input"
+									   Placeholder="Search Gloogle or type a URL"
+									   Value:bind="@ChromeAddressQuery"
+									   @onsubmit="@SubmitChromeAddressSearch" />
+						</div>
+						<button><i>star_border</i></button>
+						<button><i>more_vert</i></button>
+					</div>
+					<div class="chrome-page">
+						@if ( ChromePageState == ChromeViewState.Home )
+						{
+							<div class="gloogle-logo">
+								<label class="blue">G</label>
+								<label class="red">l</label>
+								<label class="yellow">o</label>
+								<label class="blue">o</label>
+								<label class="green">g</label>
+								<label class="red">l</label>
+								<label class="yellow">e</label>
+							</div>
+							<div class="gloogle-search">
+								<TextEntry class="gloogle-search-input"
+										   Placeholder="Search Gloogle or type a URL"
+										   Value:bind="@ChromeSearchQuery"
+										   @onsubmit="@SubmitChromeSearch" />
+								<i>mic</i>
+							</div>
+							<div class="gloogle-shortcuts">
+								@foreach ( var shortcut in ChromeShortcuts )
+								{
+									<button class="gloogle-shortcut" @onclick="@(() => OpenChromePage( shortcut ))">
+										<div class="shortcut-icon @shortcut.ClassName">
+											<i>@shortcut.Icon</i>
+										</div>
+										<label>@shortcut.Title</label>
+									</button>
+								}
+							</div>
+						}
+						else if ( ChromePageState == ChromeViewState.KnownPage && CurrentChromePage is not null )
+						{
+							@if ( string.Equals( CurrentChromePage.Title, "Silkroad", StringComparison.OrdinalIgnoreCase ) )
+							{
+								<div class="silkroad-page">
+									<div class="silkroad-header">
+										<div class="silkroad-brandmark">
+											<i>route</i>
+										</div>
+										<div class="silkroad-brand">
+											<label class="silkroad-name">Silkroad</label>
+											<label class="silkroad-subtitle">Anonym markedsplads</label>
+										</div>
+										<div class="silkroad-account">
+											<label>Velkommen</label>
+											<div>
+												<label>Beskeder (0)</label>
+												<label>Ordrer (0)</label>
+												<label>log ud</label>
+											</div>
+										</div>
+									</div>
+									<div class="silkroad-body">
+										<div class="silkroad-sidebar">
+											<label class="silkroad-sidebar-title">Shop efter kategori:</label>
+											@foreach ( var category in SilkroadCategories )
+											{
+												<button class="@(string.Equals( SilkroadCategory, category.Name, StringComparison.OrdinalIgnoreCase ) ? "active" : "")"
+													@onclick="@(() => SelectSilkroadCategory( category.Name ))">
+													<label>@category.Name (@category.Count)</label>
+												</button>
+											}
+										</div>
+										<div class="silkroad-content">
+											@if ( SelectedSilkroadProduct is not null )
+											{
+												<div class="silkroad-checkout">
+													<div class="silkroad-checkout-heading">
+														<div class="silkroad-checkout-brand">
+															<label>NX</label>
+														</div>
+														<label class="silkroad-checkout-title">@SelectedSilkroadProduct.Name</label>
+														<button class="silkroad-checkout-back" @onclick="@ClearSilkroadPurchase">
+															<label>Annuller</label>
+														</button>
+													</div>
+													<div class="silkroad-checkout-row">
+														<label>BETALINGSMIDDEL</label>
+														<div class="silkroad-checkout-select">
+															<label>Pung: @FormatKr( LocalPlayer?.Money ?? 0 )</label>
+															<i>arrow_drop_down</i>
+														</div>
+													</div>
+													<div class="silkroad-checkout-row">
+														<label>SENDES TIL</label>
+														<div class="silkroad-checkout-select">
+															<label>KraftværDk</label>
+															<i>arrow_drop_down</i>
+														</div>
+														<label class="silkroad-checkout-note">Pakker leveres senest 10 minutter efter bestilling.</label>
+													</div>
+													<div class="silkroad-checkout-quantity">
+														<label>MÆNGDE</label>
+														<div>
+															<button @onclick="@DecreaseSilkroadQuantity"><label>-</label></button>
+															<label class="silkroad-checkout-amount">@SilkroadQuantity</label>
+															<button @onclick="@IncreaseSilkroadQuantity"><label>+</label></button>
+														</div>
+													</div>
+													<div class="silkroad-checkout-total">
+														<label>AT BETALE</label>
+														<label>@FormatKr( SilkroadCheckoutTotal )</label>
+													</div>
+													<button class="silkroad-confirm-button" @onclick="@ConfirmSilkroadPurchase">
+														<label>Bekræft og Betal</label>
+													</button>
+												</div>
+											}
+											@if ( true )
+											{
+											<label class="silkroad-section-title">@SilkroadCategory</label>
+											@if ( SilkroadProducts.Count > 0 )
+											{
+												<div class="silkroad-weapons-grid">
+													@foreach ( var product in SilkroadProducts )
+													{
+														<div class="silkroad-weapon-card">
+															<div class="silkroad-weapon-art @GetSilkroadArtClass( product )" style="@GetSilkroadArtStyle( product )">
+																@if ( string.IsNullOrWhiteSpace( GetSilkroadImagePath( product ) ) )
+																{
+																	<i>@product.Icon</i>
+																}
+															</div>
+															<div class="silkroad-weapon-copy">
+																<label class="silkroad-weapon-name">@product.Name</label>
+																<label class="silkroad-weapon-description">@product.Description</label>
+																<label class="silkroad-weapon-price">Pris: @FormatKr( product.Price )</label>
+															</div>
+															<button class="silkroad-buy-button" @onclick="@(() => PreviewSilkroadPurchase( product ))">
+																<label>Køb</label>
+															</button>
+														</div>
+													}
+												</div>
+											}
+											<div class="silkroad-hero @(SilkroadProducts.Count > 0 ? "hidden" : "")">
+												<div class="silkroad-hero-copy">
+													<label class="silkroad-product-title">Aluminium-udvalg</label>
+													<label class="silkroad-product-kicker">Nye meth-opskrifter, diskrete leveringer og mærkeligt billige plastikkasser.</label>
+												</div>
+												<div class="silkroad-crates">
+													<div class="silkroad-crate small"><label>100g</label></div>
+													<div class="silkroad-crate"><label>200g</label></div>
+												</div>
+											</div>
+											<div class="silkroad-copy @(SilkroadProducts.Count > 0 ? "hidden" : "")">
+												<label>Husk selv at håndtere fryserne for du køber meth-ting. Vi sælger via normale ikke-suspekte kasser.</label>
+												<label>Transport foregår anonymt. Du får en besked når varen er klar til afhentning.</label>
+												<label class="silkroad-warning">KAN IKKE TRANSPORTERE METH UDEN EN GMC C5500</label>
+											</div>
+											}
+										</div>
+									</div>
+								</div>
+							}
+							else
+							{
+								<div class="chrome-result-page">
+									<div class="shortcut-icon @CurrentChromePage.ClassName">
+										<i>@CurrentChromePage.Icon</i>
+									</div>
+									<label class="chrome-result-title">@CurrentChromePage.Title</label>
+									<label class="chrome-result-url">@GetChromeUrl( CurrentChromePage.Title )</label>
+								</div>
+							}
+						}
+						else
+						{
+							<div class="chrome-error-page">
+								<label class="chrome-error-code">404</label>
+								<label class="chrome-error-title">Siden blev ikke fundet</label>
+								<label class="chrome-error-query">@ChromeLastQuery</label>
+							</div>
+						}
+					</div>
+				</div>
+			}
+			else if ( ActiveApp == TabletAppId.PoliceCitizen )
+			{
+				<div class="police-app">
+					<div class="police-header">
+						<div class="police-actions">
+							<button @onclick="@ToggleLaws">
+								<label>@(ShowLaws ? "Skjul Love" : "Vis Love")</label>
+							</button>
+							<button @onclick="@ReportStolenCar">
+								<label>Min bil er stjålet!</label>
+							</button>
+						</div>
+						@if ( CanManageLaws )
+						{
+							<div class="police-actions police-actions-right">
+								<button @onclick="@StartCreatingLaw">
+									<label>Opret Lov</label>
+								</button>
+							</div>
+						}
+						<label class="police-title">POLITI - Borger</label>
+					</div>
+
+					@if ( ShowLaws )
+					{
+						<div class="laws-panel">
+							<label class="laws-title">Love</label>
+							<div class="laws-list">
+								@for ( var i = 0; i < Laws.Count; i++ )
+								{
+									var lawIndex = i;
+									var law = Laws[i];
+									var canEditLaw = CanEditLaw( lawIndex );
+
+									<div class="law-row @(canEditLaw ? "editable" : "locked")">
+										@if ( canEditLaw && EditingLawIndex == lawIndex )
+										{
+											<TextEntry class="law-input"
+													   Value:bind="@EditingLawText"
+													   @onsubmit="@SubmitLawEdit" />
+											<button class="law-action law-save" @onclick="@SubmitLawEdit">
+												<label>Gem</label>
+											</button>
+											<button class="law-action law-cancel" @onclick="@CancelLawEdit">
+												<label>Annuller</label>
+											</button>
+										}
+										else
+										{
+											<label class="law-text" @onclick="@(() => StartEditingLaw( lawIndex, law ))">@law</label>
+											@if ( canEditLaw )
+											{
+												<button class="law-action law-delete" @onclick="@(() => RemoveLaw( lawIndex ))">
+													<label>Slet</label>
+												</button>
+											}
+										}
+									</div>
+								}
+								@if ( CanManageLaws && IsCreatingLaw )
+								{
+									<div class="law-row law-edit-row">
+										<TextEntry class="law-input"
+												   Placeholder="Ny lov"
+												   Value:bind="@NewLawText"
+												   @onsubmit="@SubmitNewLaw" />
+										<button class="law-action law-save" @onclick="@SubmitNewLaw">
+											<label>Gem</label>
+										</button>
+										<button class="law-action law-cancel" @onclick="@CancelLawEdit">
+											<label>Annuller</label>
+										</button>
+									</div>
+								}
+							</div>
+						</div>
+					}
+				</div>
+			}
+			else if ( ActiveApp == TabletAppId.MobilePay )
+			{
+				<div class="mobilepay-app">
+					<div class="mobilepay-header">
+						@if ( SelectedMobilePayTarget is not null )
+						{
+							<button class="mobilepay-back" @onclick="@ClearMobilePayTarget">
+								<i>chevron_left</i>
+							</button>
+						}
+						<label>MobilePay</label>
+					</div>
+
+					@if ( SelectedMobilePayTarget is null )
+					{
+						<div class="mobilepay-recipient-view">
+							<label class="mobilepay-title">Vælg modtager</label>
+							<div class="mobilepay-recipient-list">
+								@foreach ( var recipient in MobilePayRecipients )
+								{
+									<button class="mobilepay-recipient @(recipient.IsTestRecipient ? "test-recipient" : "")" @onclick="@(() => SelectMobilePayTarget( recipient.Id ))">
+										<label>@recipient.DisplayName</label>
+									</button>
+								}
+							</div>
+							<div class="mobilepay-searchbar">
+								<TextEntry class="mobilepay-search"
+										   Placeholder="Søg..."
+										   Value:bind="@MobilePaySearch" />
+							</div>
+						</div>
+					}
+					else
+					{
+						<div class="mobilepay-transfer-view">
+							<label class="mobilepay-transfer-title">Send til: @SelectedMobilePayTarget.DisplayName</label>
+							@if ( SelectedMobilePayTarget.IsTestRecipient )
+							{
+								<label class="mobilepay-test-note">Testmodtager</label>
+							}
+							<div class="mobilepay-amount-display">
+								<label>@FormatKr( MobilePayAmountValue )</label>
+							</div>
+							<div class="mobilepay-keypad">
+								<div class="mobilepay-keypad-row">
+									<button class="mobilepay-key" @onclick="@(() => AppendMobilePayDigit( "1" ))"><label>1</label></button>
+									<button class="mobilepay-key" @onclick="@(() => AppendMobilePayDigit( "2" ))"><label>2</label></button>
+									<button class="mobilepay-key" @onclick="@(() => AppendMobilePayDigit( "3" ))"><label>3</label></button>
+								</div>
+								<div class="mobilepay-keypad-row">
+									<button class="mobilepay-key" @onclick="@(() => AppendMobilePayDigit( "4" ))"><label>4</label></button>
+									<button class="mobilepay-key" @onclick="@(() => AppendMobilePayDigit( "5" ))"><label>5</label></button>
+									<button class="mobilepay-key" @onclick="@(() => AppendMobilePayDigit( "6" ))"><label>6</label></button>
+								</div>
+								<div class="mobilepay-keypad-row">
+									<button class="mobilepay-key" @onclick="@(() => AppendMobilePayDigit( "7" ))"><label>7</label></button>
+									<button class="mobilepay-key" @onclick="@(() => AppendMobilePayDigit( "8" ))"><label>8</label></button>
+									<button class="mobilepay-key" @onclick="@(() => AppendMobilePayDigit( "9" ))"><label>9</label></button>
+								</div>
+								<div class="mobilepay-keypad-row">
+									<button class="mobilepay-key" @onclick="@BackspaceMobilePayAmount"><label>&lt;</label></button>
+									<button class="mobilepay-key" @onclick="@(() => AppendMobilePayDigit( "0" ))"><label>0</label></button>
+									<button class="mobilepay-key mobilepay-send-key" @onclick="@SubmitMobilePayTransfer"><label>Send</label></button>
+								</div>
+							</div>
+						</div>
+					}
+				</div>
+			}
+
+			@if ( ActiveApp != TabletAppId.Home )
+			{
+				<div class="tablet-bottom-bar"></div>
+			}
+			<button class="tablet-home-indicator" @onclick="@GoHome"></button>
+		</div>
+	</div>
+</root>
+
+@code
+{
+	public static Tablet Instance { get; private set; }
+	public static bool IsOpenLocally => Instance?.IsOpen == true;
+
+	bool IsOpen;
+	bool ShowLaws = true;
+	bool IsCreatingLaw;
+	int EditingLawIndex = -1;
+	string NewLawText = "";
+	string EditingLawText = "";
+	string ChromeAddressQuery = "";
+	string ChromeSearchQuery = "";
+	string ChromeLastQuery = "";
+	string CurrentChromePageTitle = "";
+	string SilkroadCategory = "Weed";
+	SilkroadProduct SelectedSilkroadProduct;
+	int SilkroadQuantity = 1;
+	List<ChromeTabState> ChromeTabs = [ChromeTabState.CreateHome()];
+	int ActiveChromeTabIndex;
+	string MobilePaySearch = "";
+	string MobilePayAmount = "";
+	Guid SelectedMobilePayTargetId;
+	TabletAppId ActiveApp = TabletAppId.Home;
+	ChromeViewState ChromePageState = ChromeViewState.Home;
+
+	static readonly Guid MobilePayTestBobId = new( "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb" );
+
+	string CurrentTime => DateTime.Now.ToString( "HH:mm" );
+	Player LocalPlayer => Player.FindLocalPlayer();
+	bool CanManageLaws => LocalPlayer?.IsMayor == true;
+	int MobilePayAmountValue => TryGetMobilePayAmount( out var amount ) ? amount : 0;
+	IReadOnlyList<ChromeTabState> SafeChromeTabs => ChromeTabs ?? [];
+	ChromeTabState ActiveChromeTab => GetActiveChromeTab();
+	bool CanChromeGoBack => ActiveChromeTab.HistoryIndex > 0;
+	bool CanChromeGoForward => ActiveChromeTab.HistoryIndex >= 0 && ActiveChromeTab.HistoryIndex < ActiveChromeTab.History.Count - 1;
+	int SilkroadCheckoutTotal => (SelectedSilkroadProduct?.Price ?? 0) * Math.Max( 1, SilkroadQuantity );
+	ChromeShortcut CurrentChromePage => string.IsNullOrWhiteSpace( CurrentChromePageTitle )
+		? null
+		: ChromeShortcuts.FirstOrDefault( x => string.Equals( x.Title, CurrentChromePageTitle, StringComparison.OrdinalIgnoreCase ) );
+
+	static readonly TabletApp[] Apps =
+	[
+		new( TabletAppId.Chrome, "Chrome", "language", "chrome" ),
+		new( TabletAppId.Gallery, "Galleri", "photo_library", "gallery" ),
+		new( TabletAppId.Maps, "Kort", "map", "maps" ),
+		new( TabletAppId.Messenger, "Messenger", "chat_bubble", "messenger" ),
+		new( TabletAppId.MobilePay, "MobilePay", "payments", "mobilepay" ),
+		new( TabletAppId.PoliceCitizen, "Politi-Borger", "badge", "police" ),
+		new( TabletAppId.Settings, "Indstillinger", "settings", "settings" ),
+		new( TabletAppId.AppStore, "AppStore", "play_arrow", "appstore" )
+	];
+
+	static IReadOnlyList<ChromeShortcut> ChromeShortcuts =>
+	[
+		new( "Silkroad", "route", "silkroad" ),
+		new( "MeTube", "smart_display", "metube" ),
+		new( "Switch", "sports_esports", "switch" ),
+		new( "AliExpress", "shopping_bag", "aliexpress" ),
+		new( "Add shortcut", "add", "add" )
+	];
+
+	static IReadOnlyList<SilkroadCategoryItem> SilkroadCategories => SilkroadData.Categories;
+	IReadOnlyList<SilkroadProduct> SilkroadProducts => SilkroadData.GetProducts( SilkroadCategory )
+		.Where( product => string.IsNullOrWhiteSpace( product.PurchasePath )
+			|| MiscShopCatalog.CanPlayerBuy( LocalPlayer, product.PurchasePath, out _ ) )
+		.ToArray();
+
+	IReadOnlyList<string> Laws => (CityLawManager.Current?.Laws ?? CityLawManager.PermanentLaws)
+		.Select( CityLawManager.TranslateLegacyLaw )
+		.ToArray();
+
+	IReadOnlyList<MobilePayRecipient> MobilePayRecipients
+	{
+		get
+		{
+			var search = MobilePaySearch?.Trim();
+			return Game.ActiveScene.GetAll<Player>()
+				.Where( x => x.IsValid() && x != LocalPlayer && x.Network.Owner is not null )
+				.Select( x => new MobilePayRecipient( x.PlayerId, x.DisplayName, false ) )
+				.Append( new MobilePayRecipient( MobilePayTestBobId, "Bob", true ) )
+				.Where( x => string.IsNullOrWhiteSpace( search )
+					|| x.DisplayName.Contains( search, StringComparison.OrdinalIgnoreCase ) )
+				.OrderBy( x => x.IsTestRecipient )
+				.ThenBy( x => x.DisplayName )
+				.ToArray();
+		}
+	}
+
+	MobilePayRecipient SelectedMobilePayTarget => SelectedMobilePayTargetId == Guid.Empty
+		? null
+		: MobilePayRecipients.FirstOrDefault( x => x.Id == SelectedMobilePayTargetId );
+
+	protected override void OnStart()
+	{
+		Instance = this;
+	}
+
+	protected override void OnDestroy()
+	{
+		if ( Instance == this )
+			Instance = null;
+	}
+
+	protected override void OnUpdate()
+	{
+		Panel.AcceptsFocus = false;
+
+		if ( CanToggleTablet() && IsTogglePressed() )
+		{
+			IsOpen = !IsOpen;
+			Input.Clear( "Tablet" );
+			Input.Clear( "tablet" );
+		}
+
+		if ( IsOpen && ActiveApp == TabletAppId.Home && Input.Pressed( "attack1" ) && IsMouseInsidePoliceCitizenApp() )
+		{
+			OpenApp( TabletAppId.PoliceCitizen );
+			Input.Clear( "attack1" );
+		}
+
+		if ( IsOpen && Input.Keyboard.Pressed( "Escape" ) )
+		{
+			IsOpen = false;
+		}
+
+		var player = Player.FindLocalPlayer();
+		var shouldShow = !player.IsValid() || !player.WantsHideHud;
+		if ( !shouldShow )
+		{
+			IsOpen = false;
+			ActiveApp = TabletAppId.Home;
+		}
+
+		SetClass( "open", IsOpen && shouldShow );
+		SetClass( "available", shouldShow );
+
+		if ( IsOpen && shouldShow )
+		{
+			Input.EnableVirtualCursor = true;
+			if ( player.IsValid() && player.Controller.IsValid() )
+			{
+				player.Controller.UseInputControls = false;
+				player.Controller.WishVelocity = Vector3.Zero;
+			}
+		}
+	}
+
+	bool CanToggleTablet()
+	{
+		if ( Chat.IsOpenLocally || ReportMenu.IsOpenLocally )
+			return false;
+
+		if ( SmartDoorAccessPopup.HasOpenPopup || CarDealerPopup.HasOpenPopup )
+			return false;
+
+		var spawnMenu = Game.ActiveScene.Get<SpawnMenuHost>();
+		if ( spawnMenu?.Panel?.HasClass( "open" ) ?? false )
+			return false;
+
+		return true;
+	}
+
+	bool IsTogglePressed()
+	{
+		return Input.Pressed( "Tablet" )
+			|| Input.Pressed( "tablet" )
+			|| Input.Keyboard.Pressed( "Y" )
+			|| Input.Keyboard.Pressed( "y" );
+	}
+
+	public void Toggle()
+	{
+		IsOpen = !IsOpen;
+		if ( !IsOpen )
+			ActiveApp = TabletAppId.Home;
+
+		StateHasChanged();
+	}
+
+	void OpenApp( TabletAppId id )
+	{
+		if ( id != TabletAppId.Chrome && id != TabletAppId.PoliceCitizen && id != TabletAppId.MobilePay )
+			return;
+
+		ActiveApp = id;
+		if ( id == TabletAppId.Chrome )
+			NormalizeChromeLegacyState();
+
+		StateHasChanged();
+	}
+
+	bool IsMouseInsidePoliceCitizenApp()
+	{
+		var hitbox = FindByClass( Panel, "police-citizen-hitbox" );
+		if ( hitbox is null )
+			return false;
+
+		var mousePos = Mouse.Position * Panel.ScaleFromScreen;
+		return hitbox.Box.RectOuter.IsInside( mousePos );
+	}
+
+	static Panel FindByClass( Panel panel, string className )
+	{
+		if ( panel is null )
+			return null;
+
+		foreach ( var child in panel.Children )
+		{
+			if ( child.HasClass( className ) )
+				return child;
+
+			var nested = FindByClass( child, className );
+			if ( nested is not null )
+				return nested;
+		}
+
+		return null;
+	}
+
+	void GoHome()
+	{
+		ActiveApp = TabletAppId.Home;
+		ShowLaws = true;
+		CancelLawEdit();
+		ClearChrome();
+		ClearMobilePay();
+		StateHasChanged();
+	}
+
+	void ToggleLaws()
+	{
+		ShowLaws = !ShowLaws;
+		if ( !ShowLaws )
+			CancelLawEdit();
+
+		StateHasChanged();
+	}
+
+	void ReportStolenCar()
+	{
+		Notices.AddNotice( "directions_car", Color.Cyan, "Din anmeldelse er sendt til politiet.", 4 );
+	}
+
+	ChromeTabState GetActiveChromeTab()
+	{
+		ChromeTabs ??= [];
+		if ( ChromeTabs.Count == 0 )
+			ChromeTabs.Add( ChromeTabState.CreateHome() );
+
+		ActiveChromeTabIndex = Math.Clamp( ActiveChromeTabIndex, 0, ChromeTabs.Count - 1 );
+		return ChromeTabs[ActiveChromeTabIndex];
+	}
+
+	void SaveActiveChromeTab()
+	{
+		var tab = GetActiveChromeTab();
+		tab.AddressQuery = ChromeAddressQuery;
+		tab.SearchQuery = ChromeSearchQuery;
+		tab.LastQuery = ChromeLastQuery;
+		tab.PageTitle = CurrentChromePageTitle;
+		tab.PageState = ChromePageState;
+	}
+
+	void LoadActiveChromeTab()
+	{
+		var tab = GetActiveChromeTab();
+		ChromeAddressQuery = tab.AddressQuery;
+		ChromeSearchQuery = tab.SearchQuery;
+		ChromeLastQuery = tab.LastQuery;
+		CurrentChromePageTitle = tab.PageTitle;
+		ChromePageState = tab.PageState;
+	}
+
+	void CreateChromeTab()
+	{
+		SaveActiveChromeTab();
+		ChromeTabs ??= [];
+		ChromeTabs.Add( ChromeTabState.CreateHome() );
+		ActiveChromeTabIndex = ChromeTabs.Count - 1;
+		LoadActiveChromeTab();
+		StateHasChanged();
+	}
+
+	void SwitchChromeTab( int tabIndex )
+	{
+		if ( tabIndex < 0 || tabIndex >= ChromeTabs.Count || tabIndex == ActiveChromeTabIndex )
+			return;
+
+		SaveActiveChromeTab();
+		ActiveChromeTabIndex = tabIndex;
+		LoadActiveChromeTab();
+		StateHasChanged();
+	}
+
+	void CloseChromeTab( int tabIndex )
+	{
+		if ( tabIndex < 0 || tabIndex >= ChromeTabs.Count )
+			return;
+
+		SaveActiveChromeTab();
+		ChromeTabs.RemoveAt( tabIndex );
+		if ( ChromeTabs.Count == 0 )
+			ChromeTabs.Add( ChromeTabState.CreateHome() );
+
+		if ( ActiveChromeTabIndex >= ChromeTabs.Count )
+			ActiveChromeTabIndex = ChromeTabs.Count - 1;
+		else if ( tabIndex < ActiveChromeTabIndex )
+			ActiveChromeTabIndex--;
+
+		LoadActiveChromeTab();
+		StateHasChanged();
+	}
+
+	void ChromeGoBack()
+	{
+		var tab = GetActiveChromeTab();
+		if ( tab.HistoryIndex <= 0 )
+			return;
+
+		tab.HistoryIndex--;
+		ApplyChromeHistoryEntry( tab.History[tab.HistoryIndex] );
+		SaveActiveChromeTab();
+		StateHasChanged();
+	}
+
+	void ChromeGoForward()
+	{
+		var tab = GetActiveChromeTab();
+		if ( tab.HistoryIndex < 0 || tab.HistoryIndex >= tab.History.Count - 1 )
+			return;
+
+		tab.HistoryIndex++;
+		ApplyChromeHistoryEntry( tab.History[tab.HistoryIndex] );
+		SaveActiveChromeTab();
+		StateHasChanged();
+	}
+
+	void ChromeReload()
+	{
+		LoadActiveChromeTab();
+		StateHasChanged();
+	}
+
+	void PushChromeHistory()
+	{
+		var tab = GetActiveChromeTab();
+		var entry = new ChromeHistoryEntry( ChromeAddressQuery, ChromeSearchQuery, ChromeLastQuery, CurrentChromePageTitle, ChromePageState );
+
+		if ( tab.HistoryIndex >= 0 && tab.HistoryIndex < tab.History.Count )
+		{
+			var current = tab.History[tab.HistoryIndex];
+			if ( current.Equals( entry ) )
+			{
+				SaveActiveChromeTab();
+				return;
+			}
+		}
+
+		if ( tab.HistoryIndex < tab.History.Count - 1 )
+			tab.History.RemoveRange( tab.HistoryIndex + 1, tab.History.Count - tab.HistoryIndex - 1 );
+
+		tab.History.Add( entry );
+		tab.HistoryIndex = tab.History.Count - 1;
+		SaveActiveChromeTab();
+	}
+
+	void ApplyChromeHistoryEntry( ChromeHistoryEntry entry )
+	{
+		ChromeAddressQuery = entry.AddressQuery;
+		ChromeSearchQuery = entry.SearchQuery;
+		ChromeLastQuery = entry.LastQuery;
+		CurrentChromePageTitle = entry.PageTitle;
+		ChromePageState = entry.PageState;
+	}
+
+	string GetChromeTabTitle( ChromeTabState tab )
+	{
+		if ( tab.PageState == ChromeViewState.KnownPage && !string.IsNullOrWhiteSpace( tab.PageTitle ) )
+			return tab.PageTitle;
+
+		if ( tab.PageState == ChromeViewState.NotFound )
+			return "404";
+
+		return "New Tab";
+	}
+
+	void SubmitChromeAddressSearch()
+	{
+		SubmitChromeQuery( ChromeAddressQuery );
+	}
+
+	void SubmitChromeSearch()
+	{
+		SubmitChromeQuery( ChromeSearchQuery );
+	}
+
+	void SubmitChromeQuery( string query )
+	{
+		var normalizedQuery = string.Join( " ", (query ?? string.Empty).Trim().Split( ' ', StringSplitOptions.RemoveEmptyEntries ) );
+		if ( string.IsNullOrWhiteSpace( normalizedQuery ) )
+			return;
+
+		ChromeLastQuery = normalizedQuery;
+		ChromeAddressQuery = normalizedQuery;
+		ChromeSearchQuery = normalizedQuery;
+
+		var page = FindChromePage( normalizedQuery );
+		if ( page is not null )
+		{
+			OpenChromePage( page );
+			return;
+		}
+
+		CurrentChromePageTitle = "";
+		ChromePageState = ChromeViewState.NotFound;
+		PushChromeHistory();
+		StateHasChanged();
+	}
+
+	void OpenChromePage( ChromeShortcut shortcut )
+	{
+		if ( shortcut is null )
+			return;
+
+		CurrentChromePageTitle = shortcut.Title;
+		ChromeLastQuery = shortcut.Title;
+		ChromeAddressQuery = $"https://{GetChromeSlug( shortcut.Title )}.gloogle.local";
+		ChromeSearchQuery = "";
+		ChromePageState = ChromeViewState.KnownPage;
+		PushChromeHistory();
+		StateHasChanged();
+	}
+
+	ChromeShortcut FindChromePage( string query )
+	{
+		if ( string.IsNullOrWhiteSpace( query ) )
+			return null;
+
+		var normalizedQuery = query.Trim();
+		var slugQuery = GetChromeSlug( normalizedQuery );
+		return ChromeShortcuts.FirstOrDefault( x =>
+			normalizedQuery.Contains( x.Title, StringComparison.OrdinalIgnoreCase )
+			|| GetChromeSlug( x.Title ).Contains( slugQuery, StringComparison.OrdinalIgnoreCase )
+			|| slugQuery.Contains( GetChromeSlug( x.Title ), StringComparison.OrdinalIgnoreCase ) );
+	}
+
+	void ClearChrome()
+	{
+		ChromeTabs = [ChromeTabState.CreateHome()];
+		ActiveChromeTabIndex = 0;
+		LoadActiveChromeTab();
+	}
+
+	void NormalizeChromeLegacyState()
+	{
+		if ( string.Equals( CurrentChromePageTitle, "Web Store", StringComparison.OrdinalIgnoreCase ) )
+			CurrentChromePageTitle = "Silkroad";
+
+		if ( string.Equals( ChromeLastQuery, "Web Store", StringComparison.OrdinalIgnoreCase ) )
+			ChromeLastQuery = "Silkroad";
+
+		if ( ChromeAddressQuery?.Contains( "webstore", StringComparison.OrdinalIgnoreCase ) == true )
+			ChromeAddressQuery = GetChromeUrl( "Silkroad" );
+
+		foreach ( var tab in SafeChromeTabs )
+		{
+			if ( tab is null )
+				continue;
+
+			if ( string.Equals( tab.PageTitle, "Web Store", StringComparison.OrdinalIgnoreCase ) )
+				tab.PageTitle = "Silkroad";
+
+			if ( string.Equals( tab.LastQuery, "Web Store", StringComparison.OrdinalIgnoreCase ) )
+				tab.LastQuery = "Silkroad";
+
+			if ( tab.AddressQuery?.Contains( "webstore", StringComparison.OrdinalIgnoreCase ) == true )
+				tab.AddressQuery = GetChromeUrl( "Silkroad" );
+		}
+	}
+
+	void SelectSilkroadCategory( string categoryName )
+	{
+		SilkroadCategory = string.IsNullOrWhiteSpace( categoryName ) ? "Weed" : categoryName;
+		SelectedSilkroadProduct = null;
+		SilkroadQuantity = 1;
+		StateHasChanged();
+	}
+
+	void PreviewSilkroadPurchase( SilkroadProduct product )
+	{
+		if ( product is null )
+			return;
+
+		SelectedSilkroadProduct = product;
+		SilkroadQuantity = 1;
+		StateHasChanged();
+	}
+
+	string GetSilkroadArtClass( SilkroadProduct product )
+	{
+		return string.IsNullOrWhiteSpace( GetSilkroadImagePath( product ) ) ? "" : "has-image";
+	}
+
+	string GetSilkroadArtStyle( SilkroadProduct product )
+	{
+		var imagePath = GetSilkroadImagePath( product );
+		return string.IsNullOrWhiteSpace( imagePath )
+			? ""
+			: $"background-image: url({imagePath});";
+	}
+
+	string GetSilkroadImagePath( SilkroadProduct product )
+	{
+		if ( product is null )
+			return null;
+
+		if ( !string.IsNullOrWhiteSpace( product.ImagePath ) )
+			return product.ImagePath;
+
+		return product.Id switch
+		{
+			"weed/pot" => "ui/silkroad/weed_pot.jpg",
+			"weed/seed" => "ui/silkroad/weed_seed.jpg",
+			"weed/watering_can" => "ui/silkroad/watering_can.jpg",
+			"weapon/1911" => "ui/silkroad/pistol.jpg",
+			"weapon/m4a1" => "ui/silkroad/smg.jpg",
+			"weapon/shotgun" => "ui/silkroad/shotgun.jpg",
+			"weapon/sniper" => "ui/silkroad/sniper.jpg",
+			"weapon/grenade" => "ui/silkroad/grenade.jpg",
+			_ => null
+		};
+	}
+
+	void ClearSilkroadPurchase()
+	{
+		SelectedSilkroadProduct = null;
+		SilkroadQuantity = 1;
+		StateHasChanged();
+	}
+
+	void IncreaseSilkroadQuantity()
+	{
+		SilkroadQuantity = Math.Clamp( SilkroadQuantity + 1, 1, 50 );
+		StateHasChanged();
+	}
+
+	void DecreaseSilkroadQuantity()
+	{
+		SilkroadQuantity = Math.Clamp( SilkroadQuantity - 1, 1, 50 );
+		StateHasChanged();
+	}
+
+	void ConfirmSilkroadPurchase()
+	{
+		if ( SelectedSilkroadProduct is null )
+			return;
+
+		if ( !string.IsNullOrWhiteSpace( SelectedSilkroadProduct.PurchasePath ) )
+		{
+			LocalPlayer?.RequestBuySilkroadProduct( SelectedSilkroadProduct.Id, SilkroadQuantity );
+			ClearSilkroadPurchase();
+			return;
+		}
+
+		if ( (LocalPlayer?.Money ?? 0) < SilkroadCheckoutTotal )
+		{
+			Notices.AddNotice( "warning", Color.Red, "Du har ikke nok penge i pungen.", 4 );
+			return;
+		}
+
+		Notices.AddNotice( "shopping_bag", Color.Green, $"Bestilling sendt: {SilkroadQuantity}x {SelectedSilkroadProduct.Name}.", 5 );
+		ClearSilkroadPurchase();
+	}
+
+	bool CanEditLaw( int index )
+	{
+		return CanManageLaws && !CityLawManager.IsPermanentLawIndex( index );
+	}
+
+	void StartCreatingLaw()
+	{
+		if ( !CanManageLaws )
+			return;
+
+		IsCreatingLaw = true;
+		EditingLawIndex = -1;
+		EditingLawText = "";
+		NewLawText = "";
+		ShowLaws = true;
+		StateHasChanged();
+	}
+
+	void StartEditingLaw( int index, string law )
+	{
+		if ( !CanEditLaw( index ) )
+			return;
+
+		IsCreatingLaw = false;
+		EditingLawIndex = index;
+		EditingLawText = law ?? "";
+		StateHasChanged();
+	}
+
+	void SubmitNewLaw()
+	{
+		if ( !CanManageLaws || !TryGetLawText( NewLawText, out var lawText ) )
+			return;
+
+		CityLawManager.Current?.RequestAddLaw( lawText );
+		NewLawText = "";
+		IsCreatingLaw = false;
+		StateHasChanged();
+	}
+
+	void SubmitLawEdit()
+	{
+		if ( !CanEditLaw( EditingLawIndex ) || !TryGetLawText( EditingLawText, out var lawText ) )
+			return;
+
+		CityLawManager.Current?.RequestUpdateLaw( EditingLawIndex, lawText );
+		CancelLawEdit();
+		StateHasChanged();
+	}
+
+	void RemoveLaw( int index )
+	{
+		if ( !CanEditLaw( index ) )
+			return;
+
+		CityLawManager.Current?.RequestRemoveLaw( index );
+		CancelLawEdit();
+		StateHasChanged();
+	}
+
+	void CancelLawEdit()
+	{
+		IsCreatingLaw = false;
+		EditingLawIndex = -1;
+		NewLawText = "";
+		EditingLawText = "";
+	}
+
+	bool TryGetLawText( string value, out string lawText )
+	{
+		lawText = string.Join( " ", (value ?? string.Empty).Trim().Split( ' ', StringSplitOptions.RemoveEmptyEntries ) );
+		if ( lawText.Length > CityLawManager.MaxLawLength )
+			lawText = lawText[..CityLawManager.MaxLawLength].Trim();
+
+		return !string.IsNullOrWhiteSpace( lawText );
+	}
+
+	void SelectMobilePayTarget( Guid playerId )
+	{
+		SelectedMobilePayTargetId = playerId;
+		MobilePayAmount = "";
+		StateHasChanged();
+	}
+
+	void ClearMobilePayTarget()
+	{
+		SelectedMobilePayTargetId = Guid.Empty;
+		MobilePayAmount = "";
+		StateHasChanged();
+	}
+
+	void ClearMobilePay()
+	{
+		SelectedMobilePayTargetId = Guid.Empty;
+		MobilePaySearch = "";
+		MobilePayAmount = "";
+	}
+
+	void SubmitMobilePayTransfer()
+	{
+		if ( SelectedMobilePayTargetId == Guid.Empty || !TryGetMobilePayAmount( out var amount ) )
+			return;
+
+		if ( SelectedMobilePayTarget?.IsTestRecipient == true )
+		{
+			Notices.AddNotice( "payments", Color.Green, $"Test: sendte {amount:n0} kr. til Bob.", 4 );
+			MobilePayAmount = "";
+			StateHasChanged();
+			return;
+		}
+
+		LocalPlayer?.RequestTransferMoney( SelectedMobilePayTargetId, amount );
+		MobilePayAmount = "";
+		StateHasChanged();
+	}
+
+	void AppendMobilePayDigit( string digit )
+	{
+		if ( string.IsNullOrWhiteSpace( digit ) || !char.IsDigit( digit[0] ) )
+			return;
+
+		var amount = (MobilePayAmount ?? string.Empty).TrimStart( '0' );
+		if ( amount.Length >= 9 )
+			return;
+
+		MobilePayAmount = amount + digit[0];
+		StateHasChanged();
+	}
+
+	void BackspaceMobilePayAmount()
+	{
+		if ( string.IsNullOrEmpty( MobilePayAmount ) )
+			return;
+
+		MobilePayAmount = MobilePayAmount[..^1];
+		StateHasChanged();
+	}
+
+	bool TryGetMobilePayAmount( out int amount )
+	{
+		var rawAmount = (MobilePayAmount ?? string.Empty)
+			.Trim()
+			.Replace( ".", "" )
+			.Replace( ",", "" )
+			.Replace( "kr", "", StringComparison.OrdinalIgnoreCase );
+
+		return int.TryParse( rawAmount, out amount ) && amount > 0;
+	}
+
+	static string FormatKr( int amount ) => $"{amount:n0} kr";
+
+	static string GetChromeUrl( string value ) => $"https://{GetChromeSlug( value )}.gloogle.local";
+
+	static string GetChromeSlug( string value )
+	{
+		return new string( (value ?? string.Empty)
+			.ToLowerInvariant()
+			.Where( char.IsLetterOrDigit )
+			.ToArray() );
+	}
+
+	string GetAppStyle( int index )
+	{
+		const int columns = 6;
+		const int left = 42;
+		const int top = 76;
+		const int width = 148;
+		const int height = 170;
+		const int gapX = 42;
+		const int gapY = 36;
+
+		var column = index % columns;
+		var row = index / columns;
+		var x = left + column * (width + gapX);
+		var y = top + row * (height + gapY);
+
+		return $"left: {x}px; top: {y}px;";
+	}
+
+	public static Tablet Ensure( Scene scene )
+	{
+		if ( Instance is not null )
+			return Instance;
+
+		if ( scene is null )
+			return null;
+
+		var existing = scene.Get<Tablet>();
+		if ( existing is not null )
+			return existing;
+
+		var hud = scene.GetAllComponents<ScreenPanel>().FirstOrDefault()?.GameObject;
+		if ( !hud.IsValid() )
+			return null;
+
+		var go = new GameObject( true, "Tablet" );
+		go.Flags = GameObjectFlags.NotSaved | GameObjectFlags.NotNetworked;
+		go.SetParent( hud );
+
+		return go.AddComponent<Tablet>();
+	}
+
+	[ConCmd( "tablet.toggle" )]
+	static void ToggleCommand()
+	{
+		Ensure( Game.ActiveScene )?.Toggle();
+	}
+
+	protected override int BuildHash()
+	{
+		var hash = new HashCode();
+		hash.Add( IsOpen );
+		hash.Add( CurrentTime );
+		hash.Add( ActiveApp );
+		hash.Add( ShowLaws );
+		hash.Add( IsCreatingLaw );
+		hash.Add( EditingLawIndex );
+		hash.Add( NewLawText );
+		hash.Add( EditingLawText );
+		hash.Add( ChromeAddressQuery );
+		hash.Add( ChromeSearchQuery );
+		hash.Add( ChromeLastQuery );
+		hash.Add( CurrentChromePageTitle );
+		hash.Add( SilkroadCategory );
+		hash.Add( SelectedSilkroadProduct?.Name );
+		hash.Add( SelectedSilkroadProduct?.Price ?? 0 );
+		hash.Add( SilkroadQuantity );
+		hash.Add( ChromePageState );
+		hash.Add( ActiveChromeTabIndex );
+		hash.Add( SafeChromeTabs.Count );
+		hash.Add( MobilePaySearch );
+		hash.Add( MobilePayAmount );
+		hash.Add( SelectedMobilePayTargetId );
+		hash.Add( CanManageLaws );
+		hash.Add( CityLawManager.Current?.Revision ?? 0 );
+		hash.Add( LocalPlayer?.WantsHideHud ?? false );
+		hash.Add( LocalPlayer?.Money ?? 0 );
+
+		foreach ( var law in Laws )
+			hash.Add( law );
+
+		foreach ( var shortcut in ChromeShortcuts )
+		{
+			hash.Add( shortcut.Title );
+			hash.Add( shortcut.Icon );
+			hash.Add( shortcut.ClassName );
+		}
+
+		foreach ( var category in SilkroadCategories )
+		{
+			hash.Add( category.Name );
+			hash.Add( category.Count );
+		}
+
+		foreach ( var product in SilkroadData.Weed.Concat( SilkroadData.Weapons ) )
+		{
+			hash.Add( product.Id );
+			hash.Add( product.Category );
+			hash.Add( product.Name );
+			hash.Add( product.Description );
+			hash.Add( product.Price );
+			hash.Add( product.Icon );
+			hash.Add( product.PurchasePath );
+			hash.Add( product.ImagePath );
+		}
+
+		foreach ( var recipient in MobilePayRecipients )
+		{
+			hash.Add( recipient.Id );
+			hash.Add( recipient.DisplayName );
+			hash.Add( recipient.IsTestRecipient );
+		}
+
+		foreach ( var tab in SafeChromeTabs )
+		{
+			if ( tab is null )
+				continue;
+
+			hash.Add( tab.AddressQuery );
+			hash.Add( tab.SearchQuery );
+			hash.Add( tab.LastQuery );
+			hash.Add( tab.PageTitle );
+			hash.Add( tab.PageState );
+			hash.Add( tab.HistoryIndex );
+			hash.Add( tab.History?.Count ?? 0 );
+		}
+
+		return hash.ToHashCode();
+	}
+
+	enum TabletAppId
+	{
+		Home,
+		Chrome,
+		Gallery,
+		Maps,
+		Messenger,
+		MobilePay,
+		PoliceCitizen,
+		Settings,
+		AppStore
+	}
+
+	record TabletApp( TabletAppId Id, string Title, string Icon, string ClassName );
+	record ChromeShortcut( string Title, string Icon, string ClassName );
+	record MobilePayRecipient( Guid Id, string DisplayName, bool IsTestRecipient );
+}

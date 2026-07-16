@@ -1,0 +1,173 @@
+@using Sandbox
+@using Sandbox.UI
+@namespace Sandbox
+@inherits PanelComponent
+
+<root onclick=@OnBackdropClick>
+	<div class="window" onclick=@( e => e.StopPropagation() )>
+		<div class="title-row">
+			<label class="title">Inventory</label>
+			<div class="close" onclick=@Close>
+				<label>x</label>
+			</div>
+		</div>
+
+		<div class="items">
+			@if ( Entries.Count == 0 )
+			{
+				<label class="empty">Inventory er tomt</label>
+			}
+			else
+			{
+				@foreach ( var item in Entries )
+				{
+					<div class="item-row @(inventory?.QuickSpawnItemId == item.ItemId ? "quick-selected" : "")">
+						<div class="item-info">
+							<label class="item-name">@item.DisplayName</label>
+							<label class="item-count">x@(item.Amount)</label>
+						</div>
+						<div class="item-actions">
+							<div class="action-line">
+								@if ( item.CanSpawn )
+								{
+									<label onclick=@( () => Spawn( item.ItemId ) )>Spawn</label>
+								}
+								@if ( item.CanUse )
+								{
+									<label onclick=@( () => Use( item.ItemId ) )>Brug</label>
+								}
+								<label onclick=@( () => Delete( item.ItemId ) )>Slet</label>
+							</div>
+							@if ( item.CanQuickSpawn )
+							{
+								<label class="quick" onclick=@( () => SetQuickSpawn( item.ItemId ) )>HurtigSpawn</label>
+							}
+						</div>
+					</div>
+				}
+			}
+		</div>
+	</div>
+</root>
+
+@code {
+	public static RoleplayInventoryPanel Instance { get; private set; }
+	public static bool IsOpenLocally => Instance.IsValid() && Instance.isOpen;
+
+	bool isOpen;
+	RoleplayInventory inventory;
+
+	IReadOnlyList<RoleplayInventoryEntry> Entries => inventory?.Entries ?? Array.Empty<RoleplayInventoryEntry>();
+
+	protected override void OnStart()
+	{
+		Instance = this;
+	}
+
+	public static RoleplayInventoryPanel Ensure( Scene scene )
+	{
+		if ( Instance.IsValid() )
+			return Instance;
+
+		var hud = scene.GetAllComponents<ScreenPanel>().FirstOrDefault()?.GameObject;
+		if ( !hud.IsValid() )
+			return null;
+
+		var go = new GameObject( true, "Roleplay Inventory Panel" );
+		go.Flags = GameObjectFlags.NotSaved | GameObjectFlags.NotNetworked;
+		go.SetParent( hud );
+		return go.AddComponent<RoleplayInventoryPanel>();
+	}
+
+	public static void NotifyInventoryChanged()
+	{
+		if ( Instance.IsValid() )
+			Instance.StateHasChanged();
+	}
+
+	public static void Open()
+	{
+		var instance = Instance ?? Ensure( Game.ActiveScene );
+		if ( !instance.IsValid() )
+			return;
+
+		instance.isOpen = true;
+		instance.StateHasChanged();
+	}
+
+	public static void Toggle()
+	{
+		var instance = Instance ?? Ensure( Game.ActiveScene );
+		if ( !instance.IsValid() )
+			return;
+
+		instance.isOpen = !instance.isOpen;
+		instance.StateHasChanged();
+	}
+
+	protected override void OnUpdate()
+	{
+		inventory = Player.FindLocalPlayer()?.GetComponent<RoleplayInventory>();
+
+		if ( Input.Pressed( "RoleplayInventory" ) || Input.Keyboard.Pressed( "I" ) )
+		{
+			isOpen = !isOpen;
+			StateHasChanged();
+		}
+
+		if ( isOpen && (Chat.IsOpenLocally || ReportMenu.IsOpenLocally || Tablet.IsOpenLocally) )
+		{
+			isOpen = false;
+		}
+
+		SetClass( "open", isOpen );
+	}
+
+	void OnBackdropClick()
+	{
+		Close();
+	}
+
+	void Close()
+	{
+		isOpen = false;
+	}
+
+	void Spawn( string itemId )
+	{
+		inventory?.RequestSpawnItem( itemId );
+	}
+
+	void Use( string itemId )
+	{
+		inventory?.RequestUseItem( itemId );
+	}
+
+	void Delete( string itemId )
+	{
+		inventory?.RequestDeleteItem( itemId );
+	}
+
+	void SetQuickSpawn( string itemId )
+	{
+		inventory?.RequestSetQuickSpawnItem( itemId );
+		Close();
+	}
+
+	protected override int BuildHash()
+	{
+		var hash = new HashCode();
+		hash.Add( isOpen );
+		hash.Add( inventory );
+
+		foreach ( var entry in Entries )
+		{
+			hash.Add( entry.ItemId );
+			hash.Add( entry.Amount );
+			hash.Add( entry.DisplayName );
+		}
+		hash.Add( inventory?.QuickSpawnItemId );
+
+		return hash.ToHashCode();
+	}
+}

@@ -1,0 +1,37 @@
+@using Sandbox;
+@using Sandbox.UI;
+@inherits PanelComponent
+@namespace Sandbox
+
+<root>
+	<div class="lawboard-header">
+		<label>Byens Love</label>
+	</div>
+	<div class="lawboard-laws">
+		@for ( var i = 0; i < CityLaws.Count; i++ )
+		{
+			<div class="law-row">
+				<label class="law-number">@(i + 1).</label>
+				<label class="law-text">@CityLaws[i]</label>
+			</div>
+		}
+	</div>
+</root>
+
+@code
+{
+	IReadOnlyList<string> CityLaws => (CityLawManager.Current?.Laws ?? CityLawManager.PermanentLaws)
+		.Select( CityLawManager.TranslateLegacyLaw )
+		.ToArray();
+
+	protected override int BuildHash()
+	{
+		var hash = new System.HashCode();
+		hash.Add( CityLawManager.Current?.Revision ?? 0 );
+
+		foreach ( var law in CityLaws )
+			hash.Add( law );
+
+		return hash.ToHashCode();
+	}
+}

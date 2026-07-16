@@ -1,0 +1,9 @@
+{
+  "Prefab": "weapons/speedgun/speedgun.prefab",
+  "Title": "Speedgun",
+  "Description": "Measures target speed.",
+  "Category": "Weapon",
+  "IncludeCode": false,
+  "__references": [],
+  "__version": 0
+}

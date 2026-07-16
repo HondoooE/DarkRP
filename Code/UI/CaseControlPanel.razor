@@ -1,0 +1,480 @@
+@using Sandbox;
+@using Sandbox.UI;
+@using System.Text.Json;
+@namespace Sandbox
+@inherits PanelComponent
+
+<root>
+    @if ( IsVisible )
+    {
+        <div class="case-control">
+            <div class="case-control-header">
+                <button class="case-menu-icon" @onclick="@ToggleCaseMenu">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </button>
+                <label>Case: @ReporterName</label>
+                <button class="case-isolate">
+                    <label>Isoler</label>
+                </button>
+                @if ( IsCaseMenuOpen )
+                {
+                    <div class="case-dropdown case-dropdown-header">
+                        <button @onclick="@CloseActiveCase">
+                            <label>Luk casen</label>
+                        </button>
+                    </div>
+                }
+            </div>
+
+            <div class="case-control-buttons">
+                <button @onclick="@GoToReporter"><label>Go To</label></button>
+                <button @onclick="@BringReporter"><label>Bring</label></button>
+                <button @onclick="@RestoreWeapons"><label>Ret Weps</label></button>
+                <div class="case-split-buttons">
+                    <button @onclick="@FullHp"><label>Fuld HP</label></button>
+                    <button @onclick="@FullArmor"><label>Fuld Armor</label></button>
+                </div>
+            </div>
+
+            @foreach ( var visual in VisualEntries )
+            {
+                <div class="case-scene-row">
+                    <button class="case-row-icon">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </button>
+                    <label class="case-scene-text">@FormatVisualLabel( visual )</label>
+                    @if ( ActiveVisualEntryId == visual.Id )
+                    {
+                        <div class="case-scene-actions">
+                            <button class="case-scene-action" @onclick="@(() => GoToVisual( visual.Id ))"><label class="case-scene-action-label">Go To</label></button>
+                            <button class="case-scene-action" @onclick="@HideVisual"><label class="case-scene-action-label">Skjul</label></button>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="case-scene-actions-single">
+                            <button class="case-scene-action-single" @onclick="@(() => ShowVisual( visual ))"><label class="case-scene-action-label">Scene</label></button>
+                        </div>
+                    }
+                </div>
+            }
+
+            @foreach ( var participant in Participants )
+            {
+                <div class="case-footer">
+                    <button class="case-row-icon" @onclick="@(() => ToggleParticipantMenu( participant.PlayerId ))">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </button>
+                    <label>@participant.Name</label>
+                    @if ( OpenParticipantMenuPlayerId == participant.PlayerId )
+                    {
+                        <div class="case-dropdown case-dropdown-row">
+                            <button @onclick="@(() => GoToParticipant( participant.PlayerId ))"><label>Go To</label></button>
+                            <button @onclick="@(() => BringParticipant( participant.PlayerId ))"><label>Bring</label></button>
+                            <button @onclick="@(() => SetParticipantVital( participant.PlayerId, "hp", 100 ))"><label>Fuld HP</label></button>
+                            <button @onclick="@(() => SetParticipantVital( participant.PlayerId, "armor", 100 ))"><label>Fuld Armor</label></button>
+                            <button @onclick="@(() => RestoreParticipantWeapons( participant.PlayerId ))"><label>Ret Weps</label></button>
+                            @if ( !participant.IsReporter )
+                            {
+                                <button class="danger" @onclick="@(() => RemoveParticipant( participant.PlayerId ))"><label>Fjern</label></button>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    }
+</root>
+
+@code
+{
+    public static CaseControlPanel Instance { get; private set; }
+
+    ulong ReporterSteamId;
+    string ReporterName = "";
+    List<CaseParticipantView> Participants = [];
+    List<RoleplayLogEntry> VisualEntries = [];
+    bool IsVisible;
+    bool IsCaseMenuOpen;
+    long ActiveVisualEntryId;
+    string OpenParticipantMenuPlayerId = "";
+    string ReporterPlayerId => Participants.FirstOrDefault( x => x.IsReporter )?.PlayerId ?? "";
+    bool IsContextMenuOpen => (Game.ActiveScene.Get<SpawnMenuHost>()?.Panel?.HasClass( "open" ) ?? false)
+        && SpawnMenuHost.GetActiveMode() is ContextMenuHost;
+
+    protected override void OnStart()
+    {
+        Instance = this;
+    }
+
+    protected override void OnDestroy()
+    {
+        if ( Instance == this )
+            Instance = null;
+    }
+
+    protected override void OnUpdate()
+    {
+        if ( IsVisible && Input.Keyboard.Pressed( "K" ) )
+        {
+            RequestCloseCase();
+        }
+
+        SetClass( "context-menu-open", IsContextMenuOpen );
+    }
+
+    public static CaseControlPanel Ensure( Scene scene )
+    {
+        if ( Instance is not null )
+            return Instance;
+
+        if ( scene is null )
+            return null;
+
+        var existing = scene.Get<CaseControlPanel>();
+        if ( existing is not null )
+            return existing;
+
+        GameObject hud = null;
+        foreach ( var screenPanel in scene.GetAllComponents<ScreenPanel>() )
+        {
+            hud = screenPanel.GameObject;
+            break;
+        }
+
+        if ( !hud.IsValid() )
+            return null;
+
+        var go = new GameObject( true, "Case Control Panel" );
+        go.Flags = GameObjectFlags.NotSaved | GameObjectFlags.NotNetworked;
+        go.SetParent( hud );
+
+        return go.AddComponent<CaseControlPanel>();
+    }
+
+    public void ShowCaseTo( Connection target, ulong reporterSteamId, string reporterName )
+    {
+        ShowCaseTo( target, reporterSteamId, reporterName, "" );
+    }
+
+    public void ShowCaseTo( Connection target, ulong reporterSteamId, string reporterName, string participantsJson )
+    {
+        if ( !Networking.IsHost || target is null )
+            return;
+
+        ShowCaseFor( target.Id.ToString(), reporterSteamId, reporterName, participantsJson );
+    }
+
+    public void CloseCaseForStaff( Connection target )
+    {
+        if ( !Networking.IsHost || target is null )
+            return;
+
+        HideCaseFor( target.Id.ToString() );
+    }
+
+    [Rpc.Broadcast( NetFlags.HostOnly )]
+    void ShowCaseFor( string targetConnectionId, ulong reporterSteamId, string reporterName, string participantsJson )
+    {
+        if ( !IsLocalTarget( targetConnectionId ) )
+            return;
+
+        ShowCase( reporterSteamId, reporterName, participantsJson );
+    }
+
+    void ShowCase( ulong reporterSteamId, string reporterName, string participantsJson )
+    {
+        ReporterSteamId = reporterSteamId;
+        ReporterName = string.IsNullOrWhiteSpace( reporterName ) ? "Ukendt" : reporterName.Truncate( 32 );
+        Participants = ParseParticipants( participantsJson, ReporterSteamId, ReporterName );
+        IsCaseMenuOpen = false;
+        OpenParticipantMenuPlayerId = "";
+        IsVisible = true;
+        ActiveVisualEntryId = 0;
+        VisualEntries.Clear();
+        RequestCaseVisuals( ReporterSteamId );
+        StateHasChanged();
+    }
+
+    [Rpc.Broadcast( NetFlags.HostOnly )]
+    void HideCaseFor( string targetConnectionId )
+    {
+        if ( !IsLocalTarget( targetConnectionId ) )
+            return;
+
+        HideCase();
+    }
+
+    void HideCase()
+    {
+        IsVisible = false;
+        ReporterSteamId = 0;
+        ReporterName = "";
+        Participants.Clear();
+        VisualEntries.Clear();
+        IsCaseMenuOpen = false;
+        ActiveVisualEntryId = 0;
+        OpenParticipantMenuPlayerId = "";
+        LogsPanel.Instance?.HideExternalVisual();
+        StateHasChanged();
+    }
+
+    void ToggleCaseMenu()
+    {
+        IsCaseMenuOpen = !IsCaseMenuOpen;
+        OpenParticipantMenuPlayerId = "";
+        StateHasChanged();
+    }
+
+    void ToggleParticipantMenu( string playerId )
+    {
+        OpenParticipantMenuPlayerId = OpenParticipantMenuPlayerId == playerId ? "" : playerId;
+        IsCaseMenuOpen = false;
+        StateHasChanged();
+    }
+
+    void GoToReporter()
+    {
+        GoToParticipant( ReporterPlayerId );
+    }
+
+    void BringReporter()
+    {
+        BringParticipant( ReporterPlayerId );
+    }
+
+    void FullHp()
+    {
+        SetParticipantVital( ReporterPlayerId, "hp", 100 );
+    }
+
+    void FullArmor()
+    {
+        SetParticipantVital( ReporterPlayerId, "armor", 100 );
+    }
+
+    void RestoreWeapons()
+    {
+        RestoreParticipantWeapons( ReporterPlayerId );
+    }
+
+    void CloseActiveCase()
+    {
+        IsCaseMenuOpen = false;
+        RequestCloseCase();
+    }
+
+    void GoToParticipant( string playerId )
+    {
+        OpenParticipantMenuPlayerId = "";
+        RequestGoToPlayer( playerId );
+    }
+
+    void BringParticipant( string playerId )
+    {
+        OpenParticipantMenuPlayerId = "";
+        RequestBringPlayer( playerId );
+    }
+
+    void SetParticipantVital( string playerId, string vital, int value )
+    {
+        OpenParticipantMenuPlayerId = "";
+        RequestSetVitalByPlayerId( playerId, vital, value );
+    }
+
+    void RestoreParticipantWeapons( string playerId )
+    {
+        OpenParticipantMenuPlayerId = "";
+        RequestRestoreWeaponsByPlayerId( playerId );
+    }
+
+    void RemoveParticipant( string playerId )
+    {
+        OpenParticipantMenuPlayerId = "";
+        RequestRemoveParticipant( playerId );
+    }
+
+    void ShowVisual( RoleplayLogEntry entry )
+    {
+        if ( entry is null )
+            return;
+
+        LogsPanel.Ensure( Game.ActiveScene )?.ShowExternalVisual( entry );
+        ActiveVisualEntryId = entry.Id;
+        StateHasChanged();
+    }
+
+    void HideVisual()
+    {
+        LogsPanel.Instance?.HideExternalVisual();
+        ActiveVisualEntryId = 0;
+        StateHasChanged();
+    }
+
+    void GoToVisual( long entryId )
+    {
+        RequestGoToVisual( entryId );
+    }
+
+    [Rpc.Host]
+    void RequestCloseCase()
+    {
+        CaseSystem.TryCloseActiveCase( Rpc.Caller );
+    }
+
+    [Rpc.Host]
+    void RequestGoToPlayer( string playerId )
+    {
+        GameManager.RpcAdminTeleportCommandByPlayerId( playerId, "goto" );
+    }
+
+    [Rpc.Host]
+    void RequestBringPlayer( string playerId )
+    {
+        GameManager.RpcAdminTeleportCommandByPlayerId( playerId, "bring" );
+    }
+
+    [Rpc.Host]
+    void RequestSetVitalByPlayerId( string playerId, string vital, int value )
+    {
+        GameManager.RpcSetPlayerVitalByPlayerId( playerId, vital, value );
+    }
+
+    [Rpc.Host]
+    void RequestRestoreWeaponsByPlayerId( string playerId )
+    {
+        DeathWeaponRestoreSystem.TryRestoreByPlayerId( Rpc.Caller, playerId );
+    }
+
+    [Rpc.Host]
+    void RequestRemoveParticipant( string participantPlayerId )
+    {
+        CaseSystem.TryRemoveCaseParticipant( Rpc.Caller, participantPlayerId );
+    }
+
+    [Rpc.Host]
+    void RequestCaseVisuals( ulong reporterSteamId )
+    {
+        if ( AdminSystem.Current?.HasAdminAccess( Rpc.Caller ) != true )
+            return;
+
+        var payload = RoleplayLogSystem.GetRecentVisualEntriesJson( reporterSteamId, 3600 );
+
+        using ( Rpc.FilterInclude( Rpc.Caller ) )
+        {
+            ReceiveCaseVisuals( Rpc.Caller.Id.ToString(), payload );
+        }
+    }
+
+    [Rpc.Host]
+    void RequestGoToVisual( long entryId )
+    {
+        if ( AdminSystem.Current?.HasAdminAccess( Rpc.Caller ) != true )
+            return;
+
+        if ( !RoleplayLogSystem.TryGetVisualPosition( entryId, out var position ) )
+            return;
+
+        var player = Player.FindForConnection( Rpc.Caller );
+        if ( !player.IsValid() )
+            return;
+
+        var target = new Transform( position + Vector3.Up * 24f, Rotation.Identity, 1f );
+        player.ApplyPlayerTeleport( target );
+    }
+
+    [Rpc.Broadcast( NetFlags.HostOnly )]
+    void ReceiveCaseVisuals( string targetConnectionId, string payload )
+    {
+        if ( !IsLocalTarget( targetConnectionId ) )
+            return;
+
+        VisualEntries = Json.Deserialize<List<RoleplayLogEntry>>( payload ) ?? [];
+        if ( ActiveVisualEntryId != 0 && VisualEntries.All( x => x.Id != ActiveVisualEntryId ) )
+        {
+            ActiveVisualEntryId = 0;
+            LogsPanel.Instance?.HideExternalVisual();
+        }
+
+        StateHasChanged();
+    }
+
+    static List<CaseParticipantView> ParseParticipants( string json, ulong reporterSteamId, string reporterName )
+    {
+        try
+        {
+            var participants = string.IsNullOrWhiteSpace( json )
+                ? []
+                : JsonSerializer.Deserialize<List<CaseParticipantView>>( json ) ?? [];
+
+            if ( participants.Count == 0 )
+                participants.Add( new CaseParticipantView( "", reporterName, true ) );
+
+            return participants;
+        }
+        catch
+        {
+            return [new CaseParticipantView( "", reporterName, true )];
+        }
+    }
+
+    static string FormatVisualLabel( RoleplayLogEntry entry )
+    {
+        if ( entry is null )
+            return "";
+
+        var action = string.IsNullOrWhiteSpace( entry.Action ) ? entry.CategoryName : entry.Action;
+        return $"{FormatTime( entry.UnixTime )} | {action}";
+    }
+
+    static string FormatTime( long unixTime )
+    {
+        if ( unixTime <= 0 )
+            return "--:--:--";
+
+        return DateTimeOffset.FromUnixTimeSeconds( unixTime ).ToLocalTime().ToString( "HH:mm:ss" );
+    }
+
+    protected override int BuildHash()
+    {
+        var hash = new HashCode();
+        hash.Add( IsVisible );
+        hash.Add( ReporterSteamId );
+        hash.Add( ReporterName );
+        hash.Add( IsCaseMenuOpen );
+        hash.Add( ActiveVisualEntryId );
+        hash.Add( OpenParticipantMenuPlayerId );
+        hash.Add( IsContextMenuOpen );
+
+        foreach ( var participant in Participants )
+        {
+            hash.Add( participant.PlayerId );
+            hash.Add( participant.Name );
+            hash.Add( participant.IsReporter );
+        }
+
+        foreach ( var visual in VisualEntries )
+        {
+            hash.Add( visual.Id );
+            hash.Add( visual.UnixTime );
+            hash.Add( visual.Action );
+            hash.Add( visual.CategoryName );
+        }
+
+        return hash.ToHashCode();
+    }
+
+    static bool IsLocalTarget( string targetConnectionId )
+    {
+        return Connection.Local is not null
+            && string.Equals( Connection.Local.Id.ToString(), targetConnectionId, StringComparison.OrdinalIgnoreCase );
+    }
+
+    public sealed record CaseParticipantView( string PlayerId, string Name, bool IsReporter );
+}
